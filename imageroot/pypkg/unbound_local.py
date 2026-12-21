@@ -1,0 +1,165 @@
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Local names I/O: state/dns.json, unbound.d/local.conf and the live apply.
+
+import json
+import os
+import subprocess
+import sys
+
+import unbound_zones
+
+SERVICE = "unbound-server.service"
+CONTAINER = "unbound-server"
+
+
+def _state_dir():
+    return os.environ.get("AGENT_STATE_DIR", ".")
+
+
+def dns_path():
+    return os.path.join(_state_dir(), "dns.json")
+
+
+def conf_path():
+    return os.path.join(_state_dir(), "unbound.d", "local.conf")
+
+
+def read_state():
+    """Return {domains, records} from dns.json, empty when the file is missing."""
+    try:
+        with open(dns_path()) as fp:
+            data = json.load(fp)
+    except FileNotFoundError:
+        return {"domains": [], "records": []}
+    version = data.get("version")
+    if version != unbound_zones.VERSION:
+        # Migrations go in update-module.d
+        raise RuntimeError(f"dns.json version {version} is not supported")
+    return {"domains": data.get("domains", []), "records": data.get("records", [])}
+
+
+def _read_text(path):
+    try:
+        with open(path) as fp:
+            return fp.read()
+    except FileNotFoundError:
+        return None
+
+
+def _replace_text(path, text):
+    tmp = path + ".tmp"
+    with open(tmp, "w") as fp:
+        fp.write(text)
+    os.replace(tmp, path)
+
+
+def write_state(state):
+    data = {"version": unbound_zones.VERSION, "domains": state["domains"], "records": state["records"]}
+    _replace_text(dns_path(), json.dumps(data, indent=2) + "\n")
+
+
+def _restore_state(old):
+    if old is None:
+        os.remove(dns_path())
+    else:
+        _replace_text(dns_path(), old)
+
+
+def _write_text(path, text):
+    # Written in place: a new inode would lose the SELinux label that podman put on the mounted directory
+    with open(path, "w") as fp:
+        fp.write(text)
+
+
+def write_conf(state):
+    """Compile state into local.conf. Return the previous text, None if there was none."""
+    path = conf_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    old = _read_text(path)
+    _write_text(path, unbound_zones.compile(state))
+    return old
+
+
+def _restore_conf(old):
+    if old is None:
+        os.remove(conf_path())
+    else:
+        _write_text(conf_path(), old)
+
+
+def is_server_active():
+    proc = subprocess.run(["systemctl", "--user", "is-active", "--quiet", SERVICE])
+    return proc.returncode == 0
+
+
+def _exec(*args):
+    proc = subprocess.run(["podman", "exec", CONTAINER, *args],
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
+
+
+def checkconf(active):
+    """Check the whole Unbound config with the new local.conf. Return (exit code, output)."""
+    if active:
+        code, out, err = _exec("unbound-checkconf")
+        return code, "\n".join(text for text in (out, err) if text)
+    # Stopped server: check in a one-shot container of the same image, so a bad config is never saved
+    image = os.environ.get("UNBOUND_SERVER_IMAGE", "")
+    if not image:
+        return 1, "UNBOUND_SERVER_IMAGE is not set"
+    # The trust anchor lives in the unbound volume, which may not exist yet: give checkconf a copy, as entrypoint.sh does
+    script = ("mkdir -p /var/lib/unbound"
+              " && cp /usr/share/dnssec-root/trusted-key.key /var/lib/unbound/root.key"
+              " && unbound-checkconf")
+    # No relabel: a :Z mount would take unbound.d away from a server that starts meanwhile
+    proc = subprocess.run(["podman", "run", "--rm", "--pull=never", "--network", "none",
+                           "--security-opt", "label=disable", "--entrypoint", "sh",
+                           "--volume", os.path.dirname(conf_path()) + ":/etc/unbound/unbound.d:ro",
+                           image, "-c", script],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    return proc.returncode, proc.stdout.strip()
+
+
+def _control(command):
+    code, out, err = _exec("unbound-control", command)
+    if err:
+        # podman may print warnings on stderr even when the command works
+        print(f"unbound-control {command}: {err}", file=sys.stderr)
+    lines = out.splitlines()
+    if code == 0 and lines and lines[-1].strip() == "ok":
+        return True
+    print(f"unbound-control {command} failed with code {code}: {out}", file=sys.stderr)
+    return False
+
+
+def reload():
+    """Reload Unbound and keep its cache. Return True on success."""
+    if _control("reload_keep_cache"):
+        return True
+    print("WARNING: reload_keep_cache failed, the reload drops the cache", file=sys.stderr)
+    return _control("reload")
+
+
+def apply(state):
+    """Write local.conf and dns.json, then reload Unbound if it runs. No unit is restarted.
+    Return False when the new config is refused or the reload fails, with both files put back."""
+    active = is_server_active()
+    old_conf = write_conf(state)
+    # A bad config would make the reload, or the next start, stop Unbound
+    code, out = checkconf(active)
+    if code != 0:
+        print(f"unbound-checkconf refused local.conf: {out}", file=sys.stderr)
+        _restore_conf(old_conf)
+        return False
+    old_state = _read_text(dns_path())
+    write_state(state)
+    if active and not reload():
+        # The saved state must match what Unbound runs
+        _restore_conf(old_conf)
+        _restore_state(old_state)
+        return False
+    return True
