@@ -294,7 +294,7 @@ Local names are refused with
     # The agent exits 3 on validation-failed, with the error list on stdout
     Should Be Equal As Integers    ${rc}  3    msg=${output}${stderr}
     ${errors} =    Evaluate    json.loads($output)    modules=json
-    ${found} =    Evaluate    [e for e in $errors if e['field'] == $field and e['error'] == $error]
+    ${found} =    Evaluate    list(filter(lambda e, f=$field, x=$error: e['field'] == f and e['error'] == x, $errors))
     Should Not Be Empty    ${found}    msg=no ${field} ${error} in ${output}
 
 Read local names
@@ -316,9 +316,10 @@ Local names are
 
 Local query
     [Arguments]    ${query}
-    # Inside the container, so the answer does not depend on the firewall or the runner network
+    # Inside the container, so the answer does not depend on the firewall or the runner network.
+    # The query comes before the server: musl getopt stops at @127.0.0.1 and would drop -x.
     ${output}  ${rc} =    Execute Command
-    ...    runagent -m ${module_id} podman exec unbound-server drill @127.0.0.1 ${query}
+    ...    runagent -m ${module_id} podman exec unbound-server drill ${query} @127.0.0.1
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0    msg=${output}
     ${rcode} =    Evaluate    re.search(r'rcode: (\\w+)', $output).group(1)    modules=re
@@ -341,7 +342,7 @@ Query answers from the Internet
     [Arguments]    ${query}    ${type}
     ${rcode}  ${answers} =    Local query    ${query}
     Should Be Equal    ${rcode}    NOERROR
-    ${found} =    Evaluate    [a for a in $answers if a[0] == $type]
+    ${found} =    Evaluate    list(filter(lambda a, t=$type: a[0] == t, $answers))
     Should Not Be Empty    ${found}    msg=no ${type} in ${answers}
 
 Unbound cache counts
@@ -358,7 +359,7 @@ Unbound cache holds
     ...    runagent -m ${module_id} podman exec unbound-server unbound-control dump_cache
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0
-    ${found} =    Evaluate    [l for l in $output.splitlines() if l.startswith($name + '.')]
+    ${found} =    Evaluate    list(filter(lambda l, n=$name + '.': l.startswith(n), $output.splitlines()))
     Should Not Be Empty    ${found}    msg=${name} is not in the cache
 
 Unbound server instance
