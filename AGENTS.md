@@ -23,3 +23,10 @@ Add here only the instructions specific to this module, that the skills
 and the README do not cover. For example: the upstream application and
 its quirks, the configuration attributes and where they are stored,
 external services, how to run the tests, known pitfalls.
+
+## Unit tests
+
+`unit-tests/` holds pytest tests of `imageroot/pypkg`. Run them like the
+`test-pypkg.yml` workflow, in the Alpine image with the pinned Unbound:
+`podman run --rm -v "$PWD:/src:Z" -w /src docker.io/library/alpine:<alpine_version> sh -c "apk add --no-cache python3 py3-pytest unbound~<unbound_version> drill && UNBOUND_REQUIRED=1 python3 -m pytest -v -p no:cacheprovider unit-tests"`,
+with the versions of `build-images.sh`.

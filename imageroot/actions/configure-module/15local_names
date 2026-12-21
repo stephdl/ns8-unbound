@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import sys
+import unbound_local
+import unbound_zones
+
+# A restored or hand-edited dns.json passed no input check: skip its bad rows, so a restore never fails
+try:
+    state, errors = unbound_zones.drop_invalid(unbound_local.read_state())
+except (AttributeError, KeyError, TypeError, ValueError) as ex:
+    print(f"WARNING: dns.json is malformed, local names are not applied: {ex!r}", file=sys.stderr)
+    state, errors = {"domains": [], "records": []}, []
+for error in errors:
+    print(f"WARNING: dns.json row skipped, {error['field']} {error['value']!r}: {error['error']}", file=sys.stderr)
+
+# No reload here: 80start_services restarts the units
+unbound_local.write_conf(state)

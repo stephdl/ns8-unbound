@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import json
+import sys
+import agent
+import unbound_local
+import unbound_zones
+
+request = json.load(sys.stdin)
+# Fails on a dns.json of an unknown version, instead of overwriting it
+unbound_local.read_state()
+state = unbound_zones.normalize(request)
+agent.assert_exp(unbound_local.apply(state), "local names not applied")

@@ -1,0 +1,113 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "get-local-names output",
+    "$id": "http://schema.nethserver.org/unbound/get-local-names-output.json",
+    "description": "Get the local domains and records",
+    "examples": [
+        {
+            "domains": [
+                {
+                    "name": "home.arpa",
+                    "mode": "closed"
+                },
+                {
+                    "name": "example.org",
+                    "mode": "open"
+                }
+            ],
+            "records": [
+                {
+                    "name": "nas.home.arpa",
+                    "type": "A",
+                    "value": "192.168.1.10",
+                    "ptr": true
+                },
+                {
+                    "name": "nas.home.arpa",
+                    "type": "AAAA",
+                    "value": "fd00::10",
+                    "ptr": true
+                },
+                {
+                    "name": "files.home.arpa",
+                    "type": "CNAME",
+                    "value": "nas.home.arpa",
+                    "ptr": false
+                }
+            ]
+        }
+    ],
+    "type": "object",
+    "required": [
+        "domains",
+        "records"
+    ],
+    "properties": {
+        "domains": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "name",
+                    "mode"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 254,
+                        "title": "Domain name, without the trailing dot"
+                    },
+                    "mode": {
+                        "type": "string",
+                        "enum": [
+                            "closed",
+                            "open"
+                        ],
+                        "title": "closed answers NXDOMAIN for unknown names, open sends them to the Internet"
+                    }
+                }
+            }
+        },
+        "records": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "name",
+                    "type",
+                    "value",
+                    "ptr"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 254,
+                        "title": "Full name of the record"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "A",
+                            "AAAA",
+                            "CNAME"
+                        ]
+                    },
+                    "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 254,
+                        "title": "IPv4, IPv6 or target name"
+                    },
+                    "ptr": {
+                        "type": "boolean",
+                        "title": "Answer the reverse query of an A or AAAA address, ignored for CNAME"
+                    }
+                }
+            }
+        }
+    }
+}
