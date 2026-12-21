@@ -24,6 +24,8 @@ This step is temporary. It only starts the pod and the `unbound-server` containe
 
     api-cli run module/unbound1/configure-module --data '{}'
 
+The Forwarding page sends the queries of a domain, for example an Active Directory domain or a reverse zone, to the DNS servers you give. The servers are IPv4 only, written `IP` or `IP#port`. The module refuses the node main address and its own listen address on port 53, because the query would come back to the module itself.
+
 ## Uninstall
 
     remove-module --no-preserve unbound1
