@@ -102,7 +102,9 @@
         "get-name": "Get name",
         "get-health": "Lortu osasuna",
         "get-local-names": "Lortu izen lokalak",
-        "set-local-names": "Gorde izen lokalak"
+        "set-local-names": "Gorde izen lokalak",
+        "get-forwards": "Lortu birbidalketak",
+        "set-forwards": "Gorde birbidalketak"
     },
     "task": {
         "cannot_create_task": "Cannot create task {action}"
@@ -173,6 +175,46 @@
         "cname_target_unknown": "Helburua domeinu itxi batean dago eta ez du erregistrorik",
         "name_below_cname_alias": "Izen hau zerbitzari honetatik kanpora seinalatzen duen ezizen baten azpian dago. Kendu ezizena edo aukeratu beste izen bat.",
         "duplicate_domain": "Domeinu hau badago jada",
-        "duplicate_record": "Erregistro hau badago jada"
+        "duplicate_record": "Erregistro hau badago jada",
+        "domain_is_forwarded": "Domeinu hau birbidaltzen da. Ezabatu lehenik bere birbidalketa Birbidaltzea orrian",
+        "cname_is_forwarded": "Izen hau beste DNS zerbitzari batera birbidaltzen da. Kendu birbidalketa edo aukeratu beste izen bat."
+    },
+    "forwarding": {
+        "title": "Birbidaltzea",
+        "disabled_title": "Ebazlea desgaituta",
+        "disabled_description": "Birbidalketak orain gordetzen dira. Ebazlea Ezarpenetan gaitzen denean erantzungo dute.",
+        "help": "Bidali domeinu bati buruzko galderak DNS zerbitzari jakin batera, Interneten bilatu beharrean. Erabili zure sarean bakarrik dauden izenetarako: Active Directory domeinu bat, zure bideratzailearen DHCPak emandako izenak, zure LANaren alderantzizko bilaketak, VPN bidezko urruneko gune bat. Beste izen guztiak zerbitzari honek berak ebazten ditu oraindik.",
+        "exceptions_help": "Moduluak zuretzat ezartzen ditu DNSSEC eta helbide pribatuen salbuespenak eta alderantzizko zona.",
+        "add_forward": "Gehitu birbidalketa",
+        "edit_forward": "Editatu {domain} birbidalketa",
+        "delete_forward": "Ezabatu birbidalketa",
+        "delete_forward_description": "{domain} domeinuaren birbidalketa ezabatuko da. Bere izenak Interneten bilatuko dira orduan.",
+        "no_forward": "Oraindik ez dago birbidalketarik",
+        "no_forward_description": "Gehitu birbidalketa bat, adibidez ad.example.org zure domeinu-kontrolatzailera 192.168.1.10.",
+        "column_domain": "Domeinua",
+        "column_servers": "Zerbitzariak",
+        "domain": "Domeinua",
+        "domain_placeholder": "ad.example.org",
+        "domain_helper": "Domeinu honi eta bere azpidomeinuei buruzko galderak beheko zerbitzarietara doaz",
+        "network": "Sarea",
+        "network_placeholder": "192.168.1.0/24",
+        "network_helper": "Aukerakoa. Idatzi zure LANeko sare bat Domeinua bere alderantzizko zonarekin betetzeko",
+        "network_hint": "Erabili /8, /16 edo /24 sare bat",
+        "servers": "Zerbitzariak",
+        "servers_placeholder": "192.168.1.10, 192.168.1.11#5300",
+        "servers_helper": "IPv4 helbidea, edo helbidea#ataka. Bereizi zerbitzariak komaz edo zuriunez",
+        "save": "Gorde",
+        "error_on_forward": "{domain} birbidalketa: {message}",
+        "error_on_server": "{server}: {message}",
+        "invalid_name": "Izen baliogabea. Erabili letrak, zenbakiak eta marratxoak, puntuz bereizita",
+        "local_domain_refused": ".local mDNSrako gordeta dago. Erabili home.arpa edo zure domeinu bat",
+        "duplicate_forward": "Domeinu hau dagoeneko birbidaltzen da",
+        "forward_is_local_domain": "Domeinu hau Izen lokaletan dago deklaratuta. Ezabatu han lehenik",
+        "forward_is_cname_alias": "Domeinu hau alias bat da Izen lokaletan. Kendu aliasa edo aukeratu beste domeinu bat.",
+        "invalid_server": "Zerbitzari baliogabea. Erabili IPv4 helbide bat, edo helbidea#ataka",
+        "ipv6_server_refused": "IPv6 zerbitzariak ez dira onartzen oraindik. Erabili IPv4 helbide bat",
+        "loopback_server_refused": "Loopback helbideak eta 0.0.0.0 ez dira onartzen",
+        "invalid_port": "Ataka baliogabea. Erabili 1etik 65535erako zenbaki bat",
+        "own_address_refused": "Helbide honek zerbitzari honetara itzultzen du. Erabili beste DNS zerbitzari baten helbidea"
     }
 }

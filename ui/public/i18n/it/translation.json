@@ -99,7 +99,9 @@
         "list-installed-modules": "Elenca moduli installati",
         "get-health": "Visualizza salute",
         "get-local-names": "Recupera nomi locali",
-        "set-local-names": "Salva nomi locali"
+        "set-local-names": "Salva nomi locali",
+        "get-forwards": "Ottieni inoltri",
+        "set-forwards": "Salva inoltri"
     },
     "task": {
         "cannot_create_task": "Impossibile eseguire il task {action}"
@@ -173,6 +175,46 @@
         "cname_target_unknown": "La destinazione è in un dominio chiuso e non ha record",
         "name_below_cname_alias": "Questo nome è sotto un alias che punta fuori da questo server. Rimuovi l'alias o scegli un altro nome.",
         "duplicate_domain": "Questo dominio esiste già",
-        "duplicate_record": "Questo record esiste già"
+        "duplicate_record": "Questo record esiste già",
+        "domain_is_forwarded": "Questo dominio è inoltrato. Elimina prima il suo inoltro in Inoltro",
+        "cname_is_forwarded": "Questo nome è inoltrato a un altro server DNS. Rimuovi l'inoltro o scegli un altro nome."
+    },
+    "forwarding": {
+        "title": "Inoltro",
+        "disabled_title": "Resolver disabilitato",
+        "disabled_description": "Gli inoltri vengono salvati ora. Rispondono quando il resolver è abilitato nelle Impostazioni.",
+        "help": "Invia le domande su un dominio a un server DNS indicato, invece di cercare su Internet. Usalo per i nomi che esistono solo nella tua rete: un dominio Active Directory, i nomi assegnati dal DHCP del router, le ricerche inverse della LAN, una sede remota tramite VPN. Tutti gli altri nomi sono ancora risolti da questo server.",
+        "exceptions_help": "Il modulo imposta per te le eccezioni DNSSEC e degli indirizzi privati e la zona inversa.",
+        "add_forward": "Aggiungi inoltro",
+        "edit_forward": "Modifica inoltro {domain}",
+        "delete_forward": "Elimina inoltro",
+        "delete_forward_description": "L'inoltro di {domain} sarà eliminato. I suoi nomi saranno poi cercati su Internet.",
+        "no_forward": "Ancora nessun inoltro",
+        "no_forward_description": "Aggiungi un inoltro, per esempio ad.example.org verso il domain controller 192.168.1.10.",
+        "column_domain": "Dominio",
+        "column_servers": "Server",
+        "domain": "Dominio",
+        "domain_placeholder": "ad.example.org",
+        "domain_helper": "Le domande su questo dominio e sui suoi sottodomini vanno ai server qui sotto",
+        "network": "Rete",
+        "network_placeholder": "192.168.1.0/24",
+        "network_helper": "Facoltativo. Scrivi una rete della LAN per compilare Dominio con la sua zona inversa",
+        "network_hint": "Usa una rete /8, /16 o /24",
+        "servers": "Server",
+        "servers_placeholder": "192.168.1.10, 192.168.1.11#5300",
+        "servers_helper": "Indirizzo IPv4, oppure indirizzo#porta. Separa più server con virgole o spazi",
+        "save": "Salva",
+        "error_on_forward": "Inoltro {domain}: {message}",
+        "error_on_server": "{server}: {message}",
+        "invalid_name": "Nome non valido. Usa lettere, cifre e trattini, separati da punti",
+        "local_domain_refused": ".local è riservato a mDNS. Usa home.arpa o un dominio di tua proprietà",
+        "duplicate_forward": "Questo dominio è già inoltrato",
+        "forward_is_local_domain": "Questo dominio è dichiarato in Nomi locali. Eliminalo prima da lì",
+        "forward_is_cname_alias": "Questo dominio è un alias in Nomi locali. Rimuovi l'alias o scegli un altro dominio.",
+        "invalid_server": "Server non valido. Usa un indirizzo IPv4, oppure indirizzo#porta",
+        "ipv6_server_refused": "I server IPv6 non sono ancora supportati. Usa un indirizzo IPv4",
+        "loopback_server_refused": "Gli indirizzi di loopback e 0.0.0.0 non sono ammessi",
+        "invalid_port": "Porta non valida. Usa un numero da 1 a 65535",
+        "own_address_refused": "Questo indirizzo riporta a questo server. Usa l'indirizzo di un altro server DNS"
     }
 }

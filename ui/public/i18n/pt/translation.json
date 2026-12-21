@@ -102,7 +102,9 @@
         "get-name": "Get name",
         "get-health": "Obter saúde",
         "get-local-names": "Obter nomes locais",
-        "set-local-names": "Guardar nomes locais"
+        "set-local-names": "Guardar nomes locais",
+        "get-forwards": "Obter reencaminhamentos",
+        "set-forwards": "Guardar reencaminhamentos"
     },
     "task": {
         "cannot_create_task": "Cannot create task {action}"
@@ -173,6 +175,46 @@
         "cname_target_unknown": "O destino está num domínio fechado e não tem registo",
         "name_below_cname_alias": "Este nome está abaixo de um alias que aponta para fora deste servidor. Remova o alias ou escolha outro nome.",
         "duplicate_domain": "Este domínio já existe",
-        "duplicate_record": "Este registo já existe"
+        "duplicate_record": "Este registo já existe",
+        "domain_is_forwarded": "Este domínio é reencaminhado. Elimine primeiro o seu reencaminhamento em Reencaminhamento",
+        "cname_is_forwarded": "Este nome é reencaminhado para outro servidor DNS. Remova o reencaminhamento ou escolha outro nome."
+    },
+    "forwarding": {
+        "title": "Reencaminhamento",
+        "disabled_title": "Resolver desativado",
+        "disabled_description": "Os reencaminhamentos são guardados agora. Respondem quando o resolver for ativado nas Definições.",
+        "help": "Envie as perguntas sobre um domínio para um servidor DNS indicado, em vez de procurar na Internet. Use-o para nomes que só existem na sua rede: um domínio Active Directory, os nomes atribuídos pelo DHCP do seu router, as pesquisas inversas da sua LAN, um site remoto por VPN. Todos os outros nomes continuam a ser resolvidos por este servidor.",
+        "exceptions_help": "O módulo define por si as exceções de DNSSEC e de endereços privados e a zona inversa.",
+        "add_forward": "Adicionar reencaminhamento",
+        "edit_forward": "Editar reencaminhamento {domain}",
+        "delete_forward": "Eliminar reencaminhamento",
+        "delete_forward_description": "O reencaminhamento de {domain} será eliminado. Os seus nomes passam a ser procurados na Internet.",
+        "no_forward": "Ainda sem reencaminhamentos",
+        "no_forward_description": "Adicione um reencaminhamento, por exemplo ad.example.org para o seu controlador de domínio 192.168.1.10.",
+        "column_domain": "Domínio",
+        "column_servers": "Servidores",
+        "domain": "Domínio",
+        "domain_placeholder": "ad.example.org",
+        "domain_helper": "As perguntas sobre este domínio e os seus subdomínios vão para os servidores abaixo",
+        "network": "Rede",
+        "network_placeholder": "192.168.1.0/24",
+        "network_helper": "Opcional. Escreva uma rede da sua LAN para preencher Domínio com a sua zona inversa",
+        "network_hint": "Use uma rede /8, /16 ou /24",
+        "servers": "Servidores",
+        "servers_placeholder": "192.168.1.10, 192.168.1.11#5300",
+        "servers_helper": "Endereço IPv4, ou endereço#porta. Separe vários servidores com vírgulas ou espaços",
+        "save": "Guardar",
+        "error_on_forward": "Reencaminhamento {domain}: {message}",
+        "error_on_server": "{server}: {message}",
+        "invalid_name": "Nome inválido. Use letras, dígitos e hífenes, separados por pontos",
+        "local_domain_refused": ".local está reservado para mDNS. Use home.arpa ou um domínio seu",
+        "duplicate_forward": "Este domínio já é reencaminhado",
+        "forward_is_local_domain": "Este domínio está declarado em Nomes locais. Elimine-o lá primeiro",
+        "forward_is_cname_alias": "Este domínio é um alias em Nomes locais. Remova o alias ou escolha outro domínio.",
+        "invalid_server": "Servidor inválido. Use um endereço IPv4, ou endereço#porta",
+        "ipv6_server_refused": "Os servidores IPv6 ainda não são suportados. Use um endereço IPv4",
+        "loopback_server_refused": "Endereços de loopback e 0.0.0.0 não são permitidos",
+        "invalid_port": "Porta inválida. Use um número de 1 a 65535",
+        "own_address_refused": "Este endereço volta a este servidor. Use o endereço de outro servidor DNS"
     }
 }

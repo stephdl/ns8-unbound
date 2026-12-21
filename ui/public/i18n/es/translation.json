@@ -102,7 +102,9 @@
         "get-name": "Obtener el nombre",
         "get-health": "Obtener salud",
         "get-local-names": "Obtener nombres locales",
-        "set-local-names": "Guardar nombres locales"
+        "set-local-names": "Guardar nombres locales",
+        "get-forwards": "Obtener reenvíos",
+        "set-forwards": "Guardar reenvíos"
     },
     "task": {
         "cannot_create_task": "No se puede crear la tarea {action}"
@@ -173,6 +175,46 @@
         "cname_target_unknown": "El destino está en un dominio cerrado y no tiene registro",
         "name_below_cname_alias": "Este nombre está bajo un alias que apunta fuera de este servidor. Elimina el alias o elige otro nombre.",
         "duplicate_domain": "Este dominio ya existe",
-        "duplicate_record": "Este registro ya existe"
+        "duplicate_record": "Este registro ya existe",
+        "domain_is_forwarded": "Este dominio se reenvía. Elimina primero su reenvío en Reenvío",
+        "cname_is_forwarded": "Este nombre se reenvía a otro servidor DNS. Elimina el reenvío o elige otro nombre."
+    },
+    "forwarding": {
+        "title": "Reenvío",
+        "disabled_title": "Resolver desactivado",
+        "disabled_description": "Los reenvíos se guardan ahora. Responden cuando el resolver se activa en Ajustes.",
+        "help": "Envía las consultas sobre un dominio a un servidor DNS concreto, en lugar de buscar en Internet. Úsalo para nombres que solo existen en tu red: un dominio de Active Directory, los nombres del DHCP de tu router, las búsquedas inversas de tu LAN, una sede remota por VPN. Todos los demás nombres los sigue resolviendo este servidor.",
+        "exceptions_help": "El módulo configura por ti las excepciones de DNSSEC y de direcciones privadas y la zona inversa.",
+        "add_forward": "Añadir reenvío",
+        "edit_forward": "Editar reenvío {domain}",
+        "delete_forward": "Eliminar reenvío",
+        "delete_forward_description": "Se eliminará el reenvío de {domain}. Sus nombres se buscarán entonces en Internet.",
+        "no_forward": "Aún no hay reenvíos",
+        "no_forward_description": "Añade un reenvío, por ejemplo ad.example.org a tu controlador de dominio 192.168.1.10.",
+        "column_domain": "Dominio",
+        "column_servers": "Servidores",
+        "domain": "Dominio",
+        "domain_placeholder": "ad.example.org",
+        "domain_helper": "Las consultas sobre este dominio y sus subdominios van a los servidores de abajo",
+        "network": "Red",
+        "network_placeholder": "192.168.1.0/24",
+        "network_helper": "Opcional. Escribe una red de tu LAN para rellenar Dominio con su zona inversa",
+        "network_hint": "Usa una red /8, /16 o /24",
+        "servers": "Servidores",
+        "servers_placeholder": "192.168.1.10, 192.168.1.11#5300",
+        "servers_helper": "Dirección IPv4, o dirección#puerto. Separa varios servidores con comas o espacios",
+        "save": "Guardar",
+        "error_on_forward": "Reenvío {domain}: {message}",
+        "error_on_server": "{server}: {message}",
+        "invalid_name": "Nombre no válido. Usa letras, cifras y guiones, separados por puntos",
+        "local_domain_refused": ".local está reservado para mDNS. Usa home.arpa o un dominio propio",
+        "duplicate_forward": "Este dominio ya se reenvía",
+        "forward_is_local_domain": "Este dominio está declarado en Nombres locales. Elimínalo allí primero",
+        "forward_is_cname_alias": "Este dominio es un alias en Nombres locales. Elimina el alias o elige otro dominio.",
+        "invalid_server": "Servidor no válido. Usa una dirección IPv4, o dirección#puerto",
+        "ipv6_server_refused": "Los servidores IPv6 aún no se admiten. Usa una dirección IPv4",
+        "loopback_server_refused": "No se permiten direcciones de loopback ni 0.0.0.0",
+        "invalid_port": "Puerto no válido. Usa un número de 1 a 65535",
+        "own_address_refused": "Esta dirección vuelve a este servidor. Usa la dirección de otro servidor DNS"
     }
 }

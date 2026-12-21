@@ -29,6 +29,13 @@
         <span>{{ $t("local_names.title") }}</span>
       </cv-side-nav-link>
       <cv-side-nav-link
+        @click="goToAppPage(instanceName, 'forwarding')"
+        :class="{ 'current-page': isLinkActive('forwarding') }"
+      >
+        <template v-slot:nav-icon><DirectionFork20 /></template>
+        <span>{{ $t("forwarding.title") }}</span>
+      </cv-side-nav-link>
+      <cv-side-nav-link
         @click="goToAppPage(instanceName, 'settings')"
         :class="{ 'current-page': isLinkActive('settings') }"
       >
@@ -51,6 +58,7 @@ import Settings20 from "@carbon/icons-vue/es/settings/20";
 import Information20 from "@carbon/icons-vue/es/information/20";
 import Activity20 from "@carbon/icons-vue/es/activity/20";
 import ListBulleted20 from "@carbon/icons-vue/es/list--bulleted/20";
+import DirectionFork20 from "@carbon/icons-vue/es/direction--fork/20";
 import { mapState } from "vuex";
 import { QueryParamService, UtilService } from "@nethserver/ns8-ui-lib";
 
@@ -61,6 +69,7 @@ export default {
     Information20,
     Activity20,
     ListBulleted20,
+    DirectionFork20,
   },
   mixins: [QueryParamService, UtilService],
   data() {

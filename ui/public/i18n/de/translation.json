@@ -102,7 +102,9 @@
         "get-name": "Name abrufen",
         "get-health": "Gesundheit abrufen",
         "get-local-names": "Lokale Namen abrufen",
-        "set-local-names": "Lokale Namen speichern"
+        "set-local-names": "Lokale Namen speichern",
+        "get-forwards": "Weiterleitungen abrufen",
+        "set-forwards": "Weiterleitungen speichern"
     },
     "task": {
         "cannot_create_task": "Aufgabe {action} kann nicht erstellt werden"
@@ -173,6 +175,46 @@
         "cname_target_unknown": "Das Ziel liegt in einer geschlossenen Domain und hat keinen Eintrag",
         "name_below_cname_alias": "Dieser Name liegt unter einem Alias, der aus diesem Server hinaus zeigt. Entferne den Alias oder wähle einen anderen Namen.",
         "duplicate_domain": "Diese Domain existiert bereits",
-        "duplicate_record": "Dieser Eintrag existiert bereits"
+        "duplicate_record": "Dieser Eintrag existiert bereits",
+        "domain_is_forwarded": "Diese Domain wird weitergeleitet. Lösche zuerst ihre Weiterleitung unter Weiterleitung",
+        "cname_is_forwarded": "Dieser Name wird an einen anderen DNS-Server weitergeleitet. Entferne die Weiterleitung oder wähle einen anderen Namen."
+    },
+    "forwarding": {
+        "title": "Weiterleitung",
+        "disabled_title": "Resolver deaktiviert",
+        "disabled_description": "Weiterleitungen werden jetzt gespeichert. Sie antworten, sobald der Resolver in den Einstellungen aktiviert ist.",
+        "help": "Sende die Anfragen zu einer Domain an einen bestimmten DNS-Server, statt im Internet zu suchen. Nutze dies für Namen, die nur in deinem Netzwerk existieren: eine Active-Directory-Domain, die Namen aus dem DHCP deines Routers, Rückwärtsabfragen deines LANs, ein entfernter Standort über VPN. Alle anderen Namen löst dieser Server weiterhin selbst auf.",
+        "exceptions_help": "Das Modul setzt die Ausnahmen für DNSSEC und private Adressen sowie die Reverse-Zone für dich.",
+        "add_forward": "Weiterleitung hinzufügen",
+        "edit_forward": "Weiterleitung {domain} bearbeiten",
+        "delete_forward": "Weiterleitung löschen",
+        "delete_forward_description": "Die Weiterleitung von {domain} wird gelöscht. Ihre Namen werden dann im Internet gesucht.",
+        "no_forward": "Noch keine Weiterleitung",
+        "no_forward_description": "Füge eine Weiterleitung hinzu, zum Beispiel ad.example.org an deinen Domain Controller 192.168.1.10.",
+        "column_domain": "Domain",
+        "column_servers": "Server",
+        "domain": "Domain",
+        "domain_placeholder": "ad.example.org",
+        "domain_helper": "Anfragen zu dieser Domain und ihren Subdomains gehen an die Server unten",
+        "network": "Netzwerk",
+        "network_placeholder": "192.168.1.0/24",
+        "network_helper": "Optional. Gib ein Netzwerk deines LANs ein, um Domain mit seiner Reverse-Zone zu füllen",
+        "network_hint": "Verwende ein /8-, /16- oder /24-Netzwerk",
+        "servers": "Server",
+        "servers_placeholder": "192.168.1.10, 192.168.1.11#5300",
+        "servers_helper": "IPv4-Adresse oder Adresse#Port. Trenne mehrere Server mit Kommas oder Leerzeichen",
+        "save": "Speichern",
+        "error_on_forward": "Weiterleitung {domain}: {message}",
+        "error_on_server": "{server}: {message}",
+        "invalid_name": "Ungültiger Name. Verwende Buchstaben, Ziffern und Bindestriche, durch Punkte getrennt",
+        "local_domain_refused": ".local ist für mDNS reserviert. Verwende home.arpa oder eine eigene Domain",
+        "duplicate_forward": "Diese Domain wird bereits weitergeleitet",
+        "forward_is_local_domain": "Diese Domain ist in Lokale Namen eingetragen. Lösche sie zuerst dort",
+        "forward_is_cname_alias": "Diese Domain ist ein Alias in Lokale Namen. Entferne den Alias oder wähle eine andere Domain.",
+        "invalid_server": "Ungültiger Server. Verwende eine IPv4-Adresse oder Adresse#Port",
+        "ipv6_server_refused": "IPv6-Server werden noch nicht unterstützt. Verwende eine IPv4-Adresse",
+        "loopback_server_refused": "Loopback-Adressen und 0.0.0.0 sind nicht erlaubt",
+        "invalid_port": "Ungültiger Port. Verwende eine Zahl von 1 bis 65535",
+        "own_address_refused": "Diese Adresse führt zu diesem Server zurück. Verwende die Adresse eines anderen DNS-Servers"
     }
 }

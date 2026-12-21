@@ -92,7 +92,9 @@
         "list-installed-modules": "List installed modules",
         "get-health": "Get health",
         "get-local-names": "Get local names",
-        "set-local-names": "Save local names"
+        "set-local-names": "Save local names",
+        "get-forwards": "Get forwards",
+        "set-forwards": "Save forwards"
     },
     "error": {
         "error": "Error",
@@ -173,6 +175,46 @@
         "cname_target_unknown": "The target is in a closed domain and has no record",
         "name_below_cname_alias": "This name is below an alias that points outside this server. Remove the alias or choose another name.",
         "duplicate_domain": "This domain already exists",
-        "duplicate_record": "This record already exists"
+        "duplicate_record": "This record already exists",
+        "domain_is_forwarded": "This domain is forwarded. Delete its forward in Forwarding first",
+        "cname_is_forwarded": "This name is forwarded to another DNS server. Remove the forward or choose another name."
+    },
+    "forwarding": {
+        "title": "Forwarding",
+        "disabled_title": "Resolver disabled",
+        "disabled_description": "Forwards are saved now. They answer once the resolver is enabled in Settings.",
+        "help": "Send the questions about one domain to a given DNS server, instead of looking on the Internet. Use it for names that exist only in your network: an Active Directory domain, the names given by your router's DHCP, reverse lookups of your LAN, a remote site over VPN. All other names are still resolved by this server itself.",
+        "exceptions_help": "The module sets the DNSSEC and private address exceptions and the reverse zone for you.",
+        "add_forward": "Add forward",
+        "edit_forward": "Edit forward {domain}",
+        "delete_forward": "Delete forward",
+        "delete_forward_description": "The forward of {domain} will be deleted. Its names are then looked up on the Internet.",
+        "no_forward": "No forward yet",
+        "no_forward_description": "Add a forward, for example ad.example.org to your domain controller 192.168.1.10.",
+        "column_domain": "Domain",
+        "column_servers": "Servers",
+        "domain": "Domain",
+        "domain_placeholder": "ad.example.org",
+        "domain_helper": "Questions about this domain and its sub-domains go to the servers below",
+        "network": "Network",
+        "network_placeholder": "192.168.1.0/24",
+        "network_helper": "Optional. Type a network of your LAN to fill Domain with its reverse zone",
+        "network_hint": "Use a /8, /16 or /24 network",
+        "servers": "Servers",
+        "servers_placeholder": "192.168.1.10, 192.168.1.11#5300",
+        "servers_helper": "IPv4 address, or address#port. Separate several servers with commas or spaces",
+        "save": "Save",
+        "error_on_forward": "Forward {domain}: {message}",
+        "error_on_server": "{server}: {message}",
+        "invalid_name": "Invalid name. Use letters, digits and hyphens, separated by dots",
+        "local_domain_refused": ".local is reserved for mDNS. Use home.arpa or a domain you own",
+        "duplicate_forward": "This domain is already forwarded",
+        "forward_is_local_domain": "This domain is declared in Local names. Delete it there first",
+        "forward_is_cname_alias": "This domain is an alias in Local names. Remove the alias or choose another domain.",
+        "invalid_server": "Invalid server. Use an IPv4 address, or address#port",
+        "ipv6_server_refused": "IPv6 servers are not supported yet. Use an IPv4 address",
+        "loopback_server_refused": "Loopback addresses and 0.0.0.0 are not allowed",
+        "invalid_port": "Invalid port. Use a number from 1 to 65535",
+        "own_address_refused": "This address leads back to this server. Use the address of another DNS server"
     }
 }
