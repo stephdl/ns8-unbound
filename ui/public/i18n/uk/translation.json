@@ -18,7 +18,41 @@
         "mount": "Точка монтування",
         "no_services": "Немає служб",
         "no_images": "Немає образів",
-        "no_volumes": "Немає томів"
+        "no_volumes": "Немає томів",
+        "disabled_title": "Unbound вимкнено",
+        "state_title": "Стан",
+        "module_enabled": "Увімкнено",
+        "module_disabled": "Вимкнено",
+        "disabled_description": "Unbound не відповідає на DNS-запити, поки його вимкнено. Увімкніть його в налаштуваннях.",
+        "go_to_settings": "Перейти до налаштувань",
+        "listen_address": "Адреса прослуховування",
+        "dns_port": "DNS-порт 53",
+        "port_open": "Відкритий",
+        "port_closed": "Закритий",
+        "health_title": "Стан здоров’я",
+        "unbound_server": "Сервер Unbound",
+        "infra": "Інфраструктура",
+        "state_running": "Працює",
+        "state_not_running": "Не працює",
+        "state_unknown": "Невідомо",
+        "health_unhealthy": "Не в порядку",
+        "health_starting": "Запускається",
+        "health_ok": "Усе гаразд",
+        "health_problems": "{num} проблема | {num} проблеми",
+        "dnssec": "Перевірка DNSSEC",
+        "dnssec_ok": "Працює",
+        "dnssec_failure": "Збій DNSSEC",
+        "outgoing_53": "Вихідний DNS (порт 53)",
+        "outgoing_ok": "Доступний",
+        "internet_blocked": "Інтернет заблоковано",
+        "not_checked": "Не перевірено",
+        "trust_anchor_updated": "Trust anchor оновлено",
+        "configure_devices": "Налаштуйте свої пристрої",
+        "configure_devices_description": "Вкажіть цю адресу як DNS-сервер у своєму DHCP-сервері або в мережевих налаштуваннях пристроїв.",
+        "dns_server_address": "Адреса DNS-сервера",
+        "copy_address": "Копіювати адресу",
+        "address_copied": "Адресу скопійовано",
+        "unbound_not_running": "Unbound не працює"
     },
     "settings": {
         "title": "Налаштування",
@@ -55,7 +89,8 @@
         "get-name": "Отримати назву",
         "list-backup-repositories": "Список сховищ резервних копій",
         "list-backups": "Список резервних копій",
-        "list-installed-modules": "Список встановлених модулів"
+        "list-installed-modules": "Список встановлених модулів",
+        "get-health": "Отримати стан здоров’я"
     },
     "error": {
         "error": "Помилка",
@@ -67,6 +102,7 @@
         "403": "Операцію не дозволено",
         "404": "Ресурс не знайдено",
         "cannot_retrieve_module_info": "Не вдалося отримати інформацію про модуль",
-        "cannot_retrieve_installed_modules": "Не вдалося отримати встановлені модулі"
+        "cannot_retrieve_installed_modules": "Не вдалося отримати встановлені модулі",
+        "cannot_retrieve_health": "Не вдалося отримати стан здоров’я"
     }
 }

@@ -18,7 +18,41 @@
         "app_instance": "Istanza app",
         "app_volumes": "Volume app|Volumi app",
         "installation_node": "Nodo di installazione",
-        "mount": "Percorso di mount"
+        "mount": "Percorso di mount",
+        "disabled_title": "Unbound è disabilitato",
+        "state_title": "Stato",
+        "module_enabled": "Abilitato",
+        "module_disabled": "Disabilitato",
+        "disabled_description": "Unbound non risponde alle query DNS finché è disabilitato. Abilitalo nelle impostazioni.",
+        "go_to_settings": "Vai alle impostazioni",
+        "listen_address": "Indirizzo di ascolto",
+        "dns_port": "Porta DNS 53",
+        "port_open": "Aperta",
+        "port_closed": "Chiusa",
+        "health_title": "Salute",
+        "unbound_server": "Server Unbound",
+        "infra": "Infrastruttura",
+        "state_running": "In esecuzione",
+        "state_not_running": "Non in esecuzione",
+        "state_unknown": "Sconosciuto",
+        "health_unhealthy": "Non in salute",
+        "health_starting": "In avvio",
+        "health_ok": "Tutto a posto",
+        "health_problems": "{num} problema | {num} problemi",
+        "dnssec": "Validazione DNSSEC",
+        "dnssec_ok": "Funzionante",
+        "dnssec_failure": "Errore DNSSEC",
+        "outgoing_53": "DNS in uscita (porta 53)",
+        "outgoing_ok": "Raggiungibile",
+        "internet_blocked": "Internet bloccato",
+        "not_checked": "Non verificato",
+        "trust_anchor_updated": "Trust anchor aggiornato",
+        "configure_devices": "Configura i tuoi dispositivi",
+        "configure_devices_description": "Imposta questo indirizzo come server DNS nel tuo server DHCP o nelle impostazioni di rete dei dispositivi.",
+        "dns_server_address": "Indirizzo del server DNS",
+        "copy_address": "Copia indirizzo",
+        "address_copied": "Indirizzo copiato",
+        "unbound_not_running": "Unbound non è in esecuzione"
     },
     "settings": {
         "save": "Salva",
@@ -51,7 +85,8 @@
         "network_timeout": "Timeout di rete",
         "generic_error": "Qualcosa è andato storto",
         "401": "Autenticazione non valida",
-        "403": "Operazione non autorizzata"
+        "403": "Operazione non autorizzata",
+        "cannot_retrieve_health": "Impossibile recuperare lo stato di salute"
     },
     "action": {
         "configure-module": "Configura modulo",
@@ -61,7 +96,8 @@
         "get-name": "Visualizza nome",
         "list-backup-repositories": "Elenca repository di backup",
         "list-backups": "Elenca backup",
-        "list-installed-modules": "Elenca moduli installati"
+        "list-installed-modules": "Elenca moduli installati",
+        "get-health": "Visualizza salute"
     },
     "task": {
         "cannot_create_task": "Impossibile eseguire il task {action}"

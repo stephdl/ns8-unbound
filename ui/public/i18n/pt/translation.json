@@ -9,7 +9,8 @@
         "network_timeout": "Network timeout",
         "404": "Resource not found",
         "network_error": "Network error",
-        "validation_error": "Validation error"
+        "validation_error": "Validation error",
+        "cannot_retrieve_health": "Não é possível obter a saúde"
     },
     "settings": {
         "configure_instance": "Configure {instance}",
@@ -51,7 +52,41 @@
         "title": "Status",
         "installation_node": "Installation node",
         "node": "Node",
-        "no_volumes": "No volumes"
+        "no_volumes": "No volumes",
+        "disabled_title": "O Unbound está desativado",
+        "state_title": "Estado",
+        "module_enabled": "Ativado",
+        "module_disabled": "Desativado",
+        "disabled_description": "O Unbound não responde a consultas DNS enquanto estiver desativado. Ative-o nas Definições.",
+        "go_to_settings": "Ir para Definições",
+        "listen_address": "Endereço de escuta",
+        "dns_port": "Porta DNS 53",
+        "port_open": "Aberta",
+        "port_closed": "Fechada",
+        "health_title": "Saúde",
+        "unbound_server": "Servidor Unbound",
+        "infra": "Infraestrutura",
+        "state_running": "Em execução",
+        "state_not_running": "Não está em execução",
+        "state_unknown": "Desconhecido",
+        "health_unhealthy": "Não saudável",
+        "health_starting": "A iniciar",
+        "health_ok": "Tudo bem",
+        "health_problems": "{num} problema | {num} problemas",
+        "dnssec": "Validação DNSSEC",
+        "dnssec_ok": "A funcionar",
+        "dnssec_failure": "Falha de DNSSEC",
+        "outgoing_53": "DNS de saída (porta 53)",
+        "outgoing_ok": "Acessível",
+        "internet_blocked": "Internet bloqueada",
+        "not_checked": "Não verificado",
+        "trust_anchor_updated": "Âncora de confiança atualizada",
+        "configure_devices": "Configure os seus dispositivos",
+        "configure_devices_description": "Defina este endereço como servidor DNS no seu servidor DHCP ou nas definições de rede dos dispositivos.",
+        "dns_server_address": "Endereço do servidor DNS",
+        "copy_address": "Copiar endereço",
+        "address_copied": "Endereço copiado",
+        "unbound_not_running": "O Unbound não está em execução"
     },
     "about": {
         "title": "About"
@@ -64,7 +99,8 @@
         "get-status": "Get status",
         "configure-module": "Configure module",
         "get-configuration": "Get configuration",
-        "get-name": "Get name"
+        "get-name": "Get name",
+        "get-health": "Obter saúde"
     },
     "task": {
         "cannot_create_task": "Cannot create task {action}"

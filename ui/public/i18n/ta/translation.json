@@ -9,7 +9,8 @@
         "error": "பிழை",
         "404": "சான்று கிடைக்கவில்லை",
         "network_error": "பிணைய பிழை",
-        "validation_error": "சரிபார்ப்பு பிழை"
+        "validation_error": "சரிபார்ப்பு பிழை",
+        "cannot_retrieve_health": "ஆரோக்கியத்தைப் பெற முடியவில்லை"
     },
     "common": {
         "required": "தேவை",
@@ -30,7 +31,41 @@
         "title": "நிலை",
         "installation_node": "நிறுவல் முனை",
         "node": "கணு",
-        "no_volumes": "தொகுதிகள் இல்லை"
+        "no_volumes": "தொகுதிகள் இல்லை",
+        "disabled_title": "Unbound முடக்கப்பட்டுள்ளது",
+        "state_title": "நிலை",
+        "module_enabled": "இயக்கப்பட்டது",
+        "module_disabled": "முடக்கப்பட்டது",
+        "disabled_description": "முடக்கப்பட்டிருக்கும்போது Unbound DNS கோரிக்கைகளுக்குப் பதிலளிக்காது. அமைப்புகளில் இயக்கவும்.",
+        "go_to_settings": "அமைப்புகளுக்குச் செல்",
+        "listen_address": "கேட்கும் முகவரி",
+        "dns_port": "DNS போர்ட் 53",
+        "port_open": "திறந்துள்ளது",
+        "port_closed": "மூடப்பட்டுள்ளது",
+        "health_title": "ஆரோக்கியம்",
+        "unbound_server": "Unbound சேவையகம்",
+        "infra": "உள்கட்டமைப்பு",
+        "state_running": "இயங்குகிறது",
+        "state_not_running": "இயங்கவில்லை",
+        "state_unknown": "தெரியவில்லை",
+        "health_unhealthy": "ஆரோக்கியமாக இல்லை",
+        "health_starting": "தொடங்குகிறது",
+        "health_ok": "எல்லாம் சரி",
+        "health_problems": "{num} சிக்கல் | {num} சிக்கல்கள்",
+        "dnssec": "DNSSEC சரிபார்ப்பு",
+        "dnssec_ok": "செயல்படுகிறது",
+        "dnssec_failure": "DNSSEC தோல்வி",
+        "outgoing_53": "வெளிச்செல்லும் DNS (போர்ட் 53)",
+        "outgoing_ok": "அணுகக்கூடியது",
+        "internet_blocked": "இணையம் தடுக்கப்பட்டது",
+        "not_checked": "சரிபார்க்கப்படவில்லை",
+        "trust_anchor_updated": "trust anchor புதுப்பிக்கப்பட்டது",
+        "configure_devices": "உங்கள் சாதனங்களை உள்ளமைக்கவும்",
+        "configure_devices_description": "இந்த முகவரியை உங்கள் DHCP சேவையகத்தில் அல்லது சாதனங்களின் பிணைய அமைப்புகளில் DNS சேவையகமாக அமைக்கவும்.",
+        "dns_server_address": "DNS சேவையக முகவரி",
+        "copy_address": "முகவரியை நகலெடு",
+        "address_copied": "முகவரி நகலெடுக்கப்பட்டது",
+        "unbound_not_running": "Unbound இயங்கவில்லை"
     },
     "about": {
         "title": "பற்றி"
@@ -43,7 +78,8 @@
         "get-name": "பெயரைப் பெறுங்கள்",
         "list-backup-repositories": "காப்புப்பிரதி களஞ்சியங்களைப் பட்டியலிடு",
         "list-backups": "காப்புப்பிரதிகளைப் பட்டியலிடு",
-        "list-installed-modules": "நிறுவப்பட்ட தொகுதிகளைப் பட்டியலிடு"
+        "list-installed-modules": "நிறுவப்பட்ட தொகுதிகளைப் பட்டியலிடு",
+        "get-health": "ஆரோக்கியத்தைப் பெறு"
     },
     "task": {
         "cannot_create_task": "பணியை உருவாக்க முடியாது {action}"

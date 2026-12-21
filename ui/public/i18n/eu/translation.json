@@ -9,7 +9,8 @@
         "network_timeout": "Network timeout",
         "404": "Resource not found",
         "network_error": "Network error",
-        "validation_error": "Validation error"
+        "validation_error": "Validation error",
+        "cannot_retrieve_health": "Ezin da osasuna eskuratu"
     },
     "settings": {
         "configure_instance": "Configure {instance}",
@@ -51,7 +52,41 @@
         "title": "Status",
         "installation_node": "Installation node",
         "node": "Node",
-        "no_volumes": "No volumes"
+        "no_volumes": "No volumes",
+        "disabled_title": "Unbound desgaituta dago",
+        "state_title": "Egoera",
+        "module_enabled": "Gaituta",
+        "module_disabled": "Desgaituta",
+        "disabled_description": "Unboundek ez die DNS kontsultei erantzuten desgaituta dagoen bitartean. Gaitu ezarpenetan.",
+        "go_to_settings": "Joan ezarpenetara",
+        "listen_address": "Entzuteko helbidea",
+        "dns_port": "DNS 53 portua",
+        "port_open": "Irekita",
+        "port_closed": "Itxita",
+        "health_title": "Osasuna",
+        "unbound_server": "Unbound zerbitzaria",
+        "infra": "Azpiegitura",
+        "state_running": "Martxan",
+        "state_not_running": "Ez dago martxan",
+        "state_unknown": "Ezezaguna",
+        "health_unhealthy": "Ez dago osasuntsu",
+        "health_starting": "Abiarazten",
+        "health_ok": "Dena ondo",
+        "health_problems": "Arazo {num} | {num} arazo",
+        "dnssec": "DNSSEC balidazioa",
+        "dnssec_ok": "Funtzionatzen",
+        "dnssec_failure": "DNSSEC errorea",
+        "outgoing_53": "Irteerako DNS (53 portua)",
+        "outgoing_ok": "Eskuragarri",
+        "internet_blocked": "Internet blokeatuta",
+        "not_checked": "Ez da egiaztatu",
+        "trust_anchor_updated": "Trust anchor eguneratuta",
+        "configure_devices": "Konfiguratu zure gailuak",
+        "configure_devices_description": "Ezarri helbide hau DNS zerbitzari gisa zure DHCP zerbitzarian edo gailuen sare ezarpenetan.",
+        "dns_server_address": "DNS zerbitzariaren helbidea",
+        "copy_address": "Kopiatu helbidea",
+        "address_copied": "Helbidea kopiatuta",
+        "unbound_not_running": "Unbound ez dago martxan"
     },
     "about": {
         "title": "Honi buruz"
@@ -64,7 +99,8 @@
         "get-status": "Get status",
         "configure-module": "Configure module",
         "get-configuration": "Get configuration",
-        "get-name": "Get name"
+        "get-name": "Get name",
+        "get-health": "Lortu osasuna"
     },
     "task": {
         "cannot_create_task": "Cannot create task {action}"

@@ -39,6 +39,153 @@
         />
       </cv-column>
     </cv-row>
+    <cv-row v-if="error.getConfiguration">
+      <cv-column>
+        <NsInlineNotification
+          kind="error"
+          :title="$t('action.get-configuration')"
+          :description="error.getConfiguration"
+          :showCloseButton="false"
+        />
+      </cv-column>
+    </cv-row>
+    <cv-row>
+      <cv-column>
+        <div
+          class="card-grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4"
+        >
+          <NsInfoCard
+            light
+            :title="$t('status.state_title')"
+            :icon="Wikis32"
+            :loading="loading.getConfiguration"
+            class="min-height-card"
+          >
+            <!-- NsInfoCard checks the slot once, so the wrapper must exist from the first render -->
+            <template slot="content">
+              <div class="card-rows">
+                <template
+                  v-if="!loading.getConfiguration && !error.getConfiguration"
+                >
+                  <div
+                    v-for="row in stateRows"
+                    :key="row.key"
+                    class="health-row"
+                  >
+                    <span class="health-label">{{ $t(row.label) }}</span>
+                    <span class="health-value">
+                      <NsSvg
+                        v-if="healthIcons[row.status]"
+                        :svg="healthIcons[row.status].icon"
+                        :class="healthIcons[row.status].class"
+                        aria-hidden="true"
+                      />{{ row.text }}
+                    </span>
+                  </div>
+                  <NsInlineNotification
+                    v-if="!configuration.enabled"
+                    kind="info"
+                    :title="$t('status.disabled_title')"
+                    :description="$t('status.disabled_description')"
+                    :showCloseButton="false"
+                  />
+                  <NsButton
+                    v-if="!configuration.enabled"
+                    kind="ghost"
+                    :icon="ArrowRight20"
+                    @click="goToAppPage(instanceName, 'settings')"
+                  >
+                    {{ $t("status.go_to_settings") }}
+                  </NsButton>
+                </template>
+              </div>
+            </template>
+          </NsInfoCard>
+          <NsInfoCard
+            v-if="isEnabled"
+            light
+            :title="$t('status.health_title')"
+            :icon="Cube32"
+            :loading="loading.getHealth || loading.getConfiguration"
+            :isErrorShown="!!error.getHealth"
+            :errorTitle="$t('error.cannot_retrieve_health')"
+            :errorDescription="error.getHealth"
+            class="min-height-card"
+          >
+            <!-- NsInfoCard checks the slot once, so the wrapper must exist from the first render -->
+            <template slot="content">
+              <div class="card-rows">
+                <template
+                  v-if="
+                    !loading.getHealth &&
+                    !loading.getConfiguration &&
+                    !error.getHealth
+                  "
+                >
+                  <div v-if="healthSummary" class="health-summary">
+                    <NsSvg
+                      :svg="healthSummary.icon"
+                      :class="healthSummary.class"
+                      aria-hidden="true"
+                    />
+                    <span>{{ healthSummary.text }}</span>
+                  </div>
+                  <div
+                    v-for="(group, index) in healthGroups"
+                    :key="index"
+                    class="health-group"
+                  >
+                    <div v-for="row in group" :key="row.key" class="health-row">
+                      <span class="health-label">{{ $t(row.label) }}</span>
+                      <span
+                        :class="[
+                          'health-value',
+                          { 'health-value--off': row.status === 'off' },
+                        ]"
+                      >
+                        <NsSvg
+                          v-if="healthIcons[row.status]"
+                          :svg="healthIcons[row.status].icon"
+                          :class="healthIcons[row.status].class"
+                          aria-hidden="true"
+                        />{{ row.text }}
+                      </span>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </template>
+          </NsInfoCard>
+          <NsInfoCard
+            v-if="isEnabled"
+            light
+            :title="$t('status.configure_devices')"
+            :icon="Application32"
+            :loading="loading.getConfiguration"
+            class="min-height-card"
+          >
+            <template slot="content">
+              <div class="card-rows">
+                <p class="devices-hint">
+                  {{ $t("status.configure_devices_description") }}
+                </p>
+                <div class="devices-label">
+                  {{ $t("status.dns_server_address") }}
+                </div>
+                <NsCodeSnippet
+                  :copyTooltip="$t('status.copy_address')"
+                  :copyFeedback="$t('status.address_copied')"
+                  :feedbackAriaLabel="$t('status.address_copied')"
+                  :wrapText="true"
+                  hideExpandButton
+                  >{{ configuration.listen_ip }}</NsCodeSnippet
+                >
+              </div>
+            </template>
+          </NsInfoCard>
+        </div>
+      </cv-column>
+    </cv-row>
     <cv-row>
       <cv-column :md="4" :max="4">
         <NsInfoCard
@@ -291,14 +438,24 @@ export default {
         images: [],
         volumes: [],
       },
+      configuration: {
+        enabled: false,
+        listen_ip: "",
+        addresses: [],
+      },
+      health: null,
       backupRepositories: [],
       backups: [],
       loading: {
+        getConfiguration: false,
+        getHealth: false,
         getStatus: false,
         listBackupRepositories: false,
         listBackups: false,
       },
       error: {
+        getConfiguration: "",
+        getHealth: "",
         getStatus: "",
         listBackupRepositories: "",
         listBackups: "",
@@ -307,6 +464,178 @@ export default {
   },
   computed: {
     ...mapState(["instanceName", "instanceLabel", "core", "appName"]),
+    isEnabled() {
+      return !this.loading.getConfiguration && this.configuration.enabled;
+    },
+    healthIcons() {
+      return {
+        success: { icon: this.CheckmarkFilled16, class: "ns-success" },
+        info: { icon: this.InformationFilled16, class: "ns-info" },
+        warning: { icon: this.Warning16, class: "ns-warning" },
+        error: { icon: this.ErrorFilled16, class: "ns-error" },
+        unknown: { icon: this.Unknown16, class: "ns-unknown" },
+      };
+    },
+    stateRows() {
+      const config = this.configuration;
+      const rows = [
+        {
+          key: "enabled",
+          label: "status.state_title",
+          ...(config.enabled
+            ? { text: this.$t("status.module_enabled"), status: "success" }
+            : { text: this.$t("status.module_disabled"), status: "off" }),
+        },
+      ];
+      if (config.enabled) {
+        const address = config.addresses.find(
+          (a) => a.address === config.listen_ip
+        );
+        rows.push(
+          {
+            key: "listen",
+            label: "status.listen_address",
+            text: config.listen_ip || "-",
+            status: "none",
+          },
+          {
+            key: "port",
+            label: "status.dns_port",
+            ...(address && address.port_53 === "in_use_by_module"
+              ? { text: this.$t("status.port_open"), status: "success" }
+              : { text: this.$t("status.port_closed"), status: "error" }),
+          }
+        );
+      }
+      return rows;
+    },
+    // a blocked resolver cannot validate, so DNSSEC is not checked then
+    dnssecState() {
+      const dns = this.health && this.health.dns;
+      if (!dns) {
+        return this.unknownState();
+      }
+      if (dns.outgoing_53 === "blocked") {
+        return { text: this.$t("status.not_checked"), status: "off" };
+      }
+      if (dns.dnssec === "ok") {
+        return { text: this.$t("status.dnssec_ok"), status: "success" };
+      }
+      if (dns.dnssec === "failure") {
+        return { text: this.$t("status.dnssec_failure"), status: "error" };
+      }
+      return this.unknownState();
+    },
+    outgoingState() {
+      const dns = this.health && this.health.dns;
+      if (!dns) {
+        return this.unknownState();
+      }
+      if (dns.outgoing_53 === "ok") {
+        return { text: this.$t("status.outgoing_ok"), status: "success" };
+      }
+      if (dns.outgoing_53 === "blocked") {
+        return { text: this.$t("status.internet_blocked"), status: "error" };
+      }
+      return this.unknownState();
+    },
+    trustAnchorText() {
+      const value =
+        this.health && this.health.dns
+          ? this.health.dns.trust_anchor_updated
+          : null;
+      if (!value) {
+        return "-";
+      }
+      const date = new Date(value);
+      if (isNaN(date.getTime())) {
+        return value;
+      }
+      return date.toLocaleString(this.$i18n.locale.replace("_", "-"));
+    },
+    healthGroups() {
+      const health = this.health || {};
+      return [
+        [
+          {
+            key: "unbound_server",
+            label: "status.unbound_server",
+            ...this.serverState(health.unbound_server),
+          },
+          {
+            key: "infra",
+            label: "status.infra",
+            ...this.containerState(health.infra),
+          },
+        ],
+        [
+          { key: "dnssec", label: "status.dnssec", ...this.dnssecState },
+          {
+            key: "outgoing_53",
+            label: "status.outgoing_53",
+            ...this.outgoingState,
+          },
+          {
+            key: "trust_anchor",
+            label: "status.trust_anchor_updated",
+            text: this.trustAnchorText,
+            status: "none",
+          },
+        ],
+      ];
+    },
+    // the container is removed when it stops, so null means down while enabled
+    isServerDown() {
+      if (!this.health) {
+        return false;
+      }
+      const server = this.health.unbound_server;
+      return !server || !server.running;
+    },
+    // fixed order: server down, blocked network, DNSSEC, then container problems
+    healthSummary() {
+      if (this.isServerDown) {
+        return {
+          ...this.healthIcons.error,
+          text: this.$t("status.unbound_not_running"),
+        };
+      }
+      const dns = this.health && this.health.dns;
+      if (dns && dns.outgoing_53 === "blocked") {
+        return {
+          ...this.healthIcons.error,
+          text: this.$t("status.internet_blocked"),
+        };
+      }
+      if (dns && dns.dnssec === "failure") {
+        return {
+          ...this.healthIcons.error,
+          text: this.$t("status.dnssec_failure"),
+        };
+      }
+      const statuses = this.healthGroups
+        .flat()
+        .filter((row) => row.status !== "none")
+        .map((row) => row.status);
+      // an unknown row makes any verdict a guess
+      if (statuses.includes("unknown")) {
+        return null;
+      }
+      const problems = statuses.filter(
+        (status) => status === "warning" || status === "error"
+      ).length;
+      if (!problems) {
+        return {
+          ...this.healthIcons.success,
+          text: this.$t("status.health_ok"),
+        };
+      }
+      const kind = statuses.includes("error") ? "error" : "warning";
+      return {
+        ...this.healthIcons[kind],
+        text: this.$tc("status.health_problems", problems, { num: problems }),
+      };
+    },
     installationNodeTitle() {
       if (this.status && this.status.node) {
         if (this.status.node_ui_name) {
@@ -346,10 +675,128 @@ export default {
     clearTimeout(this.redirectTimeout);
   },
   created() {
+    this.getConfiguration();
+    this.getHealth();
     this.getStatus();
     this.listBackupRepositories();
   },
   methods: {
+    unknownState() {
+      return { text: this.$t("status.state_unknown"), status: "unknown" };
+    },
+    serverState(part) {
+      return part ? this.containerState(part) : this.notRunningState();
+    },
+    notRunningState() {
+      return { text: this.$t("status.state_not_running"), status: "error" };
+    },
+    containerState(part) {
+      if (!part) {
+        return this.unknownState();
+      }
+      if (!part.running) {
+        return this.notRunningState();
+      }
+      if (part.health === "starting") {
+        return { text: this.$t("status.health_starting"), status: "info" };
+      }
+      if (part.health === "unhealthy") {
+        return { text: this.$t("status.health_unhealthy"), status: "warning" };
+      }
+      return { text: this.$t("status.state_running"), status: "success" };
+    },
+    async getConfiguration() {
+      this.loading.getConfiguration = true;
+      this.error.getConfiguration = "";
+      const taskAction = "get-configuration";
+      const eventId = this.getUuid();
+
+      // register to task error
+      this.core.$root.$once(
+        `${taskAction}-aborted-${eventId}`,
+        this.getConfigurationAborted
+      );
+
+      // register to task completion
+      this.core.$root.$once(
+        `${taskAction}-completed-${eventId}`,
+        this.getConfigurationCompleted
+      );
+
+      const res = await to(
+        this.createModuleTaskForApp(this.instanceName, {
+          action: taskAction,
+          extra: {
+            title: this.$t("action." + taskAction),
+            isNotificationHidden: true,
+            eventId,
+          },
+        })
+      );
+      const err = res[0];
+
+      if (err) {
+        console.error(`error creating task ${taskAction}`, err);
+        this.error.getConfiguration = this.getErrorMessage(err);
+        this.loading.getConfiguration = false;
+        return;
+      }
+    },
+    getConfigurationAborted(taskResult, taskContext) {
+      console.error(`${taskContext.action} aborted`, taskResult);
+      this.error.getConfiguration = this.$t("error.generic_error");
+      this.loading.getConfiguration = false;
+    },
+    getConfigurationCompleted(taskContext, taskResult) {
+      this.configuration = taskResult.output;
+      this.loading.getConfiguration = false;
+    },
+    async getHealth() {
+      this.loading.getHealth = true;
+      this.error.getHealth = "";
+      const taskAction = "get-health";
+      const eventId = this.getUuid();
+
+      // register to task error
+      this.core.$root.$once(
+        `${taskAction}-aborted-${eventId}`,
+        this.getHealthAborted
+      );
+
+      // register to task completion
+      this.core.$root.$once(
+        `${taskAction}-completed-${eventId}`,
+        this.getHealthCompleted
+      );
+
+      const res = await to(
+        this.createModuleTaskForApp(this.instanceName, {
+          action: taskAction,
+          extra: {
+            title: this.$t("action." + taskAction),
+            isNotificationHidden: true,
+            eventId,
+          },
+        })
+      );
+      const err = res[0];
+
+      if (err) {
+        console.error(`error creating task ${taskAction}`, err);
+        this.error.getHealth = this.getErrorMessage(err);
+        this.loading.getHealth = false;
+        return;
+      }
+    },
+    getHealthAborted(taskResult, taskContext) {
+      console.error(`${taskContext.action} aborted`, taskResult);
+      this.error.getHealth = this.$t("error.generic_error");
+      this.loading.getHealth = false;
+    },
+    getHealthCompleted(taskContext, taskResult) {
+      this.health = taskResult.output;
+      this.loading.getHealth = false;
+    },
     async getStatus() {
       this.loading.getStatus = true;
       this.error.getStatus = "";
@@ -511,6 +958,96 @@ export default {
 
 <style scoped lang="scss">
 @import "../styles/carbon-utils";
+
+// Same colors as the core .ns-* classes, which do not reach the module frame
+.ns-success {
+  fill: $support-02;
+}
+
+.ns-error {
+  fill: $danger-01;
+}
+
+// core .ns-warning, not a Carbon token
+.ns-warning {
+  fill: #ff832b;
+}
+
+.ns-info {
+  fill: $support-04;
+}
+
+.ns-unknown {
+  fill: $icon-02;
+}
+
+.card-rows {
+  min-width: 0;
+  // the NsInfoCard row centers its content, so the rows must claim the full width
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.health-summary {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: $spacing-03;
+  margin-bottom: $spacing-05;
+}
+
+.health-group + .health-group {
+  margin-top: $spacing-05;
+  padding-top: $spacing-05;
+  border-top: 1px solid $ui-03;
+}
+
+.health-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: $spacing-03;
+  row-gap: $spacing-02;
+}
+
+.health-row + .health-row {
+  margin-top: $spacing-03;
+}
+
+.health-label {
+  color: $text-02;
+}
+
+.health-value {
+  // keeps the value on the right, also when it wraps to its own line
+  margin-left: auto;
+  min-width: 0;
+  text-align: right;
+  color: $text-01;
+  overflow-wrap: anywhere;
+}
+
+// inline, so the icon stays glued to the first word when the value wraps
+.health-value svg {
+  display: inline-block;
+  vertical-align: -3px;
+  margin-right: $spacing-03;
+}
+
+.health-value--off {
+  color: $text-02;
+}
+
+.devices-hint {
+  margin-bottom: $spacing-05;
+  color: $text-02;
+}
+
+.devices-label {
+  margin-bottom: $spacing-02;
+  color: $text-02;
+}
 
 .break-word {
   word-wrap: break-word;
