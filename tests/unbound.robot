@@ -31,14 +31,11 @@ Check if unbound is installed correctly
     &{output} =    Evaluate    ${output}
     Set Global Variable    ${module_id}    ${output.module_id}
 
-Second instance is refused
-    ${output}  ${rc} =    Execute Command    add-module ${IMAGE_URL} 1
-    ...    return_rc=True
-    IF    ${rc} == 0
-        &{extra} =    Evaluate    ${output}
-        Execute Command    remove-module --no-preserve ${extra.module_id}
-    END
-    Should Not Be Equal As Integers    ${rc}  0
+Module image limits the node to one instance
+    # The core checks max-per-node only in the Software Center, so the test reads the label
+    ${label} =    Execute Command
+    ...    podman image inspect --format '{{index .Labels "org.nethserver.max-per-node"}}' ${IMAGE_URL}
+    Should Be Equal As Strings    ${label.strip()}    1
 
 No service starts at install
     ${output}  ${rc} =    Execute Command
