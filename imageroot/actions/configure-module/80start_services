@@ -5,6 +5,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
-# If the control reaches this step, the services can be enabled and started
+set -e
+exec 1>&2 # Redirect any output to the journal (stderr)
 
-systemctl --user enable --now unbound.service unbound-server.service
+# If the control reaches this step, the request is valid
+if [[ "$(jq -r .enabled)" == "true" ]]; then
+    systemctl --user enable unbound.service unbound-server.service
+    # The pod must be created again to publish a new address
+    systemctl --user restart unbound.service unbound-server.service
+else
+    systemctl --user disable --now unbound.service unbound-server.service
+fi

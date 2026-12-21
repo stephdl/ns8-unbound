@@ -3,6 +3,58 @@
     "title": "configure-module input",
     "$id": "http://schema.nethserver.org/unbound/configure-module-input.json",
     "description": "Configure unbound",
-    "examples": [],
-    "type": "object"
+    "examples": [
+        {
+            "enabled": true,
+            "listen_ip": "192.168.1.10",
+            "dns_any_network": false
+        },
+        {
+            "enabled": false,
+            "listen_ip": "",
+            "dns_any_network": false
+        }
+    ],
+    "type": "object",
+    "required": [
+        "enabled",
+        "listen_ip",
+        "dns_any_network"
+    ],
+    "properties": {
+        "enabled": {
+            "type": "boolean",
+            "title": "Enable the DNS resolver on listen_ip port 53"
+        },
+        "listen_ip": {
+            "type": "string",
+            "title": "Node IPv4 address where port 53 is published",
+            "anyOf": [
+                {
+                    "maxLength": 0
+                },
+                {
+                    "format": "ipv4"
+                }
+            ]
+        },
+        "dns_any_network": {
+            "type": "boolean",
+            "title": "Answer any network, not only the private ones"
+        }
+    },
+    "if": {
+        "properties": {
+            "enabled": {
+                "const": true
+            }
+        }
+    },
+    "then": {
+        "properties": {
+            "listen_ip": {
+                "minLength": 1
+            }
+        }
+    }
 }

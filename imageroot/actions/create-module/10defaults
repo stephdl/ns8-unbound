@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import agent
+
+# A new instance is disabled until an address is chosen.
+# Setting DNS_FW_ADDRESS here also stops clone-module from copying the firewall state of the source.
+agent.mset_env({
+    "ENABLED": "False",
+    "LISTEN_IP": "",
+    "DNS_ANY_NETWORK": "False",
+    "DNS_PUBLISH": "",
+    "DNS_FW_ADDRESS": "",
+})
