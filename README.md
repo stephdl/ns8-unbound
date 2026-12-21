@@ -1,90 +1,36 @@
-# ns8-kickstart
+# ns8-unbound
 
-This is a template module for [NethServer 8](https://github.com/NethServer/ns8-core).
-To start a new module from it:
+Private recursive DNS resolver with DNSSEC validation for [NethServer 8](https://github.com/NethServer/ns8-core).
 
-1. Click on [Use this template](https://github.com/NethServer/ns8-kickstart/generate).
-   Name your repo with `ns8-` prefix (e.g. `ns8-mymodule`). 
-   Do not end your module name with a number, like ~~`ns8-baaad2`~~!
+The module runs [Unbound](https://nlnetlabs.nl/projects/unbound/) in a rootless Podman pod. The `unbound-server` image runs `unbound-anchor` and keeps `root.key` in the `unbound` volume.
 
-1. Clone the repository, enter the cloned directory and
-   [configure your GIT identity](https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup#_your_identity)
-
-1. Rename some references inside the repo:
-   ```
-   modulename=$(basename $(pwd) | sed 's/^ns8-//')
-   git mv imageroot/systemd/user/kickstart.service imageroot/systemd/user/${modulename}.service
-   git mv tests/kickstart.robot tests/${modulename}.robot
-   sed -i "s/kickstart/${modulename}/g" $(find .github/ .devcontainer/ * -type f)
-   git commit -a -m "Repository initialization"
-   ```
-
-1. Edit this `README.md` file, by replacing this section with your module
-   description
-
-1. Adjust `.github/workflows` to your needs. `clean-registry.yml` might
-   need the proper list of image names to work correctly. Unused workflows
-   can be disabled from the GitHub Actions interface.
-
-1. Commit and push your local changes
+Slice 1 publishes no port at all. Unbound listens on `127.0.0.1:5335` inside the pod only, and nothing new binds port 53 on the node.
 
 ## Install
 
-Instantiate the module with:
+Only one instance per node is allowed. Instantiate the module with:
 
-    add-module ghcr.io/nethserver/kickstart:latest 1
+    add-module ghcr.io/stephdl/unbound:latest 1
 
-The output of the command will return the instance name.
-Output example:
+The output of the command returns the instance name. Example:
 
-    {"module_id": "kickstart1", "image_name": "kickstart", "image_url": "ghcr.io/nethserver/kickstart:latest"}
+    {"module_id": "unbound1", "image_name": "unbound", "image_url": "ghcr.io/stephdl/unbound:latest"}
+
+The module is installed disabled. No service starts at install.
 
 ## Configure
 
-Let's assume that the kickstart instance is named `kickstart1`.
+This step is temporary. It only starts the pod and the `unbound-server` container, so the service can be tested. A later slice replaces it with an `enabled` switch.
 
-Launch `configure-module`, by setting the following parameters:
-- `<MODULE_PARAM1_NAME>`: <MODULE_PARAM1_DESCRIPTION>
-- `<MODULE_PARAM2_NAME>`: <MODULE_PARAM2_DESCRIPTION>
-- ...
-
-Example:
-
-    api-cli run module/kickstart1/configure-module --data '{}'
-
-The above command will:
-- start and configure the kickstart instance
-- (describe configuration process)
-- ...
-
-Send a test HTTP request to the kickstart backend service:
-
-    curl http://127.0.0.1/kickstart/
-
-## Smarthost setting discovery
-
-Some configuration settings, like the smarthost setup, are not part of the
-`configure-module` action input: they are discovered by looking at some
-Redis keys.  To ensure the module is always up-to-date with the
-centralized [smarthost
-setup](https://nethserver.github.io/ns8-core/core/smarthost/) every time
-kickstart starts, the command `bin/discover-smarthost` runs and refreshes
-the `state/smarthost.env` file with fresh values from Redis.
-
-Furthermore if smarthost setup is changed when kickstart is already
-running, the event handler `events/smarthost-changed/10reload_services`
-restarts the main module service.
-
-See also the `systemd/user/kickstart.service` file.
-
-This setting discovery is just an example to understand how the module is
-expected to work: it can be rewritten or discarded completely.
+    api-cli run module/unbound1/configure-module --data '{}'
 
 ## Uninstall
 
-To uninstall the instance:
+    remove-module --no-preserve unbound1
 
-    remove-module --no-preserve kickstart1
+## Release checklist
+
+- Compare `unbound/unbound.conf`, `unbound/entrypoint.sh` and the `drill` health check of `imageroot/systemd/user/unbound-server.service` with [stephdl/ns8-pihole](https://github.com/stephdl/ns8-pihole). Only the header comment of `unbound.conf` may differ.
 
 ## Running tests locally
 
