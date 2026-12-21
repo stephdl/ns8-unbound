@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+#
+# Usage: apply-dns-firewall <address> | --remove-all
+#
+# Open port 53 on <address>, to the private networks or, with DNS_ANY_NETWORK,
+# to any network. Each rule names the address as destination, so the rules
+# do not clash with the source-only rules of ns8-pihole on the same node.
+# With --remove-all, remove the rules of the address they were applied for.
+#
+
+import ipaddress
+import os
+import sys
+import agent
+import unbound_net
+
+
+def rich_rules(address, any_network):
+    """Return the rules in the canonical form of firewall-cmd --list-rich-rules."""
+    version = ipaddress.ip_address(address).version
+    family = f"ipv{version}"
+    if any_network:
+        sources = [""]
+    else:
+        sources = [f'source address="{source}" ' for source in unbound_net.PRIVATE_SOURCES
+                   if ipaddress.ip_network(source).version == version]
+    return [
+        f'rule family="{family}" {source}destination address="{address}" port port="53" protocol="{protocol}" accept'
+        for source in sources
+        for protocol in ("tcp", "udp")
+    ]
+
+
+def all_rules(address):
+    """Return the rules of both modes for address, empty without address."""
+    if not address:
+        return []
+    return rich_rules(address, False) + rich_rules(address, True)
+
+
+if len(sys.argv) != 2:
+    print(f"Usage: {sys.argv[0]} <address> | --remove-all", file=sys.stderr)
+    sys.exit(2)
+
+# Read the file, not os.environ: an earlier step of the same action may have changed it
+env = agent.read_envfile(os.environ['AGENT_STATE_DIR'] + "/environment")
+previous_address = env.get("DNS_FW_ADDRESS", "")
+
+if sys.argv[1] == "--remove-all":
+    wanted = []
+    address = ""
+else:
+    address = sys.argv[1]
+    wanted = rich_rules(address, env.get("DNS_ANY_NETWORK") == "True")
+
+# Add before remove, so port 53 stays open to the LAN during a switch
+if wanted:
+    agent.assert_exp(agent.add_rich_rules(wanted), "add-rich-rules failed")
+
+# Errors are ignored per rule by the node action, missing rules are fine
+stale = [rule for rule in all_rules(previous_address) + all_rules(address) if rule not in wanted]
+if stale:
+    # DNS_FW_ADDRESS stays unchanged on failure, so a later run retries the removal
+    agent.assert_exp(agent.remove_rich_rules(stale), "remove-rich-rules failed")
+
+agent.set_env("DNS_FW_ADDRESS", address)
+print(f"Firewall: port 53 on {address or 'no address'}, {len(wanted)} rich rules", file=sys.stderr)
