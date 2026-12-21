@@ -12,10 +12,25 @@
         "validation_error": "Validation error"
     },
     "settings": {
-        "test_field": "Proba-eremua",
         "configure_instance": "Configure {instance}",
         "save": "Save",
-        "title": "Settings"
+        "title": "Settings",
+        "enabled": "Gaitu DNS ebazlea",
+        "listen_ip": "Entzuteko helbidea",
+        "listen_ip_placeholder": "Aukeratu helbide bat",
+        "listen_ip_helper": "Unbound-ek helbide honen 53 atakan erantzuten die DNS kontsultei",
+        "port_53_free": "53 ataka libre",
+        "port_53_in_use_state": "53 ataka erabilita",
+        "port_53_in_use_by_module": "53 ataka instantzia honek erabilita",
+        "dns_any_network": "Erantzun edozein saretako kontsultei",
+        "dns_any_network_helper": "Lehenespenez sare pribatuek soilik kontsulta dezakete ebazlea. Gaitu aukera hau edozein helbidetako kontsultak onartzeko.",
+        "dns_any_network_warning_title": "Ebazle irekia",
+        "dns_any_network_warning": "Helbide honetara iristen den edozein ostalarik erabil dezake ebazlea. Kontsultak bezeroko mugatuta daude, baina sarbidea kanpoko suhesi batekin mugatu beharko zenuke gehiegikeriak saihesteko.",
+        "listen_ip_unavailable_title": "Entzuteko helbidea ez dago erabilgarri",
+        "listen_ip_unavailable": "{address} helbidea ez dago nodo honetan konfiguratuta, beraz ebazlea desgaituta dago. Aukeratu helbide berri bat eta gaitu berriro ebazlea.",
+        "port_53_in_use": "53 ataka dagoeneko erabilita dago helbide honetan",
+        "listen_ip_unknown": "Helbide hau ez dago nodo honetan konfiguratuta",
+        "listen_ip_required": "Aukeratu helbide bat"
     },
     "common": {
         "required": "Beharrezkoa",

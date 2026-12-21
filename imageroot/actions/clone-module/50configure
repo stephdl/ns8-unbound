@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import os
+import agent
+import agent.tasks
+import unbound_net
+
+# create-module set the defaults, so core did not copy these values: read them from the source
+saved = agent.read_envfile(os.path.join(os.environ['AGENT_STATE_DIR'], "environment.clone-module"))
+
+# A missing address or a busy port must not abort the clone: the module comes back disabled
+enabled = unbound_net.restored_enabled(saved)
+
+response = agent.tasks.run(
+    agent_id=os.environ['AGENT_ID'],
+    action='configure-module',
+    data={
+        "enabled": enabled,
+        "listen_ip": saved.get("LISTEN_IP", ""),
+        "dns_any_network": saved.get("DNS_ANY_NETWORK") == "True",
+    },
+)
+agent.assert_exp(response['exit_code'] == 0, "configure-module failed")

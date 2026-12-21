@@ -24,7 +24,22 @@
         "title": "Settings",
         "configure_instance": "Configure {instance}",
         "save": "Save",
-        "test_field": "Test field"
+        "enabled": "Enable DNS resolver",
+        "listen_ip": "Listen address",
+        "listen_ip_placeholder": "Choose an address",
+        "listen_ip_helper": "Unbound answers DNS queries on port 53 of this address",
+        "port_53_free": "port 53 free",
+        "port_53_in_use_state": "port 53 in use",
+        "port_53_in_use_by_module": "port 53 used by this instance",
+        "dns_any_network": "Answer queries from any network",
+        "dns_any_network_helper": "By default only private networks can query the resolver. Enable this to accept queries from any address.",
+        "dns_any_network_warning_title": "Open resolver",
+        "dns_any_network_warning": "Any host that can reach this address can use the resolver. Queries are rate limited per client, but you should restrict access with an external firewall to avoid abuse.",
+        "listen_ip_unavailable_title": "Listen address not available",
+        "listen_ip_unavailable": "The address {address} is not configured on this node, so the resolver is disabled. Choose a new address and enable the resolver again.",
+        "port_53_in_use": "Port 53 is already in use on this address",
+        "listen_ip_unknown": "This address is not configured on this node",
+        "listen_ip_required": "Choose an address"
     },
     "about": {
         "title": "About"

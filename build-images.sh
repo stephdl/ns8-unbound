@@ -49,6 +49,8 @@ buildah config --entrypoint=/ \
     --label="org.nethserver.max-per-node=1" \
     --label="org.nethserver.tcp-ports-demand=1" \
     --label="org.nethserver.rootfull=0" \
+    --label="org.nethserver.authorizations=node:fwadm" \
+    --label="org.nethserver.min-core=3.16.0" \
     --label="org.nethserver.images=${repobase}/unbound-server:${IMAGETAG:-latest}" \
     "${container}"
 # Commit the image
@@ -57,7 +59,7 @@ buildah commit "${container}" "${repobase}/${reponame}"
 # Append the image URL to the images array
 images+=("${repobase}/${reponame}")
 
-# Unbound recursive resolver, run in the unbound pod on 127.0.0.1:5335
+# Unbound recursive resolver, published by the unbound pod on LISTEN_IP:53
 echo "Building the unbound-server image..."
 container=$(buildah from "docker.io/library/alpine:${alpine_version}")
 # The ~ pin accepts any Alpine -rN revision, old revisions are dropped from the mirrors

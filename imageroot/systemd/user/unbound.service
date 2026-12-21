@@ -16,12 +16,15 @@ Before=unbound-server.service
 [Service]
 Environment=PODMAN_SYSTEMD_UNIT=%n
 EnvironmentFile=-%S/state/environment
+# Skip the start while disabled, for example when clone-module enables the units of the source
+ExecCondition=/bin/sh -c 'test "$ENABLED" = True'
 Restart=always
 TimeoutStopSec=70
 ExecStartPre=/bin/rm -f %t/unbound.pid %t/unbound.pod-id
 ExecStartPre=/usr/bin/podman pod create --infra-conmon-pidfile %t/unbound.pid \
     --pod-id-file %t/unbound.pod-id \
     --name unbound \
+    $DNS_PUBLISH \
     --replace
 ExecStart=/usr/bin/podman pod start --pod-id-file %t/unbound.pod-id
 ExecStop=/usr/bin/podman pod stop --ignore --pod-id-file %t/unbound.pod-id -t 10

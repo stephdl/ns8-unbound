@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import json
+import os
+import sys
+import agent
+import unbound_net
+
+request = json.load(sys.stdin)
+enabled = request["enabled"]
+listen_ip = request["listen_ip"]
+any_network = request["dns_any_network"]
+
+agent.mset_env({
+    "ENABLED": str(enabled),
+    "LISTEN_IP": listen_ip,
+    "DNS_ANY_NETWORK": str(any_network),
+    "DNS_PUBLISH": unbound_net.publish_args(listen_ip, 53) if enabled else "",
+})
+
+confdir = os.path.join(os.environ['AGENT_STATE_DIR'], "unbound.d")
+os.makedirs(confdir, exist_ok=True)
+with open(os.path.join(confdir, "network.conf"), "w") as conf:
+    conf.write(unbound_net.network_conf(any_network))

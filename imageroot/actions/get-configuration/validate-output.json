@@ -3,6 +3,77 @@
     "title": "get-configuration output",
     "$id": "http://schema.nethserver.org/unbound/get-configuration-output.json",
     "description": "Get unbound configuration",
-    "examples": [],
-    "type": "object"
+    "examples": [
+        {
+            "enabled": true,
+            "listen_ip": "192.168.1.10",
+            "dns_any_network": false,
+            "listen_ip_unavailable": false,
+            "addresses": [
+                {
+                    "address": "192.168.1.10",
+                    "interface": "eth0",
+                    "port_53": "in_use_by_module"
+                },
+                {
+                    "address": "192.168.2.10",
+                    "interface": "eth1",
+                    "port_53": "free"
+                }
+            ]
+        }
+    ],
+    "type": "object",
+    "required": [
+        "enabled",
+        "listen_ip",
+        "dns_any_network",
+        "listen_ip_unavailable",
+        "addresses"
+    ],
+    "properties": {
+        "enabled": {
+            "type": "boolean"
+        },
+        "listen_ip": {
+            "type": "string",
+            "description": "Saved listen address, empty when never set"
+        },
+        "dns_any_network": {
+            "type": "boolean"
+        },
+        "listen_ip_unavailable": {
+            "type": "boolean",
+            "description": "True when listen_ip is set but is not an address of the node"
+        },
+        "addresses": {
+            "type": "array",
+            "description": "IPv4 global addresses of the node",
+            "items": {
+                "type": "object",
+                "required": [
+                    "address",
+                    "interface",
+                    "port_53"
+                ],
+                "properties": {
+                    "address": {
+                        "type": "string",
+                        "format": "ipv4"
+                    },
+                    "interface": {
+                        "type": "string"
+                    },
+                    "port_53": {
+                        "type": "string",
+                        "enum": [
+                            "free",
+                            "in_use",
+                            "in_use_by_module"
+                        ]
+                    }
+                }
+            }
+        }
+    }
 }

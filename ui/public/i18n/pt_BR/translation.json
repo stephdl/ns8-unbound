@@ -52,6 +52,21 @@
         "title": "Settings",
         "configure_instance": "Configure {instance}",
         "save": "Save",
-        "test_field": "Test field"
+        "enabled": "Ativar o resolvedor DNS",
+        "listen_ip": "Endereço de escuta",
+        "listen_ip_placeholder": "Escolha um endereço",
+        "listen_ip_helper": "O Unbound responde a consultas DNS na porta 53 deste endereço",
+        "port_53_free": "porta 53 livre",
+        "port_53_in_use_state": "porta 53 em uso",
+        "port_53_in_use_by_module": "porta 53 usada por esta instância",
+        "dns_any_network": "Responder a consultas de qualquer rede",
+        "dns_any_network_helper": "Por padrão somente as redes privadas podem consultar o resolvedor. Ative esta opção para aceitar consultas de qualquer endereço.",
+        "dns_any_network_warning_title": "Resolvedor aberto",
+        "dns_any_network_warning": "Qualquer host que alcance este endereço pode usar o resolvedor. As consultas são limitadas por cliente, mas você deve restringir o acesso com um firewall externo para evitar abusos.",
+        "listen_ip_unavailable_title": "Endereço de escuta indisponível",
+        "listen_ip_unavailable": "O endereço {address} não está configurado neste nó, então o resolvedor está desativado. Escolha um novo endereço e ative o resolvedor novamente.",
+        "port_53_in_use": "A porta 53 já está em uso neste endereço",
+        "listen_ip_unknown": "Este endereço não está configurado neste nó",
+        "listen_ip_required": "Escolha um endereço"
     }
 }

@@ -20,7 +20,8 @@ ExecStart=/usr/bin/podman run --conmon-pidfile %t/unbound-server.pid \
     --cidfile %t/unbound-server.ctr-id --cgroups=no-conmon \
     --pod-id-file %t/unbound.pod-id --replace -d --name unbound-server \
     --volume unbound:/var/lib/unbound:Z \
-    --health-cmd "sh -c 'drill -D -p 5335 . SOA @127.0.0.1 | grep -q \"rcode: NOERROR\"'" \
+    --volume %S/state/unbound.d:/etc/unbound/unbound.d:ro,Z \
+    --health-cmd "sh -c 'drill -D -p 53 . SOA @127.0.0.1 | grep -q \"rcode: NOERROR\"'" \
     --health-interval 30s \
     --health-timeout 10s \
     --health-retries 3 \
