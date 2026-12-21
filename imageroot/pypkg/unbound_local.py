@@ -15,7 +15,8 @@ import unbound_zones
 
 SERVICE = "unbound-server.service"
 CONTAINER = "unbound-server"
-CONTROL_SOCKET = "/run/unbound.ctl"
+# Each probe is bounded, so a hung exec cannot stretch the wait
+CONTROL_PROBE_TIMEOUT = 5
 # The entrypoint runs unbound-anchor for up to 20 s before Unbound starts
 CONTROL_WAIT = 30
 
@@ -109,9 +110,12 @@ def is_server_active():
     return proc.returncode == 0
 
 
-def _exec(*args):
-    proc = subprocess.run(["podman", "exec", CONTAINER, *args],
-                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+def _exec(*args, timeout=None):
+    try:
+        proc = subprocess.run(["podman", "exec", CONTAINER, *args],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return 124, "", f"timed out after {timeout} s"
     return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
 
 
@@ -150,10 +154,11 @@ def _control(command):
 
 
 def wait_control_socket(timeout):
-    """Wait until Unbound has created its control socket. Return False when it is still missing at timeout."""
+    """Wait until Unbound answers on its control socket. Return False when it still does not at timeout."""
     deadline = time.monotonic() + timeout
     while True:
-        if _exec("test", "-S", CONTROL_SOCKET)[0] == 0:
+        # A socket file left by a container restarted in place exists before Unbound listens on it
+        if _exec("unbound-control", "status", timeout=CONTROL_PROBE_TIMEOUT)[0] == 0:
             return True
         if time.monotonic() >= deadline:
             return False
@@ -183,7 +188,7 @@ def apply(state):
     write_state(state)
     if active and not wait_control_socket(CONTROL_WAIT):
         # The unit is active but Unbound is still starting: it reads the new files when it gets there
-        print("WARNING: the Unbound control socket is missing, the new files are kept without a reload", file=sys.stderr)
+        print("WARNING: Unbound does not answer on its control socket, the new files are kept without a reload", file=sys.stderr)
         return True
     if active and not reload():
         # The saved state must match what Unbound runs

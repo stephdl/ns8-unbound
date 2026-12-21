@@ -659,11 +659,37 @@ def test_apply_keeps_the_files_while_unbound_starts(tmp_path, monkeypatch):
     monkeypatch.setattr(unbound_local, "is_server_active", lambda: True)
     monkeypatch.setattr(unbound_local, "checkconf", lambda active: (0, ""))
     monkeypatch.setattr(unbound_local, "_control", lambda command: calls.append(command) or False)
-    # The control socket never appears
-    monkeypatch.setattr(unbound_local, "_exec", lambda *args: (1, "", ""))
+    # Unbound never answers on the control socket
+    monkeypatch.setattr(unbound_local, "_exec", lambda *args, timeout=None: (1, "", ""))
     monkeypatch.setattr(unbound_local, "CONTROL_WAIT", 0)
     st = state([domain("home.arpa")], forwards=[forward("corp.example", "192.0.2.1")])
     assert unbound_local.apply(unbound_zones.normalize(st))
     assert calls == []
     assert unbound_local.read_state() == unbound_zones.normalize(st)
     assert "corp.example" in (tmp_path / "unbound.d" / "local.conf").read_text()
+
+
+def test_wait_control_socket_needs_an_answer(monkeypatch):
+    import unbound_local
+    probes = []
+
+    def fake_exec(*args, timeout=None):
+        probes.append((args, timeout))
+        # A stale socket file: status fails twice before Unbound listens
+        return (0 if len(probes) == 3 else 1), "", ""
+
+    monkeypatch.setattr(unbound_local, "_exec", fake_exec)
+    monkeypatch.setattr(unbound_local.time, "sleep", lambda seconds: None)
+    assert unbound_local.wait_control_socket(30)
+    assert probes == [(("unbound-control", "status"), unbound_local.CONTROL_PROBE_TIMEOUT)] * 3
+
+
+def test_exec_timeout_counts_as_a_failure(monkeypatch):
+    import subprocess
+    import unbound_local
+
+    def hang(*args, **kwargs):
+        raise subprocess.TimeoutExpired(args[0], kwargs["timeout"])
+
+    monkeypatch.setattr(unbound_local.subprocess, "run", hang)
+    assert unbound_local._exec("unbound-control", "status", timeout=5)[0] != 0
