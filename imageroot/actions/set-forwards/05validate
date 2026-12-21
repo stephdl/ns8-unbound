@@ -16,13 +16,7 @@ import unbound_zones
 agent.set_weight(os.path.basename(__file__), 0)
 
 request = json.load(sys.stdin)
-# Pasta copies the main address into the pod, and LISTEN_IP:53 comes back in through the published port
-own = []
-main = unbound_net.main_address()
-if main:
-    own.append((main, None))
-if os.environ.get("LISTEN_IP"):
-    own.append((os.environ["LISTEN_IP"], 53))
+own = unbound_net.own_forward_targets(unbound_net.pod_addresses(), os.environ.get("LISTEN_IP"))
 stored = unbound_local.read_state()
 errors = unbound_zones.validate_forwards(request["forwards"], stored["domains"], own, stored["records"])
 if errors:

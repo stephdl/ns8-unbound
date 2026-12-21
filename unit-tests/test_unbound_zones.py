@@ -650,3 +650,20 @@ def test_live_forward_answers_private_address_and_reverse(resolver):
     assert [a[-1] for a in answers if a[3] == "PTR"] == ["dc1.corp.example."]
     # The rest of the /16 keeps the default empty zone
     assert _answer(port, "-x 192.168.2.10")[0] == "NXDOMAIN"
+
+
+def test_apply_keeps_the_files_while_unbound_starts(tmp_path, monkeypatch):
+    import unbound_local
+    monkeypatch.setenv("AGENT_STATE_DIR", str(tmp_path))
+    calls = []
+    monkeypatch.setattr(unbound_local, "is_server_active", lambda: True)
+    monkeypatch.setattr(unbound_local, "checkconf", lambda active: (0, ""))
+    monkeypatch.setattr(unbound_local, "_control", lambda command: calls.append(command) or False)
+    # The control socket never appears
+    monkeypatch.setattr(unbound_local, "_exec", lambda *args: (1, "", ""))
+    monkeypatch.setattr(unbound_local, "CONTROL_WAIT", 0)
+    st = state([domain("home.arpa")], forwards=[forward("corp.example", "192.0.2.1")])
+    assert unbound_local.apply(unbound_zones.normalize(st))
+    assert calls == []
+    assert unbound_local.read_state() == unbound_zones.normalize(st)
+    assert "corp.example" in (tmp_path / "unbound.d" / "local.conf").read_text()

@@ -43,14 +43,34 @@ def node_addresses(version=None):
     return addresses
 
 
-def main_address():
-    """Return the source address of the default IPv4 route, None when there is none."""
+def default_interface_addresses(route, links):
+    """Return the IPv4 addresses of the interface that carries the default route.
+    route and links are the parsed output of ip -j -4 route get and ip -j -4 addr show."""
+    device = route[0].get("dev") if route else None
+    return [info["local"] for link in links if device and link.get("ifname") == device
+            for info in link.get("addr_info", []) if info.get("local")]
+
+
+def own_forward_targets(pod_addresses, listen_ip):
+    """Return the (address, port) pairs a forward must not use, a port None meaning every port.
+    Pasta copies every address of the default route interface into the pod, so a query to one of
+    them never leaves it. LISTEN_IP:53 comes back in through the published port."""
+    own = [(address, None) for address in pod_addresses]
+    if listen_ip:
+        own.append((listen_ip, 53))
+    return own
+
+
+def pod_addresses():
+    """Return the IPv4 addresses that pasta copies into the pod, empty when they cannot be read."""
     try:
-        proc = subprocess.run(["ip", "-j", "-4", "route", "get", "192.0.2.1"],
-                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=True)
-        return json.loads(proc.stdout)[0].get("prefsrc")
-    except (OSError, subprocess.CalledProcessError, ValueError, IndexError, AttributeError):
-        return None
+        route = subprocess.run(["ip", "-j", "-4", "route", "get", "192.0.2.1"],
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=True)
+        links = subprocess.run(["ip", "-j", "-4", "addr", "show"],
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=True)
+        return default_interface_addresses(json.loads(route.stdout), json.loads(links.stdout))
+    except (OSError, subprocess.CalledProcessError, ValueError, AttributeError, TypeError, KeyError):
+        return []
 
 
 def family_of(address):

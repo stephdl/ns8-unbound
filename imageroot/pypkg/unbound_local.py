@@ -9,11 +9,15 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 import unbound_zones
 
 SERVICE = "unbound-server.service"
 CONTAINER = "unbound-server"
+CONTROL_SOCKET = "/run/unbound.ctl"
+# The entrypoint runs unbound-anchor for up to 20 s before Unbound starts
+CONTROL_WAIT = 30
 
 
 def _state_dir():
@@ -145,6 +149,17 @@ def _control(command):
     return False
 
 
+def wait_control_socket(timeout):
+    """Wait until Unbound has created its control socket. Return False when it is still missing at timeout."""
+    deadline = time.monotonic() + timeout
+    while True:
+        if _exec("test", "-S", CONTROL_SOCKET)[0] == 0:
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(1)
+
+
 def reload():
     """Reload Unbound and keep its cache. Return True on success."""
     if _control("reload_keep_cache"):
@@ -166,6 +181,10 @@ def apply(state):
         return False
     old_state = _read_text(dns_path())
     write_state(state)
+    if active and not wait_control_socket(CONTROL_WAIT):
+        # The unit is active but Unbound is still starting: it reads the new files when it gets there
+        print("WARNING: the Unbound control socket is missing, the new files are kept without a reload", file=sys.stderr)
+        return True
     if active and not reload():
         # The saved state must match what Unbound runs
         _restore_conf(old_conf)
