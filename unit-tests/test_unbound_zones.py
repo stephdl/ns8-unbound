@@ -22,8 +22,12 @@ def record(name, rtype, value, ptr=True):
     return {"name": name, "type": rtype, "value": value, "ptr": ptr}
 
 
-def state(domains=(), records=()):
-    return {"domains": list(domains), "records": list(records)}
+def state(domains=(), records=(), forwards=()):
+    return {"domains": list(domains), "records": list(records), "forwards": list(forwards)}
+
+
+def forward(name, *servers):
+    return {"domain": name, "servers": list(servers)}
 
 
 def lines(text):
@@ -52,6 +56,8 @@ FIXTURES = [
     HOME,
     state([domain("lan.example", "open")], [record("pc.other.example", "AAAA", "2001:db8::1")]),
     state([], [record("alias.example", "CNAME", "a.example"), record("a.example", "A", "192.0.2.7")]),
+    state([domain("home.arpa")], forwards=[forward("ad.home.arpa", "192.168.1.10#5300"),
+                                           forward("1.168.192.in-addr.arpa", "192.168.1.10", "192.168.1.11")]),
 ]
 
 
@@ -266,7 +272,13 @@ def test_newline_in_names_refused():
 def test_compile_never_breaks_a_quoted_value():
     for st in FIXTURES:
         for line in unbound_zones.compile(st).splitlines()[1:]:
-            assert line.startswith("    local-") and line.count('"') == 2, line
+            if line == "forward-zone:":
+                continue
+            if line.startswith("    forward-addr: "):
+                assert '"' not in line and len(line.split()) == 2, line
+                continue
+            assert line.startswith(("    local-", "    domain-insecure: ", "    private-domain: ", "    name: "))
+            assert line.count('"') == 2, line
     # Compile refuses an unvalidated state rather than emit an injected line
     with pytest.raises(ValueError):
         unbound_zones.compile(state([], [record("n.example", "AAAA", INJECTIONS[0])]))
@@ -321,8 +333,172 @@ def test_drop_invalid_keeps_the_good_rows():
         ("records.3.name", "invalid_name"),
         ("records.4.value", "invalid_ipv4"),
     ]
-    assert clean == {"domains": [domain("home.arpa")], "records": [record("nas.home.arpa", "A", "192.168.1.10")]}
+    assert clean == {"domains": [domain("home.arpa")], "records": [record("nas.home.arpa", "A", "192.168.1.10")],
+                     "forwards": []}
     assert "nas.home.arpa" in unbound_zones.compile(clean)
+
+
+# Forwards
+
+MAIN = "192.0.2.5"
+LISTEN = "192.0.2.6"
+OWN = [(MAIN, None), (LISTEN, 53)]
+
+
+def forward_errors(forwards, domains=(), own=OWN):
+    return [(e["field"], e["value"], e["error"])
+            for e in unbound_zones.validate_forwards(forwards, list(domains), own)]
+
+
+def test_forward_compiles_zone_and_exceptions():
+    text = unbound_zones.compile(state(forwards=[forward("corp.example", "192.168.1.10", "192.168.1.11#5300")]))
+    out = lines(text)
+    for line in ['    domain-insecure: "corp.example."',
+                 '    private-domain: "corp.example."',
+                 '    local-zone: "corp.example." transparent',
+                 'forward-zone:',
+                 '    name: "corp.example."',
+                 '    forward-addr: 192.168.1.10',
+                 '    forward-addr: 192.168.1.11@5300']:
+        assert line in out, line
+    assert "#" not in text
+
+
+def test_forward_of_reverse_zone_gets_its_own_exception():
+    out = lines(unbound_zones.compile(state(forwards=[forward("1.168.192.in-addr.arpa", "192.168.1.10")])))
+    assert '    local-zone: "1.168.192.in-addr.arpa." transparent' in out
+    assert not any('"168.192.in-addr.arpa."' in line for line in out)
+
+
+def test_forward_under_closed_and_open_domains():
+    for mode, ztype in unbound_zones.ZONE_TYPES.items():
+        out = lines(unbound_zones.compile(state([domain("home.arpa", mode)],
+                                                forwards=[forward("ad.home.arpa", "192.168.1.10")])))
+        assert f'    local-zone: "home.arpa." {ztype}' in out
+        assert '    local-zone: "ad.home.arpa." transparent' in out
+
+
+def test_forward_zones_come_last_in_any_input_order():
+    forwards = [forward("b.example", "192.0.2.1"), forward("a.example", "192.0.2.2")]
+    text = unbound_zones.compile(state([domain("home.arpa")], [record("nas.home.arpa", "A", "192.168.1.10")],
+                                       forwards))
+    assert text == unbound_zones.compile(state([domain("home.arpa")], [record("nas.home.arpa", "A", "192.168.1.10")],
+                                               list(reversed(forwards))))
+    out = lines(text)
+    first = out.index("forward-zone:")
+    assert all(line == "forward-zone:" or line.startswith("    name:") or line.startswith("    forward-addr:")
+               for line in out[first:])
+    assert out[first + 1] == '    name: "a.example."'
+
+
+def test_valid_forwards_have_no_errors():
+    assert forward_errors([forward("corp.example", "192.168.1.10", "192.168.1.11#5300"),
+                           forward("1.168.192.in-addr.arpa", "192.168.1.10#53")]) == []
+
+
+def test_forward_refusals():
+    cases = [
+        (forward("bad_name.example", "192.0.2.1"), ("forwards.0.domain", "bad_name.example", "invalid_name")),
+        (forward("lan.local", "192.0.2.1"), ("forwards.0.domain", "lan.local", "local_domain_refused")),
+        (forward("a.example", "dns.example"), ("forwards.0.servers", "dns.example", "invalid_server")),
+        (forward("a.example", "fd00::1"), ("forwards.0.servers", "fd00::1", "ipv6_server_refused")),
+        (forward("a.example", "127.0.0.1"), ("forwards.0.servers", "127.0.0.1", "loopback_server_refused")),
+        (forward("a.example", "127.1.2.3"), ("forwards.0.servers", "127.1.2.3", "loopback_server_refused")),
+        (forward("a.example", "0.0.0.0"), ("forwards.0.servers", "0.0.0.0", "loopback_server_refused")),
+        (forward("a.example", "192.0.2.1#0"), ("forwards.0.servers", "192.0.2.1#0", "invalid_port")),
+        (forward("a.example", "192.0.2.1#65536"), ("forwards.0.servers", "192.0.2.1#65536", "invalid_port")),
+        (forward("a.example", "192.0.2.1#ab"), ("forwards.0.servers", "192.0.2.1#ab", "invalid_port")),
+    ]
+    for item, expected in cases:
+        assert forward_errors([item]) == [expected], item
+
+
+def test_forward_refusal_names_the_row():
+    errors = forward_errors([forward("ok.example", "192.0.2.1"), forward("a.example", "192.0.2.1", "fd00::1")])
+    assert errors == [("forwards.1.servers", "fd00::1", "ipv6_server_refused")]
+
+
+def test_duplicate_forward_after_normalization():
+    errors = forward_errors([forward("corp.example", "192.0.2.1"), forward("Corp.Example.", "192.0.2.2")])
+    assert errors == [("forwards.1.domain", "Corp.Example.", "duplicate_forward")]
+
+
+def test_forward_equal_to_local_domain():
+    errors = forward_errors([forward("Home.Arpa.", "192.0.2.1")], [domain("home.arpa")])
+    assert errors == [("forwards.0.domain", "Home.Arpa.", "forward_is_local_domain")]
+
+
+def test_own_addresses_refused():
+    for server in [MAIN, MAIN + "#53", MAIN + "#5300", LISTEN, LISTEN + "#53"]:
+        assert forward_errors([forward("a.example", server)]) == [
+            ("forwards.0.servers", server, "own_address_refused")], server
+    assert forward_errors([forward("a.example", LISTEN + "#5300")]) == []
+
+
+def test_domain_is_forwarded():
+    st = state([domain("corp.example"), domain("home.arpa")], forwards=[forward("Corp.Example", "192.0.2.1")])
+    assert errors_of(st) == [("domains.0.name", "domain_is_forwarded")]
+
+
+def test_cname_is_forwarded():
+    st = state([], [record("ad.example.org", "CNAME", "x.example.com"), record("www.example.org", "CNAME", "x.example.com")],
+               [forward("AD.example.org.", "192.0.2.1")])
+    assert errors_of(st) == [("records.0.name", "cname_is_forwarded")]
+
+
+def test_forward_is_cname_alias():
+    records = [record("Ad.Example.Org.", "CNAME", "x.example.com"), record("nas.example.org", "A", "192.0.2.7")]
+    errors = [(e["field"], e["value"], e["error"]) for e in unbound_zones.validate_forwards(
+        [forward("nas.example.org", "192.0.2.1"), forward("ad.example.org", "192.0.2.1")], [], OWN, records)]
+    assert errors == [("forwards.1.domain", "ad.example.org", "forward_is_cname_alias")]
+
+
+def test_drop_invalid_keeps_the_forward_over_a_cname_alias():
+    clean, errors = unbound_zones.drop_invalid(state([], [record("ad.example.org", "CNAME", "x.example.com")],
+                                                     [forward("ad.example.org", "192.0.2.1")]))
+    assert [(e["field"], e["error"]) for e in errors] == [("records.0.name", "cname_is_forwarded")]
+    assert clean["records"] == [] and clean["forwards"] == [forward("ad.example.org", "192.0.2.1")]
+    assert "redirect" not in unbound_zones.compile(clean)
+
+
+def test_drop_invalid_keeps_the_good_forwards():
+    raw = state([domain("home.arpa")], forwards=[
+        forward("corp.example", "192.168.1.10"),
+        forward("bad.example", "fd00::1"),
+        forward("home.arpa", "192.0.2.1"),
+        {"domain": "x.example", "servers": "192.0.2.1"},
+        forward("ok.example", "192.0.2.9#5300"),
+    ])
+    clean, errors = unbound_zones.drop_invalid(raw)
+    assert [(e["field"], e["error"]) for e in errors] == [
+        ("domains.0.name", "domain_is_forwarded"),
+        ("forwards.1.servers", "ipv6_server_refused"),
+        ("forwards.3.servers", "invalid_server"),
+    ]
+    assert clean["domains"] == []
+    assert clean["forwards"] == [forward("corp.example", "192.168.1.10"), forward("home.arpa", "192.0.2.1"),
+                                 forward("ok.example", "192.0.2.9#5300")]
+    assert "forward-addr: 192.0.2.9@5300" in unbound_zones.compile(clean)
+
+
+def test_compile_refuses_newline_in_forward():
+    for st in [state(forwards=[forward("a.example\nserver:", "192.0.2.1")]),
+               state(forwards=[forward("a.example", "192.0.2.1\nserver:")])]:
+        with pytest.raises(ValueError):
+            unbound_zones.compile(st)
+
+
+def test_state_keeps_forwards(tmp_path, monkeypatch):
+    import unbound_local
+    monkeypatch.setenv("AGENT_STATE_DIR", str(tmp_path))
+    assert unbound_local.read_state() == state()
+    st = state([domain("home.arpa")], [record("nas.home.arpa", "A", "192.168.1.10")],
+               [forward("corp.example", "192.168.1.10#5300")])
+    unbound_local.write_state(st)
+    assert unbound_local.read_state() == st
+    # A local names save keeps the stored forwards
+    changed = unbound_local.updated_state({"domains": [], "records": []})
+    assert changed == state(forwards=[forward("corp.example", "192.168.1.10#5300")])
 
 # Live tests: a real unbound with the compiled text
 
@@ -341,22 +517,22 @@ def _free_port():
         return sock.getsockname()[1]
 
 
-def _write_conf(directory, st, port=0):
+def _write_conf(directory, st, port=0, extra="", body=None):
     header = f"""server:
     interface: 127.0.0.1@{port or 53}
     do-ip6: no
     username: ""
     chroot: ""
     directory: "{directory}"
-    pidfile: "{directory}/unbound.pid"
+    pidfile: "{directory}/unbound-{port}.pid"
     use-syslog: no
     logfile: ""
     access-control: 127.0.0.0/8 allow
     module-config: "iterator"
 """
-    path = os.path.join(directory, "unbound.conf")
+    path = os.path.join(directory, f"unbound-{port}.conf")
     with open(path, "w") as fp:
-        fp.write(header + unbound_zones.compile(st))
+        fp.write(header + extra + (body if body is not None else unbound_zones.compile(st)))
     return path
 
 
@@ -365,9 +541,9 @@ def resolver(tmp_path):
     _unbound_or_skip()
     procs = []
 
-    def start(st):
+    def start(st, extra="", body=None):
         port = _free_port()
-        path = _write_conf(str(tmp_path), st, port)
+        path = _write_conf(str(tmp_path), st, port, extra, body)
         proc = subprocess.Popen(["unbound", "-d", "-c", path], stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True)
         procs.append(proc)
@@ -444,3 +620,33 @@ def test_live_cname_external_target_resolves(resolver):
     assert rcode == "NOERROR"
     types = [a[3] for a in answers]
     assert types[0] == "CNAME" and "A" in types, answers
+
+
+# A fake upstream that serves a private domain and a private reverse zone
+UPSTREAM = """server:
+    local-zone: "corp.example." static
+    local-data: "dc1.corp.example. 300 IN A 192.168.1.10"
+    local-zone: "1.168.192.in-addr.arpa." static
+    local-data: "10.1.168.192.in-addr.arpa. 300 IN PTR dc1.corp.example."
+"""
+
+# Test only: the fake upstream is on loopback, and private-address would drop its answers without the exception
+FORWARDER = """    do-not-query-localhost: no
+    private-address: 192.168.0.0/16
+"""
+
+
+def test_live_forward_answers_private_address_and_reverse(resolver):
+    upstream = resolver(state(), body=UPSTREAM)
+    # compile() without validate(): the test may forward to 127.0.0.1
+    st = state(forwards=[forward("corp.example", f"127.0.0.1#{upstream}"),
+                         forward("1.168.192.in-addr.arpa", f"127.0.0.1#{upstream}")])
+    port = resolver(st, extra=FORWARDER)
+    rcode, answers = _answer(port, "dc1.corp.example", "A")
+    assert rcode == "NOERROR"
+    assert [a[-1] for a in answers] == ["192.168.1.10"]
+    rcode, answers = _answer(port, "-x 192.168.1.10")
+    assert rcode == "NOERROR"
+    assert [a[-1] for a in answers if a[3] == "PTR"] == ["dc1.corp.example."]
+    # The rest of the /16 keeps the default empty zone
+    assert _answer(port, "-x 192.168.2.10")[0] == "NXDOMAIN"

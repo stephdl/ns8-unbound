@@ -29,17 +29,25 @@ def conf_path():
 
 
 def read_state():
-    """Return {domains, records} from dns.json, empty when the file is missing."""
+    """Return {domains, records, forwards} from dns.json, empty when the file is missing."""
     try:
         with open(dns_path()) as fp:
             data = json.load(fp)
     except FileNotFoundError:
-        return {"domains": [], "records": []}
+        return {"domains": [], "records": [], "forwards": []}
     version = data.get("version")
     if version != unbound_zones.VERSION:
         # Migrations go in update-module.d
         raise RuntimeError(f"dns.json version {version} is not supported")
-    return {"domains": data.get("domains", []), "records": data.get("records", [])}
+    return {"domains": data.get("domains", []), "records": data.get("records", []),
+            "forwards": data.get("forwards", [])}
+
+
+def updated_state(changes):
+    """Return the stored state with the lists of changes replaced, so each action keeps the lists of the others."""
+    state = read_state()
+    state.update(changes)
+    return state
 
 
 def _read_text(path):
@@ -58,7 +66,8 @@ def _replace_text(path, text):
 
 
 def write_state(state):
-    data = {"version": unbound_zones.VERSION, "domains": state["domains"], "records": state["records"]}
+    data = {"version": unbound_zones.VERSION, "domains": state["domains"], "records": state["records"],
+            "forwards": state["forwards"]}
     _replace_text(dns_path(), json.dumps(data, indent=2) + "\n")
 
 

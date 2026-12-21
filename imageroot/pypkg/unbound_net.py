@@ -43,6 +43,16 @@ def node_addresses(version=None):
     return addresses
 
 
+def main_address():
+    """Return the source address of the default IPv4 route, None when there is none."""
+    try:
+        proc = subprocess.run(["ip", "-j", "-4", "route", "get", "192.0.2.1"],
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=True)
+        return json.loads(proc.stdout)[0].get("prefsrc")
+    except (OSError, subprocess.CalledProcessError, ValueError, IndexError, AttributeError):
+        return None
+
+
 def family_of(address):
     return socket.AF_INET6 if ipaddress.ip_address(address).version == 6 else socket.AF_INET
 
