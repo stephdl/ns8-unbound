@@ -166,6 +166,41 @@ Unbound answers with the AD flag
     Should Be Equal As Integers    ${{ $answer[3] & 0x0f }}    0    msg=rcode is not NOERROR
     Should Be True    $answer[3] & 0x20    msg=the answer has no AD flag
 
+Read health
+    [Arguments]    ${instance}=${module_id}
+    # The action output must match the schema the module ships, checked with the agent Python
+    ${output}  ${error}  ${rc} =    Execute Command
+    ...    api-cli run module/${instance}/get-health --data '{}' | /usr/local/agent/pyenv/bin/python3 -c 'import json,sys,jsonschema; d=json.load(sys.stdin); jsonschema.validate(d, json.load(open("/home/${instance}/.config/actions/get-health/validate-output.json"))); print(json.dumps(d))'
+    ...    return_rc=True  return_stderr=True
+    Should Be Equal As Integers    ${rc}  0    msg=${error}
+    ${health} =    Evaluate    json.loads($output)    modules=json
+    RETURN    ${health}
+
+Health is fully checked
+    ${health} =    Read health
+    Should Be True    $health['unbound_server'] and $health['unbound_server']['running']    msg=unbound-server is not running
+    Should Be Equal    ${health}[dns][dnssec]    ok
+    Should Be Equal    ${health}[dns][outgoing_53]    ok
+    Should Not Be Equal    ${health}[dns][trust_anchor_updated]    ${NONE}
+    Should Be Equal    ${health}[listen_ip]    ${ip}
+
+Outgoing 53 is
+    [Arguments]    ${expected}
+    ${health} =    Read health
+    Should Be Equal    ${health}[dns][outgoing_53]    ${expected}
+
+Block outgoing 53 of the module user
+    ${uid} =    Execute Command    id -u ${module_id}
+    Execute Command    nft add table inet unbound_test
+    Execute Command    nft add chain inet unbound_test out '{ type filter hook output priority 0; policy accept; }'
+    ${rc} =    Execute Command
+    ...    nft add rule inet unbound_test out meta skuid ${uid.strip()} meta l4proto { udp, tcp } th dport 53 drop
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+
+Unblock outgoing 53
+    Execute Command    nft delete table inet unbound_test
+
 Unbound logged the query of
     [Arguments]    ${client}
     ${output} =    Execute Command    runagent -m ${module_id} podman logs --since 5m unbound-server 2>&1
@@ -254,6 +289,13 @@ No service starts at install
     ${now} =    Port 53 sockets
     Should Be Equal    ${now}    ${port53_baseline}
 
+Check if get-health reports a disabled module
+    ${health} =    Read health
+    Should Be Equal    ${health}[enabled]    ${FALSE}
+    Should Be Equal    ${health}[unbound_server]    ${NONE}
+    Should Be Equal    ${health}[dns][dnssec]    ${NONE}
+    Should Be Equal    ${health}[dns][outgoing_53]    ${NONE}
+
 Take screenshots
     [Tags]    ui
     Import Library    Browser
@@ -268,6 +310,10 @@ Take screenshots
     Wait For Elements State    iframe >>> h2 >> text="Settings"    visible    timeout=10s
     Sleep    5s
     Take Screenshot    filename=${OUTPUT DIR}/browser/screenshot/2._Settings.png
+    Go To    https://${NODE_ADDR}/cluster-admin/#/apps/${module_id}?page=about
+    Wait For Elements State    iframe >>> h2 >> text="About"    visible    timeout=10s
+    Wait For Elements State    iframe >>> text=Unbound 1.    visible    timeout=10s
+    Take Screenshot    filename=${OUTPUT DIR}/browser/screenshot/3._About.png
     Close Browser
 
 Check if get-configuration lists the node addresses
@@ -306,6 +352,16 @@ Check if a free address is accepted
     Should Be Equal    ${bindings}    ${{ [($ip, '53'), ($ip, '53')] }}
     ${state} =    Port 53 state of the address
     Should Be Equal    ${state}    in_use_by_module
+
+Check if get-health reports a healthy resolver
+    Wait Until Keyword Succeeds    90s    5s    Health is fully checked
+
+Check if get-health reports blocked outgoing 53
+    Block outgoing 53 of the module user
+    # Four probes of 3 s each per root server pair, so the verdict takes about 12 s
+    Wait Until Keyword Succeeds    60s    5s    Outgoing 53 is    blocked
+    [Teardown]    Run Keywords    Unblock outgoing 53
+    ...    AND    Wait Until Keyword Succeeds    90s    5s    Outgoing 53 is    ok
 
 Unbound server keeps root.key across a restart
     Wait Until Keyword Succeeds    60s    2s    Unbound server is active
