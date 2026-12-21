@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import json
+import os
+import sys
+import agent
+import agent.tasks
+import unbound_net
+
+request = json.load(sys.stdin)
+saved = request['environment']
+
+# A missing address or a busy port must not abort the restore: the module comes back disabled
+enabled = unbound_net.restored_enabled(saved)
+
+response = agent.tasks.run(
+    agent_id=os.environ['AGENT_ID'],
+    action='configure-module',
+    data={
+        "enabled": enabled,
+        "listen_ip": saved.get("LISTEN_IP", ""),
+        "dns_any_network": saved.get("DNS_ANY_NETWORK") == "True",
+    },
+)
+agent.assert_exp(response['exit_code'] == 0, "configure-module failed")
