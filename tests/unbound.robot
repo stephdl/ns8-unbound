@@ -1,5 +1,6 @@
 *** Settings ***
 Library    SSHLibrary
+Suite Teardown    Remove the fake upstream
 
 *** Variables ***
 ${ADMIN_USER}    admin
@@ -25,6 +26,53 @@ ${LOCAL_NAMES_EDITED}    {"domains":[{"name":"home.arpa","mode":"closed"},{"name
 ...    {"name":"nas.home.arpa","type":"AAAA","value":"fd00::10","ptr":true},
 ...    {"name":"printer.home.arpa","type":"A","value":"10.0.0.6","ptr":false},
 ...    {"name":"test.iana.org","type":"A","value":"192.0.2.10","ptr":false}]}
+# A fake upstream DNS server, off loopback so set-forwards accepts it, on a port that is not 53
+${UPSTREAM_IP}    198.51.100.53
+${FORWARDS}    {"forwards":[{"domain":"corp.example","servers":["198.51.100.53#5300"]},
+...    {"domain":"1.168.192.in-addr.arpa","servers":["198.51.100.53#5300"]}]}
+# Its zones. The ctl ones are forwarded by hand, each without one of the lines the module writes.
+${UPSTREAM_CONF}    SEPARATOR=\n
+...    server:
+...    interface: 198.51.100.53@5300
+...    do-ip6: no
+...    username: ""
+...    chroot: ""
+...    directory: "/tmp"
+...    pidfile: "/tmp/robot-upstream.pid"
+...    use-syslog: no
+...    logfile: ""
+...    access-control: 0.0.0.0/0 allow
+...    module-config: "iterator"
+...    local-zone: "corp.example." static
+...    local-data: "pub.corp.example. 300 IN A 198.51.100.10"
+...    local-data: "dc1.corp.example. 300 IN A 192.168.1.30"
+...    local-zone: "1.168.192.in-addr.arpa." static
+...    local-data: "30.1.168.192.in-addr.arpa. 300 IN PTR dc1.corp.example."
+...    local-zone: "ctl1.example." static
+...    local-data: "pub.ctl1.example. 300 IN A 198.51.100.10"
+...    local-zone: "ctl2.example." static
+...    local-data: "dc.ctl2.example. 300 IN A 192.168.1.20"
+...    local-zone: "2.168.192.in-addr.arpa." static
+...    local-data: "10.2.168.192.in-addr.arpa. 300 IN PTR dc.ctl2.example."
+...    ${EMPTY}
+${CONTROLS_CONF}    SEPARATOR=\n
+...    server:
+...    private-domain: "ctl1.example."
+...    local-zone: "ctl1.example." transparent
+...    domain-insecure: "ctl2.example."
+...    local-zone: "ctl2.example." transparent
+...    domain-insecure: "2.168.192.in-addr.arpa."
+...    private-domain: "2.168.192.in-addr.arpa."
+...    forward-zone:
+...    name: "ctl1.example."
+...    forward-addr: 198.51.100.53@5300
+...    forward-zone:
+...    name: "ctl2.example."
+...    forward-addr: 198.51.100.53@5300
+...    forward-zone:
+...    name: "2.168.192.in-addr.arpa."
+...    forward-addr: 198.51.100.53@5300
+...    ${EMPTY}
 
 *** Keywords ***
 Login to cluster-admin
@@ -369,6 +417,92 @@ Unbound server instance
     ...    runagent -m ${module_id} systemctl --user show -p InvocationID unbound-server.service
     RETURN    ${started.strip()} ${invocation.strip()}
 
+Set forwards
+    [Arguments]    ${data}
+    ${output}  ${error}  ${rc} =    Execute Command
+    ...    api-cli run module/${module_id}/set-forwards --data '${data}'
+    ...    return_rc=True  return_stderr=True
+    RETURN    ${output}    ${error}    ${rc}
+
+Save forwards
+    [Arguments]    ${data}
+    ${output}  ${error}  ${rc} =    Set forwards    ${data}
+    Should Be Equal As Integers    ${rc}  0    msg=${output}${error}
+
+Forwards are refused with
+    [Arguments]    ${data}    ${field}    ${error}
+    ${output}  ${stderr}  ${rc} =    Set forwards    ${data}
+    Should Be Equal As Integers    ${rc}  3    msg=${output}${stderr}
+    ${errors} =    Evaluate    json.loads($output)    modules=json
+    ${found} =    Evaluate    list(filter(lambda e, f=$field, x=$error: e['field'] == f and e['error'] == x, $errors))
+    Should Not Be Empty    ${found}    msg=no ${field} ${error} in ${output}
+
+Forwards are
+    [Arguments]    ${data}    ${instance}=${module_id}
+    # The action output must match the schema the module ships
+    ${output}  ${error}  ${rc} =    Execute Command
+    ...    api-cli run module/${instance}/get-forwards --data '{}' | /usr/local/agent/pyenv/bin/python3 -c 'import json,sys,jsonschema; d=json.load(sys.stdin); jsonschema.validate(d, json.load(open("/home/${instance}/.config/actions/get-forwards/validate-output.json"))); print(json.dumps(d))'
+    ...    return_rc=True  return_stderr=True
+    Should Be Equal As Integers    ${rc}  0    msg=${error}
+    ${forwards} =    Evaluate    json.loads($output)['forwards']    modules=json
+    ${expected} =    Evaluate    json.loads($data)['forwards']    modules=json
+    ${key} =    Evaluate    lambda rows: sorted(rows, key=lambda r: r['domain'])
+    Should Be Equal    ${{ $key($forwards) }}    ${{ $key($expected) }}
+
+Write a module file
+    [Arguments]    ${path}    ${text}
+    # Base64 keeps the quotes and newlines of the text out of the shell
+    ${encoded} =    Evaluate    base64.b64encode($text.encode()).decode()    modules=base64
+    ${rc} =    Execute Command    runagent -m ${module_id} sh -c 'echo ${encoded} | base64 -d > ${path}'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+
+Reload Unbound
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec unbound-server unbound-control reload
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+
+Fake upstream answers
+    # From the unbound-server container, the same path as a forwarded query
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec unbound-server drill -p 5300 pub.corp.example @${UPSTREAM_IP}
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    Should Contain    ${output}    198.51.100.10
+
+Start the fake upstream
+    # An Unbound of the module image, on a dummy address of the node
+    ${rc} =    Execute Command
+    ...    ip link add robotdns type dummy && ip addr add ${UPSTREAM_IP}/32 dev robotdns && ip link set robotdns up
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Write a module file    robot-upstream.conf    ${UPSTREAM_CONF}
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} sh -c 'podman run -d --replace --name robot-upstream --pull=never --network host --entrypoint /usr/sbin/unbound -v "$PWD/robot-upstream.conf:/etc/robot-upstream.conf:Z" "$UNBOUND_SERVER_IMAGE" -d -c /etc/robot-upstream.conf'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    Wait Until Keyword Succeeds    30s    2s    Fake upstream answers
+    Write a module file    unbound.d/zz-robot.conf    ${CONTROLS_CONF}
+    Reload Unbound
+
+Remove the fake upstream
+    Execute Command    runagent -m ${module_id} podman rm -f robot-upstream
+    Execute Command    runagent -m ${module_id} rm -f robot-upstream.conf unbound.d/zz-robot.conf
+    Execute Command    runagent -m ${module_id} podman exec unbound-server unbound-control reload
+    Execute Command    ip link del robotdns
+
+Query gives the rcode
+    [Arguments]    ${query}    ${expected}
+    ${rcode}  ${answers} =    Local query    ${query}
+    Should Be Equal    ${rcode}    ${expected}
+
+Query has no address
+    [Arguments]    ${query}
+    ${rcode}  ${answers} =    Local query    ${query}
+    ${found} =    Evaluate    list(filter(lambda a: a[0] == 'A', $answers))
+    Should Be Empty    ${found}    msg=${rcode} ${answers}
+
 *** Test Cases ***
 Check if unbound is installed correctly
     ${baseline} =    Port 53 sockets
@@ -422,6 +556,10 @@ Take screenshots
     Wait For Elements State    iframe >>> h2 >> text="Local names"    visible    timeout=10s
     Wait For Elements State    iframe >>> text="No record yet"    visible    timeout=10s
     Take Screenshot    filename=${OUTPUT DIR}/browser/screenshot/4._Local_names.png
+    Go To    https://${NODE_ADDR}/cluster-admin/#/apps/${module_id}?page=forwarding
+    Wait For Elements State    iframe >>> h2 >> text="Forwarding"    visible    timeout=10s
+    Wait For Elements State    iframe >>> text="No forward yet"    visible    timeout=10s
+    Take Screenshot    filename=${OUTPUT DIR}/browser/screenshot/5._Forwarding.png
     Close Browser
 
 Check if get-configuration lists the node addresses
@@ -473,6 +611,42 @@ Check if local names are saved while disabled
     ${rc} =    Execute Command    runagent -m ${module_id} test -s unbound.d/local.conf
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
+
+Check if set-forwards refuses invalid input
+    Forwards are refused with
+    ...    {"forwards":[{"domain":"corp.example","servers":["fd00::1"]}]}
+    ...    forwards.0.servers    ipv6_server_refused
+    Forwards are refused with
+    ...    {"forwards":[{"domain":"corp.example","servers":["127.0.0.1"]}]}
+    ...    forwards.0.servers    loopback_server_refused
+    Forwards are refused with
+    ...    {"forwards":[{"domain":"corp.example","servers":["198.51.100.53#70000"]}]}
+    ...    forwards.0.servers    invalid_port
+    Forwards are refused with
+    ...    {"forwards":[{"domain":"corp.example","servers":["dns.example"]}]}
+    ...    forwards.0.servers    invalid_server
+    Forwards are refused with
+    ...    {"forwards":[{"domain":"corp.example","servers":["198.51.100.53"]},{"domain":"Corp.Example.","servers":["198.51.100.54"]}]}
+    ...    forwards.1.domain    duplicate_forward
+    # home.arpa is a local domain since the previous test
+    Forwards are refused with
+    ...    {"forwards":[{"domain":"home.arpa","servers":["198.51.100.53"]}]}
+    ...    forwards.0.domain    forward_is_local_domain
+    Forwards are refused with
+    ...    {"forwards":[{"domain":"lan.local","servers":["198.51.100.53"]}]}
+    ...    forwards.0.domain    local_domain_refused
+
+Check if forwards are saved while disabled
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[enabled]    ${FALSE}
+    Save forwards    ${FORWARDS}
+    Forwards are    ${FORWARDS}
+    # set-forwards keeps the local names
+    Local names are    ${LOCAL_NAMES}
+    ${output}  ${rc} =    Execute Command    runagent -m ${module_id} cat unbound.d/local.conf
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Contain    ${output}    forward-addr: 198.51.100.53@5300
 
 Check if unbound can be configured
     Enable on the address
@@ -556,6 +730,32 @@ Check if an edit keeps the cache
     ${instance_after} =    Unbound server instance
     Should Be Equal    ${instance_after}    ${instance_before}    msg=unbound-server was restarted
 
+Check if a forwarded private domain answers despite DNSSEC
+    [Setup]    Start the fake upstream
+    Wait Until Keyword Succeeds    30s    2s    Query answers    pub.corp.example A    A    198.51.100.10
+    # Without domain-insecure the validator finds that example. does not exist
+    Query gives the rcode    pub.ctl1.example A    SERVFAIL
+
+Check if a forwarded domain keeps its private answers
+    Query answers    dc1.corp.example A    A    192.168.1.30
+    # Without private-domain the private address is dropped
+    Query has no address    dc.ctl2.example A
+
+Check if a forwarded RFC 1918 reverse zone is not hidden
+    # .30, because LOCAL_NAMES gives 192.168.1.10 a local PTR
+    Query answers    -x 192.168.1.30    PTR    dc1.corp.example.
+    # Without the transparent zone the default empty zone answers
+    Query gives NXDOMAIN    -x 192.168.2.10
+
+Check if set-local-names keeps the forwards
+    Save local names    ${LOCAL_NAMES}
+    Forwards are    ${FORWARDS}
+    Wait Until Keyword Succeeds    30s    2s    Query answers    dc1.corp.example A    A    192.168.1.30
+    Local names are refused with
+    ...    {"domains":[{"name":"corp.example","mode":"closed"}],"records":[]}
+    ...    domains.0.name    domain_is_forwarded
+    [Teardown]    Remove the fake upstream
+
 Check if Unbound listens on 53 with system buffers
     ${value} =    Unbound option    so-sndbuf
     Should Be Equal    ${value}    0
@@ -598,10 +798,11 @@ Check if Unbound sees the real client address
     Wait Until Keyword Succeeds    30s    5s    Unbound logged the query of    ${client}
     [Teardown]    Run Keywords    Remove the query log    AND    Enable on the address    false
 
-Check if restore brings back the scalars and the local names
+Check if restore brings back the scalars, the local names and the forwards
     # any network on, so the restore proves the value is kept and not reset
     Enable on the address    true
     Save local names    ${LOCAL_NAMES}
+    Save forwards    ${FORWARDS}
     Use the node local backup repository
     ${snapshot} =    Back up the module
     ${rc} =    Execute Command    remove-module --no-preserve ${module_id}
@@ -616,6 +817,7 @@ Check if restore brings back the scalars and the local names
     Should Be Equal    ${config}[listen_ip_unavailable]    ${FALSE}
     Wait Until Keyword Succeeds    60s    2s    Services are active
     Local names are    ${LOCAL_NAMES}
+    Forwards are    ${FORWARDS}
     Wait Until Keyword Succeeds    30s    2s    Query answers    nas.home.arpa A    A    192.168.1.10
 
 Check if a restore without the saved address comes back disabled
