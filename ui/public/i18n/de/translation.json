@@ -12,10 +12,25 @@
         "validation_error": "Fehler bei der Validierung"
     },
     "settings": {
-        "test_field": "Testfeld",
         "configure_instance": "{instance} konfigurieren",
         "save": "Speichern",
-        "title": "Einstellungen"
+        "title": "Einstellungen",
+        "enabled": "DNS-Resolver aktivieren",
+        "listen_ip": "Abhöradresse",
+        "listen_ip_placeholder": "Adresse auswählen",
+        "listen_ip_helper": "Unbound beantwortet DNS-Anfragen auf Port 53 dieser Adresse",
+        "port_53_free": "Port 53 frei",
+        "port_53_in_use_state": "Port 53 belegt",
+        "port_53_in_use_by_module": "Port 53 von dieser Instanz verwendet",
+        "dns_any_network": "Anfragen aus jedem Netzwerk beantworten",
+        "dns_any_network_helper": "Standardmäßig können nur private Netzwerke den Resolver abfragen. Aktivieren Sie diese Option, um Anfragen von jeder Adresse anzunehmen.",
+        "dns_any_network_warning_title": "Offener Resolver",
+        "dns_any_network_warning": "Jeder Host, der diese Adresse erreicht, kann den Resolver nutzen. Anfragen werden pro Client begrenzt, aber Sie sollten den Zugriff mit einer externen Firewall einschränken, um Missbrauch zu vermeiden.",
+        "listen_ip_unavailable_title": "Abhöradresse nicht verfügbar",
+        "listen_ip_unavailable": "Die Adresse {address} ist auf diesem Knoten nicht konfiguriert, daher ist der Resolver deaktiviert. Wählen Sie eine neue Adresse und aktivieren Sie den Resolver erneut.",
+        "port_53_in_use": "Port 53 ist auf dieser Adresse bereits belegt",
+        "listen_ip_unknown": "Diese Adresse ist auf diesem Knoten nicht konfiguriert",
+        "listen_ip_required": "Adresse auswählen"
     },
     "common": {
         "required": "Erforderlich",

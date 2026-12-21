@@ -9,6 +9,18 @@
         <h2>{{ $t("settings.title") }}</h2>
       </cv-column>
     </cv-row>
+    <cv-row v-if="listenIpUnavailable">
+      <cv-column>
+        <NsInlineNotification
+          kind="warning"
+          :title="$t('settings.listen_ip_unavailable_title')"
+          :description="
+            $t('settings.listen_ip_unavailable', { address: listenIp })
+          "
+          :showCloseButton="false"
+        />
+      </cv-column>
+    </cv-row>
     <cv-row v-if="error.getConfiguration">
       <cv-column>
         <NsInlineNotification
@@ -23,15 +35,65 @@
       <cv-column>
         <cv-tile light>
           <cv-form @submit.prevent="configureModule">
-            <!-- TODO remove test field and code configuration fields -->
-            <cv-text-input
-              :label="$t('settings.test_field')"
-              v-model="testField"
-              :placeholder="$t('settings.test_field')"
-              :disabled="loading.getConfiguration || loading.configureModule"
-              :invalid-message="error.testField"
-              ref="testField"
-            ></cv-text-input>
+            <!-- a validation error focuses this ref, and NsToggle has no focus() -->
+            <div ref="enabled" tabindex="-1">
+              <NsToggle
+                value="enabled"
+                :label="$t('settings.enabled')"
+                v-model="isEnabled"
+                :disabled="isFormDisabled"
+                class="mg-bottom"
+              >
+                <template slot="text-left">{{
+                  core.$t("common.disabled")
+                }}</template>
+                <template slot="text-right">{{
+                  core.$t("common.enabled")
+                }}</template>
+              </NsToggle>
+            </div>
+            <template v-if="isEnabled">
+              <NsComboBox
+                v-model="listenIp"
+                :options="addressOptions"
+                :autoFilter="true"
+                :autoHighlight="true"
+                :title="$t('settings.listen_ip')"
+                :label="$t('settings.listen_ip_placeholder')"
+                :helper-text="$t('settings.listen_ip_helper')"
+                :acceptUserInput="false"
+                :invalid-message="error.listen_ip"
+                :disabled="isFormDisabled"
+                class="mg-bottom"
+                ref="listen_ip"
+              />
+              <div ref="dns_any_network" tabindex="-1">
+                <NsToggle
+                  value="dnsAnyNetwork"
+                  :label="$t('settings.dns_any_network')"
+                  v-model="isDnsAnyNetwork"
+                  :disabled="isFormDisabled"
+                  class="mg-bottom"
+                >
+                  <template slot="tooltip">{{
+                    $t("settings.dns_any_network_helper")
+                  }}</template>
+                  <template slot="text-left">{{
+                    core.$t("common.disabled")
+                  }}</template>
+                  <template slot="text-right">{{
+                    core.$t("common.enabled")
+                  }}</template>
+                </NsToggle>
+                <NsInlineNotification
+                  v-if="isDnsAnyNetwork"
+                  kind="warning"
+                  :title="$t('settings.dns_any_network_warning_title')"
+                  :description="$t('settings.dns_any_network_warning')"
+                  :showCloseButton="false"
+                />
+              </div>
+            </template>
             <cv-row v-if="error.configureModule">
               <cv-column>
                 <NsInlineNotification
@@ -85,7 +147,11 @@ export default {
         page: "settings",
       },
       urlCheckInterval: null,
-      testField: "", // TODO remove
+      isEnabled: false,
+      listenIp: "",
+      isDnsAnyNetwork: false,
+      listenIpUnavailable: false,
+      addresses: [],
       loading: {
         getConfiguration: false,
         configureModule: false,
@@ -93,13 +159,31 @@ export default {
       error: {
         getConfiguration: "",
         configureModule: "",
-        testField: "", // TODO remove
-        // TODO add all validation error fields
+        enabled: "",
+        listen_ip: "",
+        dns_any_network: "",
       },
     };
   },
   computed: {
     ...mapState(["instanceName", "core", "appName"]),
+    isFormDisabled() {
+      return this.loading.getConfiguration || this.loading.configureModule;
+    },
+    addressOptions() {
+      const stateLabels = {
+        free: "settings.port_53_free",
+        in_use: "settings.port_53_in_use_state",
+        in_use_by_module: "settings.port_53_in_use_by_module",
+      };
+      return this.addresses.map((a) => ({
+        name: a.address,
+        value: a.address,
+        label: `${a.address} (${a.interface}) - ${this.$t(
+          stateLabels[a.port_53]
+        )}`,
+      }));
+    },
   },
   beforeRouteEnter(to, from, next) {
     next((vm) => {
@@ -161,28 +245,20 @@ export default {
       this.loading.getConfiguration = false;
       const config = taskResult.output;
 
-      // TODO set configuration fields
-      // ...
-
-      // TODO remove
-      console.log("config", config);
-
-      // TODO focus first configuration field
-      this.focusElement("testField");
+      this.addresses = config.addresses;
+      this.isEnabled = config.enabled;
+      this.listenIp = config.listen_ip;
+      this.isDnsAnyNetwork = config.dns_any_network;
+      this.listenIpUnavailable = config.listen_ip_unavailable;
     },
     validateConfigureModule() {
       this.clearErrors(this);
       let isValidationOk = true;
 
-      // TODO remove testField and validate configuration fields
-      if (!this.testField) {
-        // test field cannot be empty
-        this.error.testField = this.$t("common.required");
-
-        if (isValidationOk) {
-          this.focusElement("testField");
-          isValidationOk = false;
-        }
+      if (this.isEnabled && !this.listenIp) {
+        this.error.listen_ip = this.$t("settings.listen_ip_required");
+        this.focusElement("listen_ip");
+        isValidationOk = false;
       }
       return isValidationOk;
     },
@@ -236,7 +312,9 @@ export default {
         this.createModuleTaskForApp(this.instanceName, {
           action: taskAction,
           data: {
-            // TODO configuration fields
+            enabled: this.isEnabled,
+            listen_ip: this.listenIp,
+            dns_any_network: this.isDnsAnyNetwork,
           },
           extra: {
             title: this.$t("settings.configure_instance", {
@@ -273,4 +351,8 @@ export default {
 
 <style scoped lang="scss">
 @import "../styles/carbon-utils";
+
+.mg-bottom {
+  margin-bottom: $spacing-06;
+}
 </style>

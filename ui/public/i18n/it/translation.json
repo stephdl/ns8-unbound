@@ -24,7 +24,22 @@
         "save": "Salva",
         "title": "Impostazioni",
         "configure_instance": "Configura {instance}",
-        "test_field": "Campo di test"
+        "enabled": "Abilita il resolver DNS",
+        "listen_ip": "Indirizzo di ascolto",
+        "listen_ip_placeholder": "Scegli un indirizzo",
+        "listen_ip_helper": "Unbound risponde alle query DNS sulla porta 53 di questo indirizzo",
+        "port_53_free": "porta 53 libera",
+        "port_53_in_use_state": "porta 53 in uso",
+        "port_53_in_use_by_module": "porta 53 usata da questa istanza",
+        "dns_any_network": "Rispondi alle query da qualsiasi rete",
+        "dns_any_network_helper": "Per impostazione predefinita solo le reti private possono interrogare il resolver. Abilita questa opzione per accettare query da qualsiasi indirizzo.",
+        "dns_any_network_warning_title": "Resolver aperto",
+        "dns_any_network_warning": "Qualsiasi host che raggiunge questo indirizzo può usare il resolver. Le query sono limitate per client, ma è consigliato limitare l'accesso con un firewall esterno per evitare abusi.",
+        "listen_ip_unavailable_title": "Indirizzo di ascolto non disponibile",
+        "listen_ip_unavailable": "L'indirizzo {address} non è configurato su questo nodo, quindi il resolver è disabilitato. Scegli un nuovo indirizzo e abilita di nuovo il resolver.",
+        "port_53_in_use": "La porta 53 è già in uso su questo indirizzo",
+        "listen_ip_unknown": "Questo indirizzo non è configurato su questo nodo",
+        "listen_ip_required": "Scegli un indirizzo"
     },
     "error": {
         "error": "Errore",
