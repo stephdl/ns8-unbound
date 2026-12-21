@@ -17,7 +17,8 @@
         : $t("local_names.add_domain")
     }}</template>
     <template slot="content">
-      <cv-form @submit.prevent="save">
+      <!-- rebuilt at each opening, so the radios show the mode of this opening -->
+      <cv-form :key="openCount" @submit.prevent="save">
         <NsInlineNotification
           v-if="error.save"
           kind="error"
@@ -55,7 +56,7 @@
           <div v-for="option in modes" :key="option" class="mode-option">
             <cv-radio-button
               v-model="mode"
-              :name="'local-names-mode-' + openCount"
+              name="local-names-mode"
               :value="option"
               :label="$t('local_names.mode_' + option)"
               :disabled="isSaving"
@@ -188,12 +189,16 @@ export default {
   margin-top: $spacing-06;
 }
 
+// the radio wrapper is not a direct child of the group, so align it here
 .mode-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   margin-bottom: $spacing-03;
 }
 
 .mode-helper {
   margin-top: 0;
-  margin-left: $spacing-07;
+  padding-left: $spacing-07;
 }
 </style>

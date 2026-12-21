@@ -156,6 +156,7 @@ export default {
       }
     },
     type(newType, oldType) {
+      this.error.value = "";
       if (newType === "CNAME") {
         this.savedPtr = this.ptr;
         this.ptr = false;
@@ -269,6 +270,6 @@ export default {
 
 .ptr-helper {
   margin-top: $spacing-02;
-  margin-left: $spacing-07;
+  padding-left: $spacing-07;
 }
 </style>
