@@ -15,7 +15,7 @@
           kind="warning"
           :title="$t('settings.listen_ip_unavailable_title')"
           :description="
-            $t('settings.listen_ip_unavailable', { address: listenIp })
+            $t('settings.listen_ip_unavailable', { address: savedListenIp })
           "
           :showCloseButton="false"
         />
@@ -150,7 +150,7 @@ export default {
       isEnabled: false,
       listenIp: "",
       isDnsAnyNetwork: false,
-      listenIpUnavailable: false,
+      savedListenIp: "",
       addresses: [],
       loading: {
         getConfiguration: false,
@@ -167,6 +167,12 @@ export default {
   },
   computed: {
     ...mapState(["instanceName", "core", "appName"]),
+    listenIpUnavailable() {
+      return (
+        !!this.savedListenIp &&
+        !this.addresses.some((a) => a.address === this.savedListenIp)
+      );
+    },
     isFormDisabled() {
       return this.loading.getConfiguration || this.loading.configureModule;
     },
@@ -183,6 +189,11 @@ export default {
           stateLabels[a.port_53]
         )}`,
       }));
+    },
+  },
+  watch: {
+    listenIp() {
+      this.error.listen_ip = "";
     },
   },
   beforeRouteEnter(to, from, next) {
@@ -249,7 +260,7 @@ export default {
       this.isEnabled = config.enabled;
       this.listenIp = config.listen_ip;
       this.isDnsAnyNetwork = config.dns_any_network;
-      this.listenIpUnavailable = config.listen_ip_unavailable;
+      this.savedListenIp = config.listen_ip;
     },
     validateConfigureModule() {
       this.clearErrors(this);
