@@ -24,5 +24,6 @@
     "bug_url": "https://github.com/stephdl/ns8-unbound/issues",
     "code_url": "https://github.com/stephdl/ns8-unbound"
   },
+  "upstream_name": "Unbound version set automatically",
   "source": "ghcr.io/stephdl/unbound"
 }
