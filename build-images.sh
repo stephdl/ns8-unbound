@@ -11,39 +11,45 @@ set -e
 # Prepare variables for later use
 images=()
 # The image will be pushed to GitHub container registry
-repobase="${REPOBASE:-ghcr.io/nethserver}"
+repobase="${REPOBASE:-ghcr.io/stephdl}"
 # Configure the image name
-reponame="kickstart"
+reponame="unbound"
 # Node.js 25+ no longer ships Corepack, install it from npm
 # renovate: datasource=npm packageName=corepack
 corepack_version=0.37.0
+# Base image of the Unbound recursive resolver
+# renovate: datasource=docker packageName=docker.io/library/alpine
+alpine_version=3.25.1
+# Bump the alpine_3_25 repository by hand when alpine_version moves to a new branch
+# renovate: datasource=repology packageName=alpine_3_25/unbound
+unbound_version=1.26.3
 
 # Create a new empty container image
 container=$(buildah from scratch)
 
-# Reuse existing nodebuilder-kickstart container, to speed up builds
-if ! buildah containers --format "{{.ContainerName}}" | grep -q nodebuilder-kickstart; then
+# Reuse existing nodebuilder-unbound container, to speed up builds
+if ! buildah containers --format "{{.ContainerName}}" | grep -q nodebuilder-unbound; then
     echo "Pulling NodeJS runtime..."
-    buildah from --name nodebuilder-kickstart -v "${PWD}:/usr/src:Z" docker.io/library/node:26.15.0-slim
-    buildah run nodebuilder-kickstart sh -c "npm install -g corepack@${corepack_version} && corepack enable"
+    buildah from --name nodebuilder-unbound -v "${PWD}:/usr/src:Z" docker.io/library/node:26.15.0-slim
+    buildah run nodebuilder-unbound sh -c "npm install -g corepack@${corepack_version} && corepack enable"
 fi
 
 echo "Build static UI files with node..."
 buildah run \
     --workingdir=/usr/src/ui \
     --env="NODE_OPTIONS=--openssl-legacy-provider" \
-    nodebuilder-kickstart \
+    nodebuilder-unbound \
     sh -c "yarn install && yarn build"
 
 # Add imageroot directory to the container image
 buildah add "${container}" imageroot /imageroot
 buildah add "${container}" ui/dist /ui
-# Setup the entrypoint, ask to reserve one TCP port with the label and set a rootless container
+# Setup the entrypoint, allow one instance per node, ask to reserve one TCP port and set a rootless container
 buildah config --entrypoint=/ \
-    --label="org.nethserver.authorizations=traefik@node:routeadm" \
+    --label="org.nethserver.max-per-node=1" \
     --label="org.nethserver.tcp-ports-demand=1" \
     --label="org.nethserver.rootfull=0" \
-    --label="org.nethserver.images=docker.io/jmalloc/echo-server:latest" \
+    --label="org.nethserver.images=${repobase}/unbound-server:${IMAGETAG:-latest}" \
     "${container}"
 # Commit the image
 buildah commit "${container}" "${repobase}/${reponame}"
@@ -51,15 +57,16 @@ buildah commit "${container}" "${repobase}/${reponame}"
 # Append the image URL to the images array
 images+=("${repobase}/${reponame}")
 
-#
-# NOTICE:
-#
-# It is possible to build and publish multiple images.
-#
-# 1. create another buildah container
-# 2. add things to it and commit it
-# 3. append the image url to the images array
-#
+# Unbound recursive resolver, run in the unbound pod on 127.0.0.1:5335
+echo "Building the unbound-server image..."
+container=$(buildah from "docker.io/library/alpine:${alpine_version}")
+# The ~ pin accepts any Alpine -rN revision, old revisions are dropped from the mirrors
+buildah run "${container}" sh -c "apk add --no-cache unbound~${unbound_version} drill"
+buildah add "${container}" unbound/unbound.conf /etc/unbound/unbound.conf
+buildah add --chmod 0755 "${container}" unbound/entrypoint.sh /usr/local/bin/entrypoint.sh
+buildah config --entrypoint='["/usr/local/bin/entrypoint.sh"]' --cmd='[]' "${container}"
+buildah commit "${container}" "${repobase}/unbound-server"
+images+=("${repobase}/unbound-server")
 
 #
 # Setup CI when pushing to Github. 
