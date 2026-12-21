@@ -14,6 +14,17 @@ ${clone_id}    ${EMPTY}
 # A query for iana.org A with the RD and AD bits: a validating resolver sets AD in a signed answer
 ${AD_QUERY}    b"\\x12\\x34\\x01\\x20\\x00\\x01"+b"\\x00"*6+b"\\x04iana\\x03org\\x00\\x00\\x01\\x00\\x01"
 ${UNAVAILABLE_IP}    192.0.2.1
+# A closed and an open domain, a record with PTR on both families, one with PTR off
+${LOCAL_NAMES}    {"domains":[{"name":"home.arpa","mode":"closed"},{"name":"iana.org","mode":"open"}],
+...    "records":[{"name":"nas.home.arpa","type":"A","value":"192.168.1.10","ptr":true},
+...    {"name":"nas.home.arpa","type":"AAAA","value":"fd00::10","ptr":true},
+...    {"name":"printer.home.arpa","type":"A","value":"10.0.0.5","ptr":false},
+...    {"name":"test.iana.org","type":"A","value":"192.0.2.10","ptr":false}]}
+${LOCAL_NAMES_EDITED}    {"domains":[{"name":"home.arpa","mode":"closed"},{"name":"iana.org","mode":"open"}],
+...    "records":[{"name":"nas.home.arpa","type":"A","value":"192.168.1.10","ptr":true},
+...    {"name":"nas.home.arpa","type":"AAAA","value":"fd00::10","ptr":true},
+...    {"name":"printer.home.arpa","type":"A","value":"10.0.0.6","ptr":false},
+...    {"name":"test.iana.org","type":"A","value":"192.0.2.10","ptr":false}]}
 
 *** Keywords ***
 Login to cluster-admin
@@ -265,6 +276,98 @@ Remove the backup repository if created
         Execute Command    api-cli run cluster/remove-backup-repository --data '{"id":"${repository}"}'
     END
 
+Set local names
+    [Arguments]    ${data}
+    ${output}  ${error}  ${rc} =    Execute Command
+    ...    api-cli run module/${module_id}/set-local-names --data '${data}'
+    ...    return_rc=True  return_stderr=True
+    RETURN    ${output}    ${error}    ${rc}
+
+Save local names
+    [Arguments]    ${data}
+    ${output}  ${error}  ${rc} =    Set local names    ${data}
+    Should Be Equal As Integers    ${rc}  0    msg=${output}${error}
+
+Local names are refused with
+    [Arguments]    ${data}    ${field}    ${error}
+    ${output}  ${stderr}  ${rc} =    Set local names    ${data}
+    # The agent exits 3 on validation-failed, with the error list on stdout
+    Should Be Equal As Integers    ${rc}  3    msg=${output}${stderr}
+    ${errors} =    Evaluate    json.loads($output)    modules=json
+    ${found} =    Evaluate    [e for e in $errors if e['field'] == $field and e['error'] == $error]
+    Should Not Be Empty    ${found}    msg=no ${field} ${error} in ${output}
+
+Read local names
+    [Arguments]    ${instance}=${module_id}
+    ${output}  ${rc} =    Execute Command    api-cli run module/${instance}/get-local-names --data '{}'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${names} =    Evaluate    json.loads($output)    modules=json
+    RETURN    ${names}
+
+Local names are
+    [Arguments]    ${data}
+    ${names} =    Read local names
+    ${expected} =    Evaluate    json.loads($data)    modules=json
+    # The order of the rows is not part of the contract
+    ${key} =    Evaluate    lambda rows: sorted(rows, key=lambda r: json.dumps(r, sort_keys=True))    modules=json
+    Should Be Equal    ${{ $key($names['domains']) }}    ${{ $key($expected['domains']) }}
+    Should Be Equal    ${{ $key($names['records']) }}    ${{ $key($expected['records']) }}
+
+Local query
+    [Arguments]    ${query}
+    # Inside the container, so the answer does not depend on the firewall or the runner network
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec unbound-server drill @127.0.0.1 ${query}
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${rcode} =    Evaluate    re.search(r'rcode: (\\w+)', $output).group(1)    modules=re
+    ${section} =    Evaluate    $output.split(';; ANSWER SECTION:')[1].split(';;')[0]
+    ${answers} =    Evaluate    [(l.split()[3], ' '.join(l.split()[4:])) for l in $section.splitlines() if l.strip()]
+    RETURN    ${rcode}    ${answers}
+
+Query answers
+    [Arguments]    ${query}    ${type}    ${value}
+    ${rcode}  ${answers} =    Local query    ${query}
+    Should Be Equal    ${rcode}    NOERROR
+    Should Contain    ${answers}    ${{ ($type, $value) }}
+
+Query gives NXDOMAIN
+    [Arguments]    ${query}
+    ${rcode}  ${answers} =    Local query    ${query}
+    Should Be Equal    ${rcode}    NXDOMAIN
+
+Query answers from the Internet
+    [Arguments]    ${query}    ${type}
+    ${rcode}  ${answers} =    Local query    ${query}
+    Should Be Equal    ${rcode}    NOERROR
+    ${found} =    Evaluate    [a for a in $answers if a[0] == $type]
+    Should Not Be Empty    ${found}    msg=no ${type} in ${answers}
+
+Unbound cache counts
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec unbound-server unbound-control stats_noreset
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${stats} =    Evaluate    dict(l.split('=', 1) for l in $output.splitlines() if '=' in l)
+    RETURN    ${{ int($stats['msg.cache.count']) }}    ${{ int($stats['rrset.cache.count']) }}
+
+Unbound cache holds
+    [Arguments]    ${name}
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec unbound-server unbound-control dump_cache
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    ${found} =    Evaluate    [l for l in $output.splitlines() if l.startswith($name + '.')]
+    Should Not Be Empty    ${found}    msg=${name} is not in the cache
+
+Unbound server instance
+    ${started} =    Execute Command
+    ...    runagent -m ${module_id} podman inspect -f '{{.State.StartedAt}}' unbound-server
+    ${invocation} =    Execute Command
+    ...    runagent -m ${module_id} systemctl --user show -p InvocationID unbound-server.service
+    RETURN    ${started.strip()} ${invocation.strip()}
+
 *** Test Cases ***
 Check if unbound is installed correctly
     ${baseline} =    Port 53 sockets
@@ -314,6 +417,10 @@ Take screenshots
     Wait For Elements State    iframe >>> h2 >> text="About"    visible    timeout=10s
     Wait For Elements State    iframe >>> text=Unbound 1.    visible    timeout=10s
     Take Screenshot    filename=${OUTPUT DIR}/browser/screenshot/3._About.png
+    Go To    https://${NODE_ADDR}/cluster-admin/#/apps/${module_id}?page=local-names
+    Wait For Elements State    iframe >>> h2 >> text="Local names"    visible    timeout=10s
+    Wait For Elements State    iframe >>> text="No record yet"    visible    timeout=10s
+    Take Screenshot    filename=${OUTPUT DIR}/browser/screenshot/4._Local_names.png
     Close Browser
 
 Check if get-configuration lists the node addresses
@@ -337,6 +444,34 @@ Check if a busy address is refused
     ${config} =    Read configuration
     Should Be Equal    ${config}[enabled]    ${FALSE}
     [Teardown]    Stop the listener    ${pid}
+
+Check if set-local-names refuses invalid input
+    Local names are refused with
+    ...    {"domains":[],"records":[{"name":"nas.lan.local","type":"A","value":"192.168.1.10","ptr":true}]}
+    ...    records.0.name    local_domain_refused
+    Local names are refused with
+    ...    {"domains":[{"name":"lan.local","mode":"closed"}],"records":[]}
+    ...    domains.0.name    local_domain_refused
+    Local names are refused with
+    ...    {"domains":[],"records":[{"name":"nas.home.arpa","type":"A","value":"192.168.1.10","ptr":true},{"name":"printer.home.arpa","type":"A","value":"192.168.1.300","ptr":true}]}
+    ...    records.1.value    invalid_ipv4
+    Local names are refused with
+    ...    {"domains":[],"records":[{"name":"files.home.arpa","type":"A","value":"192.168.1.20","ptr":true},{"name":"files.home.arpa","type":"CNAME","value":"www.example.com","ptr":false}]}
+    ...    records.1.name    cname_not_alone
+
+Check if local names are saved while disabled
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[enabled]    ${FALSE}
+    Save local names    ${LOCAL_NAMES}
+    Local names are    ${LOCAL_NAMES}
+    ${output}  ${rc} =    Execute Command    runagent -m ${module_id} cat dns.json
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    ${state} =    Evaluate    json.loads($output)    modules=json
+    Should Be Equal As Integers    ${state}[version]    1
+    ${rc} =    Execute Command    runagent -m ${module_id} test -s unbound.d/local.conf
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
 
 Check if unbound can be configured
     Enable on the address
@@ -389,6 +524,37 @@ Check if a save again keeps the module running
     ${state} =    Port 53 state of the address
     Should Be Equal    ${state}    in_use_by_module
 
+Check if a closed domain answers its records
+    # The names were saved while disabled, so this also proves the start reads them
+    Wait Until Keyword Succeeds    30s    2s    Query answers    nas.home.arpa A    A    192.168.1.10
+    Query answers    nas.home.arpa AAAA    AAAA    fd00::10
+    Query gives NXDOMAIN    zz.home.arpa A
+
+Check if an open domain falls through to the Internet
+    Query answers    test.iana.org A    A    192.0.2.10
+    Wait Until Keyword Succeeds    60s    5s    Query answers from the Internet    www.iana.org A    A
+
+Check if a PTR answers for a private record address
+    Query answers    -x 192.168.1.10    PTR    nas.home.arpa.
+    Query answers    -x fd00::10    PTR    nas.home.arpa.
+    # PTR off: the default empty zone of 10.in-addr.arpa answers
+    Query gives NXDOMAIN    -x 10.0.0.5
+
+Check if an edit keeps the cache
+    FOR    ${name}    IN    iana.org    nlnetlabs.nl    example.com
+        Wait Until Keyword Succeeds    60s    5s    Query answers from the Internet    ${name} A    A
+    END
+    ${msg_before}  ${rrset_before} =    Unbound cache counts
+    ${instance_before} =    Unbound server instance
+    Save local names    ${LOCAL_NAMES_EDITED}
+    Wait Until Keyword Succeeds    30s    2s    Query answers    printer.home.arpa A    A    10.0.0.6
+    ${msg_after}  ${rrset_after} =    Unbound cache counts
+    Should Be True    ${msg_after} > 0 and ${msg_after} >= ${msg_before}    msg=msg.cache.count ${msg_before} then ${msg_after}
+    Should Be True    ${rrset_after} > 0 and ${rrset_after} >= ${rrset_before}    msg=rrset.cache.count ${rrset_before} then ${rrset_after}
+    Unbound cache holds    iana.org
+    ${instance_after} =    Unbound server instance
+    Should Be Equal    ${instance_after}    ${instance_before}    msg=unbound-server was restarted
+
 Check if Unbound listens on 53 with system buffers
     ${value} =    Unbound option    so-sndbuf
     Should Be Equal    ${value}    0
@@ -431,9 +597,10 @@ Check if Unbound sees the real client address
     Wait Until Keyword Succeeds    30s    5s    Unbound logged the query of    ${client}
     [Teardown]    Run Keywords    Remove the query log    AND    Enable on the address    false
 
-Check if restore brings back the scalars
+Check if restore brings back the scalars and the local names
     # any network on, so the restore proves the value is kept and not reset
     Enable on the address    true
+    Save local names    ${LOCAL_NAMES}
     Use the node local backup repository
     ${snapshot} =    Back up the module
     ${rc} =    Execute Command    remove-module --no-preserve ${module_id}
@@ -447,6 +614,8 @@ Check if restore brings back the scalars
     Should Be Equal    ${config}[dns_any_network]    ${TRUE}
     Should Be Equal    ${config}[listen_ip_unavailable]    ${FALSE}
     Wait Until Keyword Succeeds    60s    2s    Services are active
+    Local names are    ${LOCAL_NAMES}
+    Wait Until Keyword Succeeds    30s    2s    Query answers    nas.home.arpa A    A    192.168.1.10
 
 Check if a restore without the saved address comes back disabled
     ${rc} =    Execute Command
