@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+#
+# Read the state of the module, the health of the pod containers and the DNS facts.
+# Always exit 0: a part that cannot be read is null.
+#
+
+import os
+import re
+import sys
+import json
+import subprocess
+from datetime import datetime, timezone
+
+# Root servers asked for the outgoing port 53 probe
+ROOT_SERVERS = ["198.41.0.4", "193.0.14.129"]
+
+
+def podman_inspect(kind, name):
+    """Return the inspect dict of a container, pod or volume, or None."""
+    try:
+        proc = subprocess.run(
+            ["podman", kind, "inspect", name],
+            capture_output=True, text=True, timeout=10,
+        )
+        if proc.returncode != 0:
+            print(f"podman {kind} inspect {name} failed: {proc.stderr.strip()}", file=sys.stderr)
+            return None
+        data = json.loads(proc.stdout)
+        # podman 4 returns an object, podman 5 a list of one
+        if isinstance(data, list):
+            data = data[0]
+        return data
+    except Exception as ex:
+        print(f"podman {kind} inspect {name} failed: {ex}", file=sys.stderr)
+        return None
+
+
+def container_health(name):
+    """Return state, running and health of a container, or None."""
+    info = podman_inspect("container", name)
+    if not info:
+        return None
+    try:
+        state = info["State"]
+        # Older podman names the key Healthcheck
+        check = state.get("Health") or state.get("Healthcheck") or {}
+        return {
+            "state": str(state.get("Status", "")),
+            "running": bool(state.get("Running", False)),
+            "health": check.get("Status") or None,
+        }
+    except Exception as ex:
+        print(f"cannot read the state of {name}: {ex}", file=sys.stderr)
+        return None
+
+
+def infra_container_id():
+    pod = podman_inspect("pod", "unbound")
+    if not pod:
+        return None
+    return pod.get("InfraContainerID") or None
+
+
+def drill(args, wait):
+    """Run drill inside unbound-server, return its stdout or None when it fails."""
+    try:
+        proc = subprocess.run(
+            ["podman", "exec", "unbound-server", "timeout", str(wait), "drill"] + args,
+            capture_output=True, text=True, timeout=wait + 5,
+        )
+    except Exception as ex:
+        print(f"drill {' '.join(args)} failed: {ex}", file=sys.stderr)
+        return None
+    if proc.returncode != 0:
+        print(f"drill {' '.join(args)} returned {proc.returncode}: {proc.stderr.strip()}", file=sys.stderr)
+        return None
+    return proc.stdout
+
+
+def outgoing_53():
+    """ok when a root server answers a query over UDP or TCP, blocked otherwise."""
+    for server in ROOT_SERVERS:
+        for tcp in ([], ["-t"]):
+            # -o rd unsets the recursion desired bit, a root server answers with a referral or the SOA
+            out = drill(tcp + ["-o", "rd", "-p", "53", ".", "SOA", f"@{server}"], 3)
+            if out and "rcode:" in out:
+                return "ok"
+    return "blocked"
+
+
+def dnssec():
+    """ok when a signed name is validated and a broken signed name is refused."""
+    signed = drill(["-D", "iana.org", "A", "@127.0.0.1"], 5)
+    if signed is None:
+        return "failure"
+    # The line looks like ";; flags: qr rd ra ad; QUERY: 1, ANSWER: 2"
+    match = re.search(r"^;; flags:([^;]*);", signed, re.MULTILINE)
+    if not match or "ad" not in match.group(1).split():
+        return "failure"
+    broken = drill(["-D", "dnssec-failed.org", "A", "@127.0.0.1"], 5)
+    if broken is None or "rcode: SERVFAIL" not in broken:
+        return "failure"
+    return "ok"
+
+
+def trust_anchor_updated():
+    """Return the mtime of root.key in the unbound volume as an ISO 8601 UTC string, or None."""
+    volume = podman_inspect("volume", "unbound")
+    if not volume or not volume.get("Mountpoint"):
+        return None
+    path = os.path.join(volume["Mountpoint"], "root.key")
+    try:
+        mtime = os.stat(path).st_mtime
+    except PermissionError:
+        # The volume belongs to a subuid of the module user, only podman unshare can read it
+        try:
+            proc = subprocess.run(
+                ["podman", "unshare", "stat", "-c", "%Y", path],
+                capture_output=True, text=True, timeout=10,
+            )
+            if proc.returncode != 0:
+                print(f"podman unshare stat {path} failed: {proc.stderr.strip()}", file=sys.stderr)
+                return None
+            mtime = int(proc.stdout.strip())
+        except Exception as ex:
+            print(f"podman unshare stat {path} failed: {ex}", file=sys.stderr)
+            return None
+    except OSError as ex:
+        print(f"cannot read {path}: {ex}", file=sys.stderr)
+        return None
+    return datetime.fromtimestamp(mtime, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+infra_id = infra_container_id()
+server = container_health("unbound-server")
+
+result = {
+    "enabled": os.getenv("ENABLED") == "True",
+    "listen_ip": os.getenv("LISTEN_IP", ""),
+    "unbound_server": server,
+    "infra": container_health(infra_id) if infra_id else None,
+}
+
+running = bool(server and server["running"])
+result["dns"] = {
+    "dnssec": dnssec() if running else None,
+    "outgoing_53": outgoing_53() if running else None,
+    "trust_anchor_updated": trust_anchor_updated(),
+}
+
+json.dump(result, fp=sys.stdout)

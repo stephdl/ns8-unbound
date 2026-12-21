@@ -1,0 +1,93 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Get unbound health",
+    "$id": "http://nethserver.org/json-schema/task/output/unbound/get-health",
+    "description": "State of the module, health check of the containers of the unbound pod and the DNS facts. A part that cannot be read is null.",
+    "examples": [
+        {
+            "enabled": true,
+            "listen_ip": "192.168.1.10",
+            "unbound_server": {"state": "running", "running": true, "health": "healthy"},
+            "infra": {"state": "running", "running": true, "health": null},
+            "dns": {"dnssec": "ok", "outgoing_53": "ok", "trust_anchor_updated": "2026-12-01T03:12:45Z"}
+        },
+        {
+            "enabled": true,
+            "listen_ip": "192.168.1.10",
+            "unbound_server": {"state": "running", "running": true, "health": "healthy"},
+            "infra": {"state": "running", "running": true, "health": null},
+            "dns": {"dnssec": "failure", "outgoing_53": "blocked", "trust_anchor_updated": "2026-12-01T03:12:45Z"}
+        },
+        {
+            "enabled": false,
+            "listen_ip": "",
+            "unbound_server": null,
+            "infra": null,
+            "dns": {"dnssec": null, "outgoing_53": null, "trust_anchor_updated": null}
+        }
+    ],
+    "type": "object",
+    "required": [
+        "enabled",
+        "listen_ip",
+        "unbound_server",
+        "infra",
+        "dns"
+    ],
+    "definitions": {
+        "container": {
+            "oneOf": [
+                {"type": "null"},
+                {
+                    "type": "object",
+                    "required": ["state", "running", "health"],
+                    "properties": {
+                        "state": {
+                            "type": "string",
+                            "description": "Podman state of the container, like running or exited"
+                        },
+                        "running": {
+                            "type": "boolean",
+                            "description": "True when the container is running"
+                        },
+                        "health": {
+                            "type": ["string", "null"],
+                            "description": "Health check status, null when the container has no health check"
+                        }
+                    }
+                }
+            ]
+        }
+    },
+    "properties": {
+        "enabled": {
+            "type": "boolean",
+            "description": "True when the module is enabled"
+        },
+        "listen_ip": {
+            "type": "string",
+            "description": "Address Unbound listens on, empty when not set"
+        },
+        "unbound_server": {"$ref": "#/definitions/container"},
+        "infra": {"$ref": "#/definitions/container"},
+        "dns": {
+            "type": "object",
+            "required": ["dnssec", "outgoing_53", "trust_anchor_updated"],
+            "properties": {
+                "dnssec": {
+                    "enum": ["ok", "failure", null],
+                    "description": "failure when iana.org has no ad flag or dnssec-failed.org is not SERVFAIL, null when not checked"
+                },
+                "outgoing_53": {
+                    "enum": ["ok", "blocked", null],
+                    "description": "blocked when no root server answers over UDP or TCP, null when not checked"
+                },
+                "trust_anchor_updated": {
+                    "type": ["string", "null"],
+                    "format": "date-time",
+                    "description": "Modification time of root.key in the unbound volume, null when the volume does not exist"
+                }
+            }
+        }
+    }
+}
