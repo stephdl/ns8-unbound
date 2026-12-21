@@ -1,0 +1,39 @@
+name: Test pypkg
+
+on:
+  push:
+    paths:
+      - "imageroot/pypkg/**"
+      - "unit-tests/**"
+      - "unbound/**"
+      - "build-images.sh"
+      - ".github/workflows/test-pypkg.yml"
+  pull_request:
+    paths:
+      - "imageroot/pypkg/**"
+      - "unit-tests/**"
+      - "unbound/**"
+      - "build-images.sh"
+      - ".github/workflows/test-pypkg.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    name: "Run unit tests"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The image versions have one source, build-images.sh
+      - name: Read the Alpine and Unbound versions
+        id: versions
+        run: |
+          echo "alpine=$(sed -n 's/^alpine_version=//p' build-images.sh)" >> "$GITHUB_OUTPUT"
+          echo "unbound=$(sed -n 's/^unbound_version=//p' build-images.sh)" >> "$GITHUB_OUTPUT"
+      - name: Run pytest with the image Unbound
+        run: |
+          podman run --rm -v "$PWD:/src:Z" -w /src \
+            "docker.io/library/alpine:${{ steps.versions.outputs.alpine }}" \
+            sh -c "apk add --no-cache python3 py3-pytest unbound~${{ steps.versions.outputs.unbound }} drill \
+              && UNBOUND_REQUIRED=1 python3 -m pytest -v -p no:cacheprovider unit-tests"
