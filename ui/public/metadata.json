@@ -1,19 +1,28 @@
 {
-  "name": "kickstart",
+  "name": "unbound",
   "description": {
-    "en": "My kickstart module"
+    "en": "Private recursive DNS resolver with DNSSEC validation",
+    "ar": "محلل DNS تكراري خاص مع التحقق من DNSSEC",
+    "de": "Privater rekursiver DNS-Resolver mit DNSSEC-Validierung",
+    "es": "Resolutor DNS recursivo privado con validación DNSSEC",
+    "eu": "DNS ebazle errekurtsibo pribatua, DNSSEC balidazioarekin",
+    "it": "Risolutore DNS ricorsivo privato con validazione DNSSEC",
+    "pt": "Resolvedor DNS recursivo privado com validação DNSSEC",
+    "pt_BR": "Resolvedor DNS recursivo privado com validação DNSSEC",
+    "ta": "DNSSEC சரிபார்ப்புடன் கூடிய தனிப்பட்ட மீள்சுழல் DNS தீர்வி",
+    "uk": "Приватний рекурсивний DNS-резолвер із перевіркою DNSSEC"
   },
   "categories": [],
   "authors": [
     {
-      "name": "Name Surname",
-      "email": "author@yourmail.org"
+      "name": "Stephane de Labrusse",
+      "email": "stephdl@de-labrusse.fr"
     }
   ],
   "docs": {
-    "documentation_url": "https://docs.kickstart.com/",
-    "bug_url": "https://github.com/NethServer/dev",
-    "code_url": "https://github.com/author/ns8-kickstart"
+    "documentation_url": "https://github.com/stephdl/ns8-unbound",
+    "bug_url": "https://github.com/stephdl/ns8-unbound/issues",
+    "code_url": "https://github.com/stephdl/ns8-unbound"
   },
-  "source": "ghcr.io/nethserver/kickstart"
+  "source": "ghcr.io/stephdl/unbound"
 }
