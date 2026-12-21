@@ -1,0 +1,37 @@
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+[Unit]
+Description=Podman unbound-server.service
+BindsTo=unbound.service
+After=unbound.service
+
+[Service]
+Environment=PODMAN_SYSTEMD_UNIT=%n
+EnvironmentFile=%S/state/environment
+WorkingDirectory=%S/state
+Restart=always
+TimeoutStopSec=70
+ExecStartPre=/bin/rm -f %t/unbound-server.pid %t/unbound-server.ctr-id
+# The health check restarts Unbound when it still fails to resolve, for example after a start without Internet
+ExecStart=/usr/bin/podman run --conmon-pidfile %t/unbound-server.pid \
+    --cidfile %t/unbound-server.ctr-id --cgroups=no-conmon \
+    --pod-id-file %t/unbound.pod-id --replace -d --name unbound-server \
+    --volume unbound:/var/lib/unbound:Z \
+    --health-cmd "sh -c 'drill -D -p 5335 . SOA @127.0.0.1 | grep -q \"rcode: NOERROR\"'" \
+    --health-interval 30s \
+    --health-timeout 10s \
+    --health-retries 3 \
+    --health-start-period 60s \
+    --health-on-failure restart \
+    ${UNBOUND_SERVER_IMAGE}
+ExecStop=/usr/bin/podman stop --ignore --cidfile %t/unbound-server.ctr-id -t 10
+SyslogIdentifier=%u
+ExecStopPost=/usr/bin/podman rm --ignore -f --cidfile %t/unbound-server.ctr-id
+PIDFile=%t/unbound-server.pid
+Type=forking
+
+[Install]
+WantedBy=default.target

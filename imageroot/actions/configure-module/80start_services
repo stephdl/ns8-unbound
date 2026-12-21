@@ -5,8 +5,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
-# If the control reaches this step, the service can be enabled and started
+# If the control reaches this step, the services can be enabled and started
 
-touch smarthost.env
-
-systemctl --user enable --now kickstart.service
+systemctl --user enable --now unbound.service unbound-server.service
