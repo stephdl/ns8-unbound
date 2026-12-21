@@ -18,7 +18,41 @@
         "mount": "Mount",
         "no_services": "No services",
         "no_images": "No images",
-        "no_volumes": "No volumes"
+        "no_volumes": "No volumes",
+        "disabled_title": "Unbound is disabled",
+        "state_title": "State",
+        "module_enabled": "Enabled",
+        "module_disabled": "Disabled",
+        "disabled_description": "Unbound does not answer DNS queries while it is disabled. Enable it in Settings.",
+        "go_to_settings": "Go to Settings",
+        "listen_address": "Listen address",
+        "dns_port": "DNS port 53",
+        "port_open": "Open",
+        "port_closed": "Closed",
+        "health_title": "Health",
+        "unbound_server": "Unbound server",
+        "infra": "Infrastructure",
+        "state_running": "Running",
+        "state_not_running": "Not running",
+        "state_unknown": "Unknown",
+        "health_unhealthy": "Not healthy",
+        "health_starting": "Starting",
+        "health_ok": "All good",
+        "health_problems": "{num} problem | {num} problems",
+        "dnssec": "DNSSEC validation",
+        "dnssec_ok": "Working",
+        "dnssec_failure": "DNSSEC failure",
+        "outgoing_53": "Outgoing DNS (port 53)",
+        "outgoing_ok": "Reachable",
+        "internet_blocked": "Internet blocked",
+        "not_checked": "Not checked",
+        "trust_anchor_updated": "Trust anchor updated",
+        "configure_devices": "Configure your devices",
+        "configure_devices_description": "Set this address as the DNS server in your DHCP server or in the network settings of your devices.",
+        "dns_server_address": "DNS server address",
+        "copy_address": "Copy address",
+        "address_copied": "Address copied",
+        "unbound_not_running": "Unbound is not running"
     },
     "settings": {
         "title": "Settings",
@@ -55,7 +89,8 @@
         "get-name": "Get name",
         "list-backup-repositories": "List backup repositories",
         "list-backups": "List backups",
-        "list-installed-modules": "List installed modules"
+        "list-installed-modules": "List installed modules",
+        "get-health": "Get health"
     },
     "error": {
         "error": "Error",
@@ -67,6 +102,7 @@
         "403": "Operation not authorized",
         "404": "Resource not found",
         "cannot_retrieve_module_info": "Cannot retrieve module info",
-        "cannot_retrieve_installed_modules": "Cannot retrieve installed modules"
+        "cannot_retrieve_installed_modules": "Cannot retrieve installed modules",
+        "cannot_retrieve_health": "Cannot retrieve health"
     }
 }

@@ -9,7 +9,8 @@
         "network_error": "خطا في الاتصال",
         "validation_error": "خطئ في التحقق",
         "cannot_retrieve_module_info": "لا يمكن استرداد معلومات الـ module",
-        "cannot_retrieve_installed_modules": "لا يمكن استرداد الـ moduls المثبتة"
+        "cannot_retrieve_installed_modules": "لا يمكن استرداد الـ moduls المثبتة",
+        "cannot_retrieve_health": "تعذر جلب السلامة"
     },
     "common": {
         "required": "مطلوب",
@@ -27,7 +28,8 @@
         "configure-module": "تهيئة الـmodule",
         "get-module-info": "احصل على معلومات الـ module",
         "get-name": "احصل على إسم",
-        "list-installed-modules": "قائمة الـ modules المثبتة"
+        "list-installed-modules": "قائمة الـ modules المثبتة",
+        "get-health": "جلب السلامة"
     },
     "task": {
         "cannot_create_task": "لا يمكن إنشاء المهمة {action}"
@@ -67,6 +69,40 @@
         "size": "الحجم",
         "created": "تم الانشاء",
         "no_images": "لا يوجد صور",
-        "no_volumes": "لايوجد احجام"
+        "no_volumes": "لايوجد احجام",
+        "disabled_title": "Unbound معطّل",
+        "state_title": "الحالة",
+        "module_enabled": "ممكّن",
+        "module_disabled": "معطّل",
+        "disabled_description": "لا يرد Unbound على استعلامات DNS وهو معطّل. فعّله من الإعدادات.",
+        "go_to_settings": "انتقل إلى الإعدادات",
+        "listen_address": "عنوان الاستماع",
+        "dns_port": "منفذ DNS 53",
+        "port_open": "مفتوح",
+        "port_closed": "مغلق",
+        "health_title": "السلامة",
+        "unbound_server": "خادم Unbound",
+        "infra": "البنية التحتية",
+        "state_running": "قيد التشغيل",
+        "state_not_running": "غير قيد التشغيل",
+        "state_unknown": "غير معروف",
+        "health_unhealthy": "غير سليم",
+        "health_starting": "قيد البدء",
+        "health_ok": "كل شيء سليم",
+        "health_problems": "{num} مشكلة | {num} مشكلات",
+        "dnssec": "التحقق من DNSSEC",
+        "dnssec_ok": "يعمل",
+        "dnssec_failure": "فشل DNSSEC",
+        "outgoing_53": "DNS الصادر (المنفذ 53)",
+        "outgoing_ok": "يمكن الوصول إليه",
+        "internet_blocked": "الإنترنت محظور",
+        "not_checked": "لم يتم الفحص",
+        "trust_anchor_updated": "تم تحديث trust anchor",
+        "configure_devices": "اضبط أجهزتك",
+        "configure_devices_description": "اضبط هذا العنوان كخادم DNS في خادم DHCP أو في إعدادات الشبكة لأجهزتك.",
+        "dns_server_address": "عنوان خادم DNS",
+        "copy_address": "نسخ العنوان",
+        "address_copied": "تم نسخ العنوان",
+        "unbound_not_running": "Unbound غير قيد التشغيل"
     }
 }

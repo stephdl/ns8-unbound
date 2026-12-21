@@ -9,7 +9,8 @@
         "network_timeout": "Netzwerk-Zeitüberschreitung",
         "404": "Ressource nicht gefunden",
         "network_error": "Netzwerk-Fehler",
-        "validation_error": "Fehler bei der Validierung"
+        "validation_error": "Fehler bei der Validierung",
+        "cannot_retrieve_health": "Gesundheitsstatus kann nicht abgerufen werden"
     },
     "settings": {
         "configure_instance": "{instance} konfigurieren",
@@ -51,7 +52,41 @@
         "title": "Status",
         "installation_node": "Knoten der Installation",
         "node": "Knoten",
-        "no_volumes": "Keine Volumen"
+        "no_volumes": "Keine Volumen",
+        "disabled_title": "Unbound ist deaktiviert",
+        "state_title": "Zustand",
+        "module_enabled": "Aktiviert",
+        "module_disabled": "Deaktiviert",
+        "disabled_description": "Unbound beantwortet keine DNS-Anfragen, solange es deaktiviert ist. Aktivieren Sie es in den Einstellungen.",
+        "go_to_settings": "Zu den Einstellungen",
+        "listen_address": "Abhöradresse",
+        "dns_port": "DNS-Port 53",
+        "port_open": "Offen",
+        "port_closed": "Geschlossen",
+        "health_title": "Gesundheit",
+        "unbound_server": "Unbound-Server",
+        "infra": "Infrastruktur",
+        "state_running": "Läuft",
+        "state_not_running": "Läuft nicht",
+        "state_unknown": "Unbekannt",
+        "health_unhealthy": "Nicht gesund",
+        "health_starting": "Startet",
+        "health_ok": "Alles in Ordnung",
+        "health_problems": "{num} Problem | {num} Probleme",
+        "dnssec": "DNSSEC-Validierung",
+        "dnssec_ok": "Funktioniert",
+        "dnssec_failure": "DNSSEC-Fehler",
+        "outgoing_53": "Ausgehendes DNS (Port 53)",
+        "outgoing_ok": "Erreichbar",
+        "internet_blocked": "Internet blockiert",
+        "not_checked": "Nicht geprüft",
+        "trust_anchor_updated": "Trust Anchor aktualisiert",
+        "configure_devices": "Geräte konfigurieren",
+        "configure_devices_description": "Tragen Sie diese Adresse als DNS-Server in Ihrem DHCP-Server oder in den Netzwerkeinstellungen Ihrer Geräte ein.",
+        "dns_server_address": "DNS-Server-Adresse",
+        "copy_address": "Adresse kopieren",
+        "address_copied": "Adresse kopiert",
+        "unbound_not_running": "Unbound läuft nicht"
     },
     "about": {
         "title": "Über"
@@ -64,7 +99,8 @@
         "get-status": "Status abrufen",
         "configure-module": "Modul konfigurieren",
         "get-configuration": "Konfiguration abrufen",
-        "get-name": "Name abrufen"
+        "get-name": "Name abrufen",
+        "get-health": "Gesundheit abrufen"
     },
     "task": {
         "cannot_create_task": "Aufgabe {action} kann nicht erstellt werden"

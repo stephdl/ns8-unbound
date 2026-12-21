@@ -34,6 +34,16 @@ if ! buildah containers --format "{{.ContainerName}}" | grep -q nodebuilder-unbo
     buildah run nodebuilder-unbound sh -c "npm install -g corepack@${corepack_version} && corepack enable"
 fi
 
+# Write the Unbound version in metadata.json for the About page, put the file back on exit
+metadata_backup=$(mktemp)
+cp ui/public/metadata.json "${metadata_backup}"
+trap 'cp "${metadata_backup}" ui/public/metadata.json; rm -f "${metadata_backup}"' EXIT
+metadata_tmp=$(mktemp)
+jq --arg u "${unbound_version}" \
+    '.upstream_name = "Unbound \($u)"' \
+    ui/public/metadata.json > "${metadata_tmp}"
+mv "${metadata_tmp}" ui/public/metadata.json
+
 echo "Build static UI files with node..."
 buildah run \
     --workingdir=/usr/src/ui \
