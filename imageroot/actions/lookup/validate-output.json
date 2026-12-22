@@ -1,0 +1,55 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "lookup output",
+    "$id": "http://schema.nethserver.org/unbound/lookup-output.json",
+    "description": "Answer of this Unbound with its DNSSEC state, its source and its query time",
+    "examples": [
+        {
+            "name": "nas.home.arpa",
+            "type": "A",
+            "rcode": "NOERROR",
+            "answers": [{"name": "nas.home.arpa", "ttl": 300, "type": "A", "value": "192.168.1.10"}],
+            "dnssec": "insecure",
+            "source": "local",
+            "query_time_ms": 0
+        },
+        {
+            "name": "dnssec-failed.org",
+            "type": "A",
+            "rcode": "SERVFAIL",
+            "answers": [],
+            "dnssec": "bogus",
+            "source": "recursion",
+            "query_time_ms": 41
+        }
+    ],
+    "type": "object",
+    "required": ["name", "type", "rcode", "answers", "dnssec", "source", "query_time_ms"],
+    "properties": {
+        "name": {"type": "string", "description": "Name asked, normalized"},
+        "type": {"type": "string", "description": "Record type asked"},
+        "rcode": {"type": "string", "description": "Response code, like NOERROR, NXDOMAIN or SERVFAIL"},
+        "answers": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["name", "ttl", "type", "value"],
+                "properties": {
+                    "name": {"type": "string"},
+                    "ttl": {"type": "integer"},
+                    "type": {"type": "string"},
+                    "value": {"type": "string"}
+                }
+            }
+        },
+        "dnssec": {
+            "enum": ["secure", "insecure", "bogus", "unknown"],
+            "description": "secure with the ad flag, bogus when SERVFAIL goes away with checking disabled, unknown when SERVFAIL stays, insecure otherwise"
+        },
+        "source": {
+            "enum": ["local", "cluster", "forward", "recursion"],
+            "description": "Estimate from the compiled state, recursion is the fallback"
+        },
+        "query_time_ms": {"type": ["integer", "null"], "description": "Query time reported by drill"}
+    }
+}

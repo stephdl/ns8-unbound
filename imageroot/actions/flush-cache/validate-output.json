@@ -1,0 +1,18 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "flush-cache output",
+    "$id": "http://schema.nethserver.org/unbound/flush-cache-output.json",
+    "description": "What was flushed",
+    "examples": [
+        {"flushed": "example.com"},
+        {"flushed": "all"}
+    ],
+    "type": "object",
+    "required": ["flushed"],
+    "properties": {
+        "flushed": {
+            "type": "string",
+            "description": "The normalized name, or all for the whole cache"
+        }
+    }
+}

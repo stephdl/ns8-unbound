@@ -1,0 +1,20 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Get unbound statistics",
+    "$id": "http://nethserver.org/json-schema/task/output/unbound/get-statistics",
+    "description": "Counters of Unbound since its last reload or restart, both reset them. The numbers are null when the server does not run.",
+    "examples": [
+        {"running": true, "queries": 120, "cache_hits": 80, "cache_misses": 40, "hit_rate": 0.6667, "rate_limited": 0},
+        {"running": false, "queries": null, "cache_hits": null, "cache_misses": null, "hit_rate": null, "rate_limited": null}
+    ],
+    "type": "object",
+    "required": ["running", "queries", "cache_hits", "cache_misses", "hit_rate", "rate_limited"],
+    "properties": {
+        "running": {"type": "boolean", "description": "True when Unbound answered stats_noreset"},
+        "queries": {"type": ["integer", "null"], "description": "total.num.queries"},
+        "cache_hits": {"type": ["integer", "null"], "description": "total.num.cachehits"},
+        "cache_misses": {"type": ["integer", "null"], "description": "total.num.cachemiss"},
+        "hit_rate": {"type": ["number", "null"], "description": "hits divided by hits plus misses, null when both are 0"},
+        "rate_limited": {"type": ["integer", "null"], "description": "total.num.queries_ip_ratelimited"}
+    }
+}

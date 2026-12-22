@@ -701,6 +701,8 @@ def _cluster(model):
         # No PTR: one node address serves many names
         if not row["excluded"] and not row["overridden"]:
             _add_address(model, row["name"], "A", row["address"])
+            model["cluster_owners"].add(row["name"])
+            model["cluster_data"].add((row["name"], "A", row["address"]))
 
 
 def _ptrs(model):
@@ -761,8 +763,7 @@ def _safe(text):
     return text
 
 
-def compile(state):
-    """Return the text of unbound.d/local.conf for a valid state."""
+def _build_model(state):
     norm = normalize(state)
     model = {
         # The AD realms compile like manual forwards
@@ -775,7 +776,35 @@ def compile(state):
         "data": set(),
         "server_lines": [],
         "forwards": [],
+        "cluster_owners": set(),
+        "cluster_data": set(),
     }
     for contributor in CONTRIBUTORS:
         contributor(model)
-    return _emit(model)
+    return model
+
+
+def compile(state):
+    """Return the text of unbound.d/local.conf for a valid state."""
+    return _emit(_build_model(state))
+
+
+def answer_source(state, name):
+    """Tell where Unbound takes the answer for name: local, cluster, forward or recursion.
+    This is an estimate from the compiled state, recursion is the fallback."""
+    name = normalize_name(name)
+    model = _build_model(state)
+    rows = {row for row in model["data"] if row[0] == name}
+    if rows:
+        if name in model["cluster_owners"] and rows <= model["cluster_data"]:
+            return "cluster"
+        return "local"
+    zone = _longest_zone(model["zones"], name)
+    forward = _longest_zone([item["domain"] for item in model["forwards"]], name)
+    local = zone is not None and model["zones"][zone] in ("static", "redirect")
+    # A forward wins over a longer zone that only makes the name transparent
+    if forward is not None and (zone is None or not local or len(forward) >= len(zone)):
+        return "forward"
+    if local:
+        return "local"
+    return "recursion"
