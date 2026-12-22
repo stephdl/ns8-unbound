@@ -33,7 +33,9 @@ The `unbound-server` entrypoint does three things before it starts Unbound:
 3. It starts `unbound -d`.
 
 `unbound/unbound.conf` and `unbound/entrypoint.sh` follow the files of ns8-pihole. The release
-checklist in the README compares them.
+checklist in the README compares them and lists the parts that differ on purpose: the listen
+address and port, the TLS bundle, the includes and `install-tls`. These parts exist because this
+module serves the LAN and DoT, while Pi-hole's Unbound listens only inside its pod.
 
 ## The pod
 

@@ -29,7 +29,7 @@ The module is installed disabled. Open its Settings page, choose the listen addr
 
 ## Release checklist
 
-- Compare `unbound/unbound.conf`, `unbound/entrypoint.sh` and the `drill` health check of `imageroot/systemd/user/unbound-server.service` with [stephdl/ns8-pihole](https://github.com/stephdl/ns8-pihole). Only the header comment of `unbound.conf` may differ.
+- Compare `unbound/unbound.conf`, `unbound/entrypoint.sh` and the `drill` health check of `imageroot/systemd/user/unbound-server.service` with [stephdl/ns8-pihole](https://github.com/stephdl/ns8-pihole). They must match, except for the parts each module needs: the header comment, the `interface` line (`0.0.0.0@53` here, `127.0.0.1@5335` in Pi-hole), `tls-cert-bundle`, the two `include:` lines, the `install-tls` line of `entrypoint.sh` and the port of the health check.
 
 ## Running tests locally
 
