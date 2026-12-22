@@ -12,6 +12,8 @@ import json
 import socket
 import subprocess
 
+import unbound_zones
+
 PRIVATE_SOURCES = [
     "10.0.0.0/8",
     "172.16.0.0/12",
@@ -213,14 +215,22 @@ POD_KEYS = ("ENABLED", "LISTEN_IP", "DNS_ANY_NETWORK", "TRAEFIK_HOST", "TRAEFIK_
             "DOT_ENABLED", "DOH_ENABLED", "AUTOFILL_ENABLED")
 
 
-def advanced_conf(log_queries, do_ip6):
-    """Return the text of unbound.d/advanced.conf."""
-    return "\n".join([
+# tls-cert-bundle of unbound/unbound.conf
+TLS_CERT_BUNDLE = "/etc/ssl/certs/ca-certificates.crt"
+
+
+def advanced_conf(log_queries, do_ip6, tls_servers=()):
+    """Return the text of unbound.d/advanced.conf. With tls_servers, every name that is not
+    local, cluster or forwarded goes to them over TLS."""
+    lines = [
         "# Written by configure-module, do not edit",
         "server:",
         f"    log-queries: {'yes' if log_queries else 'no'}",
         f"    do-ip6: {'yes' if do_ip6 else 'no'}",
-    ]) + "\n"
+    ]
+    if tls_servers:
+        lines += unbound_zones.forward_tls_lines(tls_servers)
+    return "\n".join(lines) + "\n"
 
 
 def pod_keys_changed(old_env, new_env):
@@ -295,8 +305,20 @@ def running_pod_ipv6_ready():
     return pod_ipv6_ready(if_inet6, ipv6_route)
 
 
-def reload_is_enough(old_env, new_env, advanced_changed, do_ip6, pod_ipv6):
+def reload_is_enough(old_env, new_env, advanced_changed, do_ip6, pod_ipv6, tls_servers=(), running_bundle=None):
     """True when a reload of the running Unbound applies a save: only advanced.conf changed,
     and with do-ip6 on the pod already has IPv6. A pod started before the node got IPv6
-    has none, and only a restart gives it the node address."""
-    return advanced_changed and not pod_keys_changed(old_env, new_env) and (not do_ip6 or pod_ipv6)
+    has none, and only a restart gives it the node address. With tls_servers, the running
+    Unbound must have loaded the bundle at start: a reload does not load it, and every
+    handshake would fail."""
+    return (advanced_changed and not pod_keys_changed(old_env, new_env) and (not do_ip6 or pod_ipv6)
+            and (not tls_servers or running_bundle == TLS_CERT_BUNDLE))
+
+
+def tls_own_targets(listen_ip):
+    """Return the (address, port) pairs a forward over TLS upstream must not use.
+    LISTEN_IP is refused on any port, because 853 may be our own DoT."""
+    own = own_forward_targets(pod_addresses(), listen_ip)
+    if listen_ip:
+        own.append((listen_ip, None))
+    return own

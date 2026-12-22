@@ -14,6 +14,8 @@ import re
 
 TTL = 300
 VERSION = 1
+# Forward over TLS: the port is fixed, the text after # is the TLS name of the upstream
+TLS_PORT = 853
 
 ZONE_TYPES = {"closed": "static", "open": "transparent", "wildcard": "redirect"}
 ADDRESS_TYPES = ("A", "AAAA")
@@ -51,6 +53,23 @@ def _normalize_server(server):
     except ValueError:
         pass
     return address if port is None else f"{address}#{port}"
+
+
+def normalize_tls_server(server):
+    """Return a forward over TLS upstream written IP#name with a compressed IP and a lowercase name."""
+    address, sep, name = str(server).strip().partition("#")
+    try:
+        address = str(ipaddress.ip_address(address))
+    except ValueError:
+        pass
+    return f"{address}#{normalize_name(name)}" if sep else address
+
+
+def _normalize_tls_servers(servers):
+    # A hand-edited string would be read one character at a time
+    if not isinstance(servers, list):
+        return []
+    return [normalize_tls_server(server) for server in servers]
 
 
 def _normalize_forward(item):
@@ -94,6 +113,8 @@ def normalize(state):
         "forwards": forwards,
         "cluster_exclusions": _normalize_exclusions(state.get("cluster_exclusions", [])),
         "node_overrides": [_normalize_override(item) for item in state.get("node_overrides", [])],
+        # Kept here because the local names, forwards and cluster actions write the normalized state back
+        "forward_tls_servers": _normalize_tls_servers(state.get("forward_tls_servers", [])),
         "cluster": state.get("cluster") if isinstance(state.get("cluster"), dict) else {},
         "autofill": bool(state.get("autofill", True)),
     }
@@ -432,6 +453,67 @@ def validate_forwards(forwards, domains, own=(), records=()):
     return errors
 
 
+def _tls_server_error(server, own):
+    address, sep, name = str(server).strip().partition("#")
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return "invalid_server"
+    if ip.version == 6:
+        return "ipv6_server_refused"
+    if ip.is_loopback or ip.is_unspecified:
+        return "loopback_server_refused"
+    if any(str(ip) == own_address and own_port in (None, TLS_PORT) for own_address, own_port in own):
+        return "own_address_refused"
+    name = normalize_name(name)
+    if not sep or not name:
+        return "tls_name_required"
+    # All digits is the IP#port of a domain forward, not a TLS name
+    if not is_valid_name(name) or name.replace(".", "").isdigit():
+        return "invalid_tls_name"
+    return None
+
+
+def validate_tls_servers(servers, enabled, own=()):
+    """Return the NS8 field errors of the forward over TLS upstreams, an empty list when they are valid.
+    own lists (address, port) pairs that lead back to the module, a port None meaning every port."""
+    if not isinstance(servers, list):
+        servers = []
+    errors = []
+    if enabled and not servers:
+        errors.append(_error("forward_tls_servers", [], "forward_tls_servers_required"))
+    seen = set()
+    for i, raw in enumerate(servers):
+        error = _tls_server_error(raw, own)
+        server = normalize_tls_server(raw)
+        if not error and server in seen:
+            error = "duplicate_server"
+        if error:
+            errors.append(_error(f"forward_tls_servers.{i}", raw, error))
+        else:
+            seen.add(server)
+    return errors
+
+
+def valid_tls_servers(servers):
+    """Return (the normalized upstreams without the rows that have an error, the errors).
+    For a list that was restored or edited by hand. The own addresses of the node are not checked here."""
+    errors = validate_tls_servers(servers, False)
+    bad = {e["field"] for e in errors}
+    kept = [normalize_tls_server(server) for i, server in enumerate(servers if isinstance(servers, list) else [])
+            if f"forward_tls_servers.{i}" not in bad]
+    return kept, errors
+
+
+def forward_tls_lines(servers):
+    """Return the lines of the root forward zone that sends every other name to servers over TLS."""
+    lines = ["forward-zone:", '    name: "."', "    forward-tls-upstream: yes"]
+    for server in servers:
+        address, _, name = normalize_tls_server(server).partition("#")
+        lines.append(f"    forward-addr: {_safe(address)}@{TLS_PORT}#{_safe(name)}")
+    return lines
+
+
 def drop_invalid(state):
     """Return (normalized state without the rows that have an error, the errors).
     For a dns.json that was restored or edited by hand, which no input schema checked.
@@ -453,6 +535,7 @@ def drop_invalid(state):
         "cluster_exclusions": _normalize_exclusions(exclusions),
         "node_overrides": [item for i, item in enumerate(norm["node_overrides"])
                            if ("node_overrides", str(i)) not in bad],
+        "forward_tls_servers": norm["forward_tls_servers"],
         "cluster": norm["cluster"],
         "autofill": norm["autofill"],
     }, errors + forward_errors

@@ -35,6 +35,16 @@
             "ipv6_recursion": false
         },
         {
+            "enabled": true,
+            "listen_ip": "192.168.1.10",
+            "dns_any_network": false,
+            "forward_tls": true,
+            "forward_tls_servers": [
+                "9.9.9.9#dns.quad9.net",
+                "1.1.1.1#cloudflare-dns.com"
+            ]
+        },
+        {
             "enabled": false,
             "listen_ip": "",
             "dns_any_network": false
@@ -103,6 +113,17 @@
         "ipv6_recursion": {
             "type": "boolean",
             "title": "Query the upstream servers over IPv6. Refused when the node has no global IPv6 address or no default IPv6 route, unless already stored. When missing, the current value is kept"
+        },
+        "forward_tls": {
+            "type": "boolean",
+            "title": "Send every name that is not local, cluster or forwarded to forward_tls_servers over TLS on port 853, with no fallback to port 53. When missing, the current value is kept"
+        },
+        "forward_tls_servers": {
+            "type": "array",
+            "title": "Forward over TLS upstreams written IP#name: an IPv4 address and the TLS name of its certificate. Required when forward_tls is true. When missing, the current list is kept",
+            "items": {
+                "type": "string"
+            }
         }
     },
     "if": {

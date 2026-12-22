@@ -18,6 +18,8 @@ enabled = unbound_net.restored_enabled(saved)
 
 # A stored IPv6 flag passes 05validate on a target without IPv6, as in a restore
 agent.set_env("IPV6_RECURSION", saved.get("IPV6_RECURSION", "False"))
+# Same for forward over TLS: the copied list is filtered by 10configure, never refused
+agent.set_env("FORWARD_TLS", saved.get("FORWARD_TLS", "False"))
 
 response = agent.tasks.run(
     agent_id=os.environ['AGENT_ID'],
@@ -34,6 +36,8 @@ response = agent.tasks.run(
         "doh_enabled": False,
         "log_queries": saved.get("LOG_QUERIES") == "True",
         "ipv6_recursion": saved.get("IPV6_RECURSION") == "True",
+        # The upstreams come back in dns.json, so the stored list is kept
+        "forward_tls": saved.get("FORWARD_TLS") == "True",
     },
 )
 agent.assert_exp(response['exit_code'] == 0, "configure-module failed")

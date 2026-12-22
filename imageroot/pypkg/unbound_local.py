@@ -44,7 +44,7 @@ def lock_path():
 
 
 # The lists of dns.json, each one empty when missing
-DNS_KEYS = ("domains", "records", "forwards", "cluster_exclusions", "node_overrides")
+DNS_KEYS = ("domains", "records", "forwards", "cluster_exclusions", "node_overrides", "forward_tls_servers")
 
 
 @contextlib.contextmanager
@@ -208,6 +208,15 @@ def _control(command):
         return True
     print(f"unbound-control {command} failed with code {code}: {out}", file=sys.stderr)
     return False
+
+
+def running_option(name):
+    """Return the value of an option in the running Unbound, None when it cannot be read."""
+    code, out, err = _exec("unbound-control", "get_option", name, timeout=CONTROL_PROBE_TIMEOUT)
+    if code != 0:
+        print(f"unbound-control get_option {name} failed with code {code}: {err or out}", file=sys.stderr)
+        return None
+    return out
 
 
 def wait_control_socket(timeout):

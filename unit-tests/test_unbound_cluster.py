@@ -204,19 +204,21 @@ def test_read_state_defaults(statedir, monkeypatch):
     assert unbound_local.read_state()["cluster"] == {}
 
 
-def test_write_state_round_trips_the_five_lists(statedir):
+def test_write_state_round_trips_the_lists(statedir):
     st = unbound_zones.normalize({
         "domains": [{"name": "home.arpa", "mode": "closed"}],
         "records": [{"name": "nas.home.arpa", "type": "A", "value": "192.0.2.5", "ptr": False}],
         "forwards": [{"domain": "corp.example", "servers": ["192.0.2.6"]}],
         "cluster_exclusions": ["app.example.org"],
         "node_overrides": [{"node_id": 1, "address": "192.0.2.77"}],
+        "forward_tls_servers": ["9.9.9.9#dns.quad9.net"],
         "cluster": {"nodes": []},
     })
     unbound_local.write_state(st)
     data = json.loads((statedir / "dns.json").read_text())
     # The snapshot and the switch are not stored in dns.json
-    assert sorted(data) == ["cluster_exclusions", "domains", "forwards", "node_overrides", "records", "version"]
+    assert sorted(data) == ["cluster_exclusions", "domains", "forward_tls_servers", "forwards", "node_overrides",
+                            "records", "version"]
     back = unbound_local.read_state()
     for key in unbound_local.DNS_KEYS:
         assert back[key] == st[key]

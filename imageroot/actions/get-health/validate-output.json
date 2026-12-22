@@ -9,7 +9,7 @@
             "listen_ip": "192.168.1.10",
             "unbound_server": {"state": "running", "running": true, "health": "healthy"},
             "infra": {"state": "running", "running": true, "health": null},
-            "dns": {"dnssec": "ok", "outgoing_53": "ok", "trust_anchor_updated": "2026-12-01T03:12:45Z"},
+            "dns": {"dnssec": "ok", "outgoing_53": "ok", "forward_tls": null, "trust_anchor_updated": "2026-12-01T03:12:45Z"},
             "certificate": {
                 "service": "dot", "host": "dns.example.org", "port": 853,
                 "issuer": "C = US, O = Let's Encrypt, CN = R11", "not_after": "2027-02-01T10:00:00Z",
@@ -21,7 +21,7 @@
             "listen_ip": "192.168.1.10",
             "unbound_server": {"state": "running", "running": true, "health": "healthy"},
             "infra": {"state": "running", "running": true, "health": null},
-            "dns": {"dnssec": "failure", "outgoing_53": "blocked", "trust_anchor_updated": "2026-12-01T03:12:45Z"},
+            "dns": {"dnssec": "failure", "outgoing_53": "blocked", "forward_tls": null, "trust_anchor_updated": "2026-12-01T03:12:45Z"},
             "certificate": {
                 "service": "doh", "host": "dns.example.org", "port": 443,
                 "issuer": "CN = TRAEFIK DEFAULT CERT", "not_after": "2026-12-30T10:00:00Z",
@@ -33,7 +33,7 @@
             "listen_ip": "",
             "unbound_server": null,
             "infra": null,
-            "dns": {"dnssec": null, "outgoing_53": null, "trust_anchor_updated": null},
+            "dns": {"dnssec": null, "outgoing_53": null, "forward_tls": null, "trust_anchor_updated": null},
             "certificate": null
         },
         {
@@ -41,12 +41,28 @@
             "listen_ip": "192.168.1.10",
             "unbound_server": {"state": "running", "running": true, "health": "healthy"},
             "infra": {"state": "running", "running": true, "health": null},
-            "dns": {"dnssec": "ok", "outgoing_53": "ok", "trust_anchor_updated": null},
+            "dns": {"dnssec": "ok", "outgoing_53": "ok", "forward_tls": null, "trust_anchor_updated": null},
             "certificate": {
                 "service": "dot", "host": "dns.example.org", "port": 853,
                 "issuer": null, "not_after": null,
                 "days_left": null, "lets_encrypt": false, "expires_soon": false, "error": "unreachable"
             }
+        },
+        {
+            "enabled": true,
+            "listen_ip": "192.168.1.10",
+            "unbound_server": {"state": "running", "running": true, "health": "healthy"},
+            "infra": {"state": "running", "running": true, "health": null},
+            "dns": {
+                "dnssec": "ok",
+                "outgoing_53": null,
+                "forward_tls": [
+                    {"server": "9.9.9.9#dns.quad9.net", "status": "ok"},
+                    {"server": "1.1.1.1#wrong.example", "status": "certificate_invalid"}
+                ],
+                "trust_anchor_updated": "2026-12-01T03:12:45Z"
+            },
+            "certificate": null
         }
     ],
     "type": "object",
@@ -117,7 +133,7 @@
         },
         "dns": {
             "type": "object",
-            "required": ["dnssec", "outgoing_53", "trust_anchor_updated"],
+            "required": ["dnssec", "outgoing_53", "forward_tls", "trust_anchor_updated"],
             "properties": {
                 "dnssec": {
                     "enum": ["ok", "failure", null],
@@ -125,7 +141,27 @@
                 },
                 "outgoing_53": {
                     "enum": ["ok", "blocked", null],
-                    "description": "blocked when no root server answers over UDP or TCP, null when not checked"
+                    "description": "blocked when no root server answers over UDP or TCP, null when not checked or when forward over TLS is on"
+                },
+                "forward_tls": {
+                    "oneOf": [
+                        {"type": "null"},
+                        {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "required": ["server", "status"],
+                                "properties": {
+                                    "server": {"type": "string", "description": "Upstream written IP#name"},
+                                    "status": {
+                                        "enum": ["ok", "unreachable", "certificate_invalid"],
+                                        "description": "certificate_invalid when the TLS name or the chain does not verify against the CA bundle of the image"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "description": "One row per forward over TLS upstream, probed on port 853. Null when the mode is off or the server does not run"
                 },
                 "trust_anchor_updated": {
                     "type": ["string", "null"],

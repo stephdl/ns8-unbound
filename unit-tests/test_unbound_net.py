@@ -237,3 +237,42 @@ def test_checkconf_advanced_conf_sets_do_ip6(tmp_path):
     _checkconf_or_skip()
     files = {"advanced.conf": unbound_net.advanced_conf(True, True)}
     assert _checkconf_option(tmp_path, "do-ip6", files) == "yes"
+
+
+def test_advanced_conf_with_tls_servers():
+    text = unbound_net.advanced_conf(False, False, ["9.9.9.9#dns.quad9.net"])
+    assert text == ("# Written by configure-module, do not edit\nserver:\n"
+                    "    log-queries: no\n    do-ip6: no\n"
+                    'forward-zone:\n    name: "."\n    forward-tls-upstream: yes\n'
+                    "    forward-addr: 9.9.9.9@853#dns.quad9.net\n")
+    assert unbound_net.advanced_conf(False, False, []) == unbound_net.advanced_conf(False, False)
+
+
+def test_reload_is_enough_needs_the_bundle_for_tls():
+    servers = ["9.9.9.9#dns.quad9.net"]
+    bundle = unbound_net.TLS_CERT_BUNDLE
+    assert unbound_net.reload_is_enough(BASE_ENV, BASE_ENV, True, False, False, servers, bundle)
+    # An image from before this change started without the bundle: a reload would fail every handshake
+    assert not unbound_net.reload_is_enough(BASE_ENV, BASE_ENV, True, False, False, servers, "")
+    assert not unbound_net.reload_is_enough(BASE_ENV, BASE_ENV, True, False, False, servers, None)
+    # Turning the mode off needs no bundle
+    assert unbound_net.reload_is_enough(BASE_ENV, BASE_ENV, True, False, False, [], "")
+    assert unbound_net.reload_is_enough({**BASE_ENV, "FORWARD_TLS": "False"},
+                                        {**BASE_ENV, "FORWARD_TLS": "True"}, True, False, False, servers, bundle)
+
+
+def test_tls_own_targets(monkeypatch):
+    monkeypatch.setattr(unbound_net, "pod_addresses", lambda: ["10.0.0.5"])
+    assert unbound_net.tls_own_targets("192.168.1.10") == [
+        ("10.0.0.5", None), ("192.168.1.10", 53), ("192.168.1.10", None)]
+    assert unbound_net.tls_own_targets("") == [("10.0.0.5", None)]
+
+
+def test_checkconf_advanced_conf_with_tls_servers(tmp_path):
+    _checkconf_or_skip()
+    files = {
+        "advanced.conf": unbound_net.advanced_conf(False, False, ["9.9.9.9#dns.quad9.net"]),
+        # A later file opens its own clause, so it does not land in the forward zone
+        "network.conf": unbound_net.network_conf(False),
+    }
+    assert _checkconf_option(tmp_path, "do-ip6", files) == "no"

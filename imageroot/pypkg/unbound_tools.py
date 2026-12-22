@@ -13,6 +13,7 @@ import subprocess
 from datetime import datetime, timezone
 
 import unbound_local
+import unbound_zones
 
 DRILL_TIMEOUT = 5
 CONTROL_TIMEOUT = 10
@@ -168,6 +169,28 @@ def _tls_connect(address, port, sni, verify):
     with socket.create_connection((address, port), timeout=CERT_TIMEOUT) as sock:
         with context.wrap_socket(sock, server_hostname=sni) as tls:
             return tls.getpeercert(binary_form=True)
+
+
+_PEM_CERT = re.compile(r"-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\s]+?-----END CERTIFICATE-----")
+
+
+def pem_certificates(text):
+    """Return only the PEM certificates of a CA bundle: ssl refuses cadata with a non-ASCII comment."""
+    return "\n".join(_PEM_CERT.findall(text))
+
+
+def probe_tls_upstream(address, name, cadata):
+    """Open a TLS connection to a forward over TLS upstream and check its certificate against
+    cadata, the PEM bundle Unbound uses. Return ok, unreachable or certificate_invalid."""
+    try:
+        context = ssl.create_default_context(cadata=cadata)
+        with socket.create_connection((address, unbound_zones.TLS_PORT), timeout=CERT_TIMEOUT) as sock:
+            with context.wrap_socket(sock, server_hostname=name):
+                return "ok"
+    except ssl.SSLCertVerificationError:
+        return "certificate_invalid"
+    except (ssl.SSLError, OSError, ValueError):
+        return "unreachable"
 
 
 def probe_certificate(address, port, sni, now=None):

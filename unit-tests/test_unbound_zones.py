@@ -30,10 +30,11 @@ def wrecord(name, rtype, value):
     return {"name": name, "type": rtype, "value": value, "ptr": True, "subdomains": True}
 
 
-def state(domains=(), records=(), forwards=(), exclusions=(), overrides=(), cluster=None, autofill=True):
+def state(domains=(), records=(), forwards=(), exclusions=(), overrides=(), cluster=None, autofill=True,
+          tls_servers=()):
     return {"domains": list(domains), "records": list(records), "forwards": list(forwards),
             "cluster_exclusions": list(exclusions), "node_overrides": list(overrides),
-            "cluster": cluster or {}, "autofill": autofill}
+            "forward_tls_servers": list(tls_servers), "cluster": cluster or {}, "autofill": autofill}
 
 
 def forward(name, *servers):
@@ -1354,3 +1355,116 @@ def test_source_forward_wins_over_a_longer_transparent_zone():
 def test_source_longer_static_zone_wins_over_forward():
     st = state([domain("lan.corp.example")], forwards=[forward("corp.example", "192.168.1.1")])
     assert source(st, "x.lan.corp.example") == "local"
+
+
+# Forward over TLS
+
+def _tls_errors(servers, enabled=True, own=()):
+    return [(e["field"], e["error"]) for e in unbound_zones.validate_tls_servers(servers, enabled, own)]
+
+
+def test_tls_servers_valid():
+    assert _tls_errors(["9.9.9.9#dns.quad9.net", "1.1.1.1#Cloudflare-DNS.com."]) == []
+
+
+def test_tls_servers_required_only_when_on():
+    assert _tls_errors([]) == [("forward_tls_servers", "forward_tls_servers_required")]
+    assert _tls_errors([], enabled=False) == []
+
+
+def test_tls_servers_refusals():
+    servers = [
+        "dns.quad9.net#dns.quad9.net",
+        "9.9.9.9",
+        "9.9.9.9#",
+        "2620:fe::fe#dns.quad9.net",
+        "127.0.0.53#x.example",
+        "0.0.0.0#x.example",
+        "9.9.9.9#bad_name.example",
+    ]
+    assert _tls_errors(servers, enabled=False) == [
+        ("forward_tls_servers.0", "invalid_server"),
+        ("forward_tls_servers.1", "tls_name_required"),
+        ("forward_tls_servers.2", "tls_name_required"),
+        ("forward_tls_servers.3", "ipv6_server_refused"),
+        ("forward_tls_servers.4", "loopback_server_refused"),
+        ("forward_tls_servers.5", "loopback_server_refused"),
+        ("forward_tls_servers.6", "invalid_tls_name"),
+    ]
+
+
+def test_tls_servers_port_is_not_a_tls_name():
+    # IP#port is the syntax of a domain forward
+    assert _tls_errors(["9.9.9.9#853"]) == [("forward_tls_servers.0", "invalid_tls_name")]
+    assert _tls_errors(["9.9.9.9#1.2"]) == [("forward_tls_servers.0", "invalid_tls_name")]
+
+
+def test_tls_servers_own_address():
+    own = [("10.0.0.5", None), ("192.168.1.10", 53), ("192.168.1.10", None)]
+    assert _tls_errors(["10.0.0.5#a.example", "192.168.1.10#a.example"], own=own) == [
+        ("forward_tls_servers.0", "own_address_refused"),
+        ("forward_tls_servers.1", "own_address_refused"),
+    ]
+    # Only port 53 of this address is ours, 853 is another server
+    assert _tls_errors(["192.168.1.10#a.example"], own=[("192.168.1.10", 53)]) == []
+
+
+def test_tls_servers_duplicate_after_normalize():
+    assert _tls_errors(["9.9.9.9#dns.quad9.net", " 9.9.9.9#DNS.quad9.net. "]) == [
+        ("forward_tls_servers.1", "duplicate_server"),
+    ]
+
+
+def test_tls_servers_error_keeps_the_raw_value():
+    [error] = unbound_zones.validate_tls_servers(["9.9.9.9"], True)
+    assert error == {"field": "forward_tls_servers.0", "parameter": "0", "value": "9.9.9.9",
+                     "error": "tls_name_required"}
+
+
+def test_tls_servers_not_a_list():
+    assert _tls_errors("9.9.9.9#dns.quad9.net") == [("forward_tls_servers", "forward_tls_servers_required")]
+
+
+def test_normalize_tls_server():
+    assert unbound_zones.normalize_tls_server(" 9.9.9.9#DNS.Quad9.net. ") == "9.9.9.9#dns.quad9.net"
+    assert unbound_zones.normalize_tls_server("9.9.9.9") == "9.9.9.9"
+
+
+def test_normalize_keeps_the_tls_servers():
+    state = unbound_zones.normalize({"forward_tls_servers": ["9.9.9.9#DNS.quad9.net"]})
+    assert state["forward_tls_servers"] == ["9.9.9.9#dns.quad9.net"]
+    assert unbound_zones.normalize({})["forward_tls_servers"] == []
+    assert unbound_zones.normalize({"forward_tls_servers": "9.9.9.9#x.example"})["forward_tls_servers"] == []
+
+
+def test_drop_invalid_keeps_the_tls_servers():
+    state, _ = unbound_zones.drop_invalid({"forward_tls_servers": ["9.9.9.9#dns.quad9.net"]})
+    assert state["forward_tls_servers"] == ["9.9.9.9#dns.quad9.net"]
+
+
+def test_compile_ignores_the_tls_servers():
+    assert unbound_zones.compile({"forward_tls_servers": ["9.9.9.9#dns.quad9.net"]}) == unbound_zones.compile({})
+
+
+def test_valid_tls_servers_drops_bad_rows():
+    servers, errors = unbound_zones.valid_tls_servers(["9.9.9.9#DNS.quad9.net", "9.9.9.9", "1.1.1.1#one.one"])
+    assert servers == ["9.9.9.9#dns.quad9.net", "1.1.1.1#one.one"]
+    assert [e["field"] for e in errors] == ["forward_tls_servers.1"]
+    assert unbound_zones.valid_tls_servers([]) == ([], [])
+
+
+def test_forward_tls_lines():
+    assert unbound_zones.forward_tls_lines(["9.9.9.9#dns.quad9.net", "1.1.1.1#cloudflare-dns.com"]) == [
+        "forward-zone:",
+        '    name: "."',
+        "    forward-tls-upstream: yes",
+        "    forward-addr: 9.9.9.9@853#dns.quad9.net",
+        "    forward-addr: 1.1.1.1@853#cloudflare-dns.com",
+    ]
+
+
+@pytest.mark.parametrize("server", ['9.9.9.9#a"b.example', "9.9.9.9#a\\b.example",
+                                    "9.9.9.9#a.example\nserver:", '9.9.9.9"#a.example'])
+def test_forward_tls_lines_refuses_unsafe_characters(server):
+    with pytest.raises(ValueError):
+        unbound_zones.forward_tls_lines([server])
