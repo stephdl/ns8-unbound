@@ -604,6 +604,17 @@ Journal shows a completed handler since
     ...    journalctl --since @${since} --no-pager | grep 'agent@${module_id}' | grep -c 'Handler of ${event} exited with status "completed"'
     Should Be True    int($count) > 0    msg=no completed handler of ${event} since ${since}
 
+Journal of the module shows since
+    [Arguments]    ${since}    ${text}
+    ${count} =    Execute Command
+    ...    journalctl --since @${since} --no-pager | grep 'agent@${module_id}' | grep -c '${text}'
+    Should Be True    int($count) > 0    msg=no "${text}" in the journal of ${module_id} since ${since}
+
+Refresh keeps the last address of the node
+    ${error} =    Refresh cluster names
+    ${node} =    Node of the module
+    Should Contain    ${error}    no metrics for node ${node}, its last FQDN and address are kept
+
 Node main address
     ${names} =    Read cluster names
     ${node} =    Node of the module
@@ -1027,6 +1038,8 @@ Check if module-removed leaves out the routes of the removed module
     ${since} =    Execute Command    date +%s
     Execute Command    redis-cli publish cluster/event/module-removed '{"module":"robotgone1","node":${node}}'
     Wait Until Keyword Succeeds    60s    2s    Journal shows a completed handler since    ${since.strip()}    cluster/event/module-removed
+    # The handler read the module field and passed it to the script
+    Journal of the module shows since    ${since.strip()}    the routes of module robotgone1 are left out
     Local conf has the name    ${ROUTE_HOST}
     [Teardown]    Run Keywords    Refresh cluster names    AND    Local conf has the name    ${ROUTE_HOST}
 
@@ -1089,8 +1102,9 @@ Check if a node without metrics keeps its last address
     ${units} =    Prometheus units    ${metrics}
     Skip If    not $units    No Prometheus unit in ${metrics}
     Execute Command    runagent -m ${metrics} systemctl --user stop @{units}
-    # list-nodes now gives 127.0.0.1 and no FQDN: the last FQDN and address of the node are kept
-    Refresh cluster names
+    # list-nodes now gives 127.0.0.1 and no FQDN: the last FQDN and address of the node are kept.
+    # Prometheus may serve its last samples for a while, so wait until the refresh says so.
+    Wait Until Keyword Succeeds    300s    15s    Refresh keeps the last address of the node
     ${after} =    Node main address
     Should Be Equal    ${after}[known]    ${TRUE}
     Should Be Equal    ${after}[main_ip]    ${before}[main_ip]
