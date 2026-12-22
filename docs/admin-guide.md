@@ -152,30 +152,10 @@ they share one rate limit.
 
 ## Local names
 
-The Local names page has three tabs: Records, Domains and Cluster nodes. Changes apply at once,
-without a restart, and the cache is kept. If the resolver is off, the names are saved and answer
-once you enable it. Each tab has a search box that filters the table on the text shown, addresses
+The Local names page has two tabs: Records and Cluster nodes. Changes apply at once, without a
+restart, and the cache is kept. If the resolver is off, the names are saved and answer once you
+enable it. Both tabs have a search box that filters the table on the text shown, addresses
 included.
-
-### Domains
-
-A domain tells what happens to the names you did not add. Choose a mode:
-
-- **Closed**: only the records you add exist. Other names of the domain do not exist.
-- **Open**: your records answer first. Other names of the domain are looked up on the Internet.
-- **Wildcard**: every name of the domain answers one IPv4 address, and an optional IPv6 address.
-  Without the IPv6 address, an IPv6 lookup returns an empty answer. The domain itself answers the
-  address too, except for the records you add.
-
-Use `home.arpa`, or a sub-domain of a domain you own, such as `lan.example.org`. These are
-refused:
-
-- `.local`, which is reserved for mDNS (`local_domain_refused`).
-- Reverse domains such as `168.192.in-addr.arpa` (`reverse_domain_refused`). The reverse lookups
-  are made from your records, see below.
-- A domain that is also forwarded (`domain_is_forwarded`). Delete its forward first.
-
-Deleting a domain keeps its records. Each record then answers alone, as in an open domain.
 
 ### Records
 
@@ -187,8 +167,8 @@ A record has a name, a type and a value:
 
 Example: the name `nas.home.arpa` with the address `192.0.2.20`.
 
-A name outside every domain answers alone, and the other names of its parent still come from the
-Internet.
+A name outside every private domain answers alone, and the other names of its parent still come
+from the Internet.
 
 **Answer reverse lookups (PTR)** adds a reverse record for an `A` or `AAAA` record, so a lookup
 of the address returns the name. An alias has no reverse lookup.
@@ -204,9 +184,10 @@ Rules for the rows:
 
 - An alias is alone on its name (`cname_not_alone`).
 - Aliases cannot point to each other (`cname_loop`).
-- An alias to a name in a closed domain needs a record for that target (`cname_target_unknown`).
+- An alias to a name in a private domain needs a record for that target (`cname_target_unknown`).
 - An alias that points outside this server hides the names below it (`name_below_cname_alias`).
-- A name cannot be both a wildcard and a domain (`wildcard_is_domain`).
+- A name cannot be both a private domain and a record that answers for all sub-domains
+  (`wildcard_is_domain`).
 - The same record twice (`duplicate_record`) or two wildcards on one name (`duplicate_wildcard`)
   are refused.
 - A name that is forwarded cannot be an alias or a wildcard (`cname_is_forwarded`,
@@ -215,12 +196,41 @@ Rules for the rows:
 Names are checked: letters, digits and hyphens, separated by dots (`invalid_name`). The other
 checks of the page:
 
-- A domain listed twice (`duplicate_domain`).
 - A type other than `A`, `AAAA` or `CNAME` (`invalid_type`).
 - A value that is not an IPv4 address for `A` (`invalid_ipv4`), or not an IPv6 address for `AAAA`
   (`invalid_ipv6`). An IPv6 address with a `%` scope is refused.
 - An alias target that is not a valid name (`invalid_cname_target`).
 - An alias with **Also answer for all sub-domains** (`subdomains_on_cname`).
+
+### Private domains
+
+You do not need a private domain to give a name an IP address. A record is enough. A private
+domain is for names that exist only on your network. In it, a name without a record does not
+exist, and is never looked up on the Internet.
+
+The Records tab has a closed fold, **Advanced: private domains**. Open it, type the name and
+select **Add**. Use `home.arpa`, or a sub-domain of a domain you own, such as `lan.example.org`.
+These are refused:
+
+- `.local`, which is reserved for mDNS (`local_domain_refused`).
+- Reverse domains such as `168.192.in-addr.arpa` (`reverse_domain_refused`). The reverse lookups
+  are made from your records, see above.
+- A domain that is also forwarded (`domain_is_forwarded`). Delete its forward first.
+- A domain listed twice (`duplicate_domain`).
+
+Deleting a private domain keeps its records. The names without a record then follow a parent
+domain, a wildcard record or an alias if there is one. Otherwise they are looked up on the
+Internet.
+
+The command line still accepts open and wildcard domains, and the fold lists them with a tag. An
+open domain looks up its other names on the Internet. A wildcard domain answers one IPv4 address,
+and an optional IPv6 address, for every name of the domain. Records are the preferred way for
+both. Plain records replace an open domain: delete the domain and keep your records, and the
+names without a record are then looked up on the Internet, as before. A record with **Also answer
+for all sub-domains** replaces a wildcard domain: it answers for its name and every name below
+it. Do not use that box to replace an open domain, because every name below the record would
+answer its address. You can delete an open or wildcard domain in the fold. A save of a record or
+of a private domain keeps it.
 
 ### Command line
 
@@ -230,12 +240,12 @@ checks of the page:
 api-cli run module/unbound1/set-local-names --data - <<EOF
 {
   "domains": [
-    {"name": "home.arpa", "mode": "closed"},
-    {"name": "apps.example.org", "mode": "wildcard", "address": "192.0.2.30", "address6": ""}
+    {"name": "home.arpa", "mode": "closed"}
   ],
   "records": [
     {"name": "nas.home.arpa", "type": "A", "value": "192.0.2.20", "ptr": true},
-    {"name": "files.home.arpa", "type": "CNAME", "value": "nas.home.arpa", "ptr": false}
+    {"name": "files.home.arpa", "type": "CNAME", "value": "nas.home.arpa", "ptr": false},
+    {"name": "apps.example.org", "type": "A", "value": "192.0.2.30", "ptr": false, "subdomains": true}
   ]
 }
 EOF

@@ -86,7 +86,7 @@
                             "open",
                             "wildcard"
                         ],
-                        "title": "closed answers NXDOMAIN for unknown names, open sends them to the Internet, wildcard answers the address below for the domain and every name in it"
+                        "title": "closed answers NXDOMAIN for unknown names, open sends them to the Internet, wildcard answers the address below for the domain and every name in it. Plain records are preferred to an open domain, and a record with subdomains true to a wildcard domain"
                     },
                     "address": {
                         "type": "string",
