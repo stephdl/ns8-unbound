@@ -14,6 +14,8 @@ Check if restore brings back the scalars, the local names and the forwards
     # Both advanced switches saved on, so the restore proves they are kept. IPv6 stays stored on the IPv4 only VM.
     Set module environment    LOG_QUERIES    True
     Set module environment    IPV6_RECURSION    True
+    # Forward over TLS saved on, so the restore proves the mode and the list in dns.json come back
+    Save advanced settings    "forward_tls":true,"forward_tls_servers":["192.0.2.1#dns.example.org"]
     Save local names    ${LOCAL_NAMES}
     Save forwards    ${FORWARDS}
     Save cluster names    ["${ROUTE_HOST}"]    false
@@ -36,6 +38,8 @@ Check if restore brings back the scalars, the local names and the forwards
     Should Be Equal    ${config}[log_queries]    ${TRUE}
     Should Be Equal    ${config}[ipv6_recursion]    ${TRUE}
     Should Be Equal    ${config}[ipv6_available]    ${FALSE}
+    Should Be Equal    ${config}[forward_tls]    ${TRUE}
+    Should Be Equal    ${config}[forward_tls_servers]    ${{ ['192.0.2.1#dns.example.org'] }}
     Wait Until Keyword Succeeds    60s    2s    Services are active
     ${route} =    DoH route
     Should Be Empty    ${route}
@@ -91,6 +95,9 @@ Check if a clone comes back disabled on a busy address
     # The source has both advanced switches on since the restore case
     Should Be Equal    ${config}[log_queries]    ${TRUE}
     Should Be Equal    ${config}[ipv6_recursion]    ${TRUE}
+    # Forward over TLS is on since the restore case
+    Should Be Equal    ${config}[forward_tls]    ${TRUE}
+    Should Be Equal    ${config}[forward_tls_servers]    ${{ ['192.0.2.1#dns.example.org'] }}
     Services are not active    ${clone_id}
     Services are active
     [Teardown]    Run Keyword If    $clone_id    Execute Command    remove-module --no-preserve ${clone_id}
