@@ -53,7 +53,16 @@
         "port_853_in_use": "Port 853 wird auf dieser Adresse bereits verwendet",
         "lets_encrypt_failed": "Die Anforderung des Let's-Encrypt-Zertifikats ist fehlgeschlagen. Prüfen Sie, ob der Hostname auf diesen Knoten auflöst",
         "invalid_host": "Geben Sie einen gültigen Hostnamen ein, zum Beispiel dns.example.org",
-        "domain_already_used_in_traefik": "Eine andere Anwendung verwendet diesen Hostnamen bereits. Wählen Sie einen anderen."
+        "domain_already_used_in_traefik": "Eine andere Anwendung verwendet diesen Hostnamen bereits. Wählen Sie einen anderen.",
+        "advanced": "Erweitert",
+        "log_queries": "Abfrageprotokoll",
+        "log_queries_helper": "Schreibt jede DNS-Abfrage in das Cluster-Protokoll, zur Fehlersuche bei Clients.",
+        "log_queries_privacy_title": "Datenschutz",
+        "log_queries_privacy": "Jede Abfrage wird mit der Client-Adresse und dem angefragten Namen in das Cluster-Protokoll geschrieben. Wer die Cluster-Protokolle lesen kann, kann sie sehen. Schalten Sie es nur zur Fehlersuche ein.",
+        "ipv6_recursion": "IPv6-Rekursion",
+        "ipv6_recursion_helper": "Erlaubt dem Resolver, die Upstream-DNS-Server über IPv6 zu erreichen. Clients verbinden sich weiterhin über IPv4.",
+        "ipv6_unavailable_title": "IPv6 nicht verfügbar",
+        "ipv6_unavailable": "Der Knoten hat keine globale IPv6-Adresse oder keine IPv6-Standardroute, daher kann der Resolver IPv6 nicht verwenden."
     },
     "common": {
         "required": "Erforderlich",

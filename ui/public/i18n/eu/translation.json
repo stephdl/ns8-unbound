@@ -53,7 +53,16 @@
         "port_853_in_use": "853 portua dagoeneko erabiltzen ari da helbide honetan",
         "lets_encrypt_failed": "Let's Encrypt ziurtagiriaren eskaerak huts egin du. Egiaztatu ostalari-izenak nodo honetara ebazten duela",
         "invalid_host": "Idatzi baliozko ostalari-izen bat, adibidez dns.example.org",
-        "domain_already_used_in_traefik": "Beste aplikazio batek erabiltzen du dagoeneko ostalari-izen hau. Aukeratu beste bat."
+        "domain_already_used_in_traefik": "Beste aplikazio batek erabiltzen du dagoeneko ostalari-izen hau. Aukeratu beste bat.",
+        "advanced": "Aurreratua",
+        "log_queries": "Kontsulten erregistroa",
+        "log_queries_helper": "DNS kontsulta bakoitza klusterraren erregistroan idazten du, bezeroen arazoak aztertzeko.",
+        "log_queries_privacy_title": "Pribatutasuna",
+        "log_queries_privacy": "Kontsulta bakoitza klusterraren erregistroan idazten da, bezeroaren helbidearekin eta eskatutako izenarekin. Klusterraren erregistroak irakur ditzakeen edonork ikus ditzake. Aktibatu arazoak aztertzeko soilik.",
+        "ipv6_recursion": "IPv6 errekurtsioa",
+        "ipv6_recursion_helper": "Ebazleari goiko DNS zerbitzariekin IPv6 bidez konektatzea ahalbidetzen dio. Bezeroak IPv4 bidez konektatzen jarraitzen dute.",
+        "ipv6_unavailable_title": "IPv6 ez dago erabilgarri",
+        "ipv6_unavailable": "Nodoak ez du IPv6 helbide globalik edo IPv6 bide lehenetsirik, beraz ebazleak ezin du IPv6 erabili."
     },
     "common": {
         "required": "Beharrezkoa",

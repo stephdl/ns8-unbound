@@ -116,7 +116,16 @@
         "port_853_in_use": "La porta 853 è già in uso su questo indirizzo",
         "lets_encrypt_failed": "La richiesta del certificato Let's Encrypt è fallita. Verifica che il nome host risolva verso questo nodo",
         "invalid_host": "Inserisci un nome host valido, per esempio dns.example.org",
-        "domain_already_used_in_traefik": "Un'altra applicazione usa già questo nome host. Scegline un altro."
+        "domain_already_used_in_traefik": "Un'altra applicazione usa già questo nome host. Scegline un altro.",
+        "advanced": "Avanzate",
+        "log_queries": "Log delle query",
+        "log_queries_helper": "Scrive ogni query DNS nel log del cluster, per diagnosticare i client.",
+        "log_queries_privacy_title": "Privacy",
+        "log_queries_privacy": "Ogni query viene scritta nel log del cluster con l'indirizzo del client e il nome richiesto. Chiunque possa leggere i log del cluster può vederle. Attivalo solo per la diagnosi dei problemi.",
+        "ipv6_recursion": "Ricorsione IPv6",
+        "ipv6_recursion_helper": "Consente al resolver di raggiungere i server DNS upstream tramite IPv6. I client si connettono comunque in IPv4.",
+        "ipv6_unavailable_title": "IPv6 non disponibile",
+        "ipv6_unavailable": "Il nodo non ha un indirizzo IPv6 globale o una route IPv6 predefinita, quindi il resolver non può usare IPv6."
     },
     "error": {
         "error": "Errore",
