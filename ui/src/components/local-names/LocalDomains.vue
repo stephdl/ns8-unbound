@@ -19,6 +19,14 @@
             @click="showCreateModal"
             >{{ $t("local_names.add_domain") }}
           </NsButton>
+          <NsButton
+            kind="secondary"
+            :icon="Restart20"
+            :disabled="isLoading || isSaving"
+            class="refresh-button"
+            @click="reload"
+            >{{ $t("common.refresh") }}
+          </NsButton>
         </cv-column>
       </cv-row>
       <cv-row v-if="deleteErrors.length">
@@ -42,6 +50,13 @@
             :sortable="true"
             :pageSizes="[10, 25, 50, 100]"
             :overflow-menu="true"
+            isSearchable
+            :searchPlaceholder="$t('local_names.search_domains')"
+            :searchClearLabel="core.$t('common.clear_search')"
+            :noSearchResultsLabel="core.$t('common.no_search_results')"
+            :noSearchResultsDescription="
+              core.$t('common.no_search_results_description')
+            "
             :isLoading="isLoading"
             :skeletonRows="5"
             :isErrorShown="!!loadError"
@@ -140,6 +155,7 @@
 <script>
 import { mapState } from "vuex";
 import { UtilService, IconService } from "@nethserver/ns8-ui-lib";
+import Restart20 from "@carbon/icons-vue/es/restart/20";
 import CreateOrEditDomainModal from "./CreateOrEditDomainModal";
 import {
   splitValidationErrors,
@@ -158,9 +174,11 @@ export default {
     loadError: { type: String, default: "" },
     isSaving: Boolean,
     saveLocalNames: { type: Function, required: true },
+    reload: { type: Function, required: true },
   },
   data() {
     return {
+      Restart20,
       tablePage: [],
       tableColumns: ["name", "mode"],
       currentDomain: null,
@@ -227,6 +245,10 @@ export default {
 
 <style scoped lang="scss">
 @import "../../styles/carbon-utils";
+
+.refresh-button {
+  margin-left: $spacing-03;
+}
 
 .domains-help {
   margin-bottom: $spacing-05;

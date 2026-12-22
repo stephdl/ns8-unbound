@@ -67,7 +67,8 @@
     "common": {
         "required": "Erforderlich",
         "work_in_progress": "In Bearbeitung",
-        "processing": "Verarbeitung läuft..."
+        "processing": "Verarbeitung läuft...",
+        "refresh": "Aktualisieren"
     },
     "status": {
         "created": "Erstellt",
@@ -75,7 +76,6 @@
         "name": "Name",
         "no_images": "Keine Abbilder",
         "app_volumes": "App Volumen | App Volumen",
-        "services": "Dienst | Dienste",
         "app_images": "App Abbild | App Abbilder",
         "no_services": "Keine Dienste",
         "app_instance": "App Instanz",
@@ -139,7 +139,12 @@
         "certificate_issuer": "Aussteller",
         "certificate_expires": "Läuft ab",
         "certificate_expires_soon": "{date}, in {num} Tag | {date}, in {num} Tagen",
-        "certificate_expired": "Abgelaufen am {date}"
+        "certificate_expired": "Abgelaufen am {date}",
+        "search_images": "Images suchen",
+        "search_volumes": "Volumes suchen",
+        "failed_services": "Fehlgeschlagene Dienste",
+        "all_services_running": "Alle Dienste laufen",
+        "no_failed_services": "Keine fehlgeschlagenen Dienste"
     },
     "about": {
         "title": "Über"
@@ -264,7 +269,9 @@
         "include_name": "Einschließen",
         "tag_excluded": "Ausgeschlossen",
         "tag_replaced_by_manual": "Durch einen manuellen Eintrag ersetzt",
-        "no_record_for_source": "Kein Eintrag aus dieser Quelle"
+        "no_record_for_source": "Kein Eintrag aus dieser Quelle",
+        "search_records": "Einträge suchen",
+        "search_domains": "Domänen suchen"
     },
     "forwarding": {
         "title": "Weiterleitung",
@@ -306,7 +313,8 @@
         "forward_is_wildcard": "Dieser Name ist ein Platzhalter-Eintrag in Lokale Namen. Lösche ihn zuerst dort",
         "tag_active_directory": "Active Directory",
         "automatic_help": "Mit Active Directory markierte Weiterleitungen werden aus den Domänencontrollern des Clusters für Sie hinzugefügt. Eine Weiterleitung, die Sie für dieselbe Domäne hinzufügen, ersetzt sie.",
-        "tag_replaced_by_manual": "Durch eine manuelle Weiterleitung ersetzt"
+        "tag_replaced_by_manual": "Durch eine manuelle Weiterleitung ersetzt",
+        "search_forwards": "Weiterleitungen suchen"
     },
     "tools": {
         "title": "Werkzeuge",
@@ -386,6 +394,7 @@
         "error_on_override": "Knoten {node}: {message}",
         "invalid_ipv4": "Ungültige IPv4-Adresse",
         "loopback_address_refused": "Loopback-Adressen und 0.0.0.0 sind nicht erlaubt",
-        "duplicate_override": "Dieser Knoten hat bereits eine Überschreibung"
+        "duplicate_override": "Dieser Knoten hat bereits eine Überschreibung",
+        "search_nodes": "Knoten suchen"
     }
 }

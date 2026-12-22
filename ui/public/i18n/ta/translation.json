@@ -16,7 +16,8 @@
     "common": {
         "required": "தேவை",
         "work_in_progress": "வேலை முன்னேற்றத்தில் உள்ளது",
-        "processing": "செயலாக்கப்படுகிறது..."
+        "processing": "செயலாக்கப்படுகிறது...",
+        "refresh": "புதுப்பி"
     },
     "status": {
         "created": "உருவாக்கப்பட்டது",
@@ -24,7 +25,6 @@
         "name": "பெயர்",
         "no_images": "படங்கள் இல்லை",
         "app_volumes": "பயன்பாட்டு தொகுதி | பயன்பாட்டு தொகுதிகள்",
-        "services": "பணி | சேவைகள்",
         "app_images": "பயன்பாட்டு படம் | பயன்பாட்டு படங்கள்",
         "no_services": "சேவைகள் இல்லை",
         "app_instance": "பயன்பாட்டு நிகழ்வு",
@@ -88,7 +88,12 @@
         "certificate_issuer": "வழங்குநர்",
         "certificate_expires": "காலாவதியாகிறது",
         "certificate_expires_soon": "{date}, {num} நாளில் | {date}, {num} நாட்களில்",
-        "certificate_expired": "{date} அன்று காலாவதியானது"
+        "certificate_expired": "{date} அன்று காலாவதியானது",
+        "search_images": "படிமங்களைத் தேடு",
+        "search_volumes": "தொகுதிகளைத் தேடு",
+        "failed_services": "தோல்வியடைந்த சேவைகள்",
+        "all_services_running": "அனைத்து சேவைகளும் இயங்குகின்றன",
+        "no_failed_services": "தோல்வியடைந்த சேவைகள் இல்லை"
     },
     "about": {
         "title": "பற்றி"
@@ -264,7 +269,9 @@
         "include_name": "சேர்",
         "tag_excluded": "விலக்கப்பட்டது",
         "tag_replaced_by_manual": "கைமுறை பதிவால் மாற்றப்பட்டது",
-        "no_record_for_source": "இந்த மூலத்திலிருந்து பதிவு இல்லை"
+        "no_record_for_source": "இந்த மூலத்திலிருந்து பதிவு இல்லை",
+        "search_records": "பதிவுகளைத் தேடு",
+        "search_domains": "டொமைன்களைத் தேடு"
     },
     "forwarding": {
         "title": "முன்னனுப்புதல்",
@@ -306,7 +313,8 @@
         "forward_is_wildcard": "இந்தப் பெயர் உள்ளூர் பெயர்களில் வைல்ட்கார்டு பதிவு. முதலில் அங்கே நீக்கவும்",
         "tag_active_directory": "Active Directory",
         "automatic_help": "Active Directory எனக் குறிக்கப்பட்ட முன்னனுப்பல்கள் கிளஸ்டரின் டொமைன் கட்டுப்பாட்டாளர்களிலிருந்து தானாகச் சேர்க்கப்படுகின்றன. அதே டொமைனுக்கு நீங்கள் சேர்க்கும் முன்னனுப்பல் அவற்றை மாற்றும்.",
-        "tag_replaced_by_manual": "கைமுறை முன்னனுப்பலால் மாற்றப்பட்டது"
+        "tag_replaced_by_manual": "கைமுறை முன்னனுப்பலால் மாற்றப்பட்டது",
+        "search_forwards": "பகிர்வுகளைத் தேடு"
     },
     "tools": {
         "title": "கருவிகள்",
@@ -386,6 +394,7 @@
         "error_on_override": "கணு {node}: {message}",
         "invalid_ipv4": "தவறான IPv4 முகவரி",
         "loopback_address_refused": "Loopback முகவரிகளும் 0.0.0.0 உம் அனுமதிக்கப்படாது",
-        "duplicate_override": "இந்த கணுவுக்கு ஏற்கனவே மாற்று முகவரி உள்ளது"
+        "duplicate_override": "இந்த கணுவுக்கு ஏற்கனவே மாற்று முகவரி உள்ளது",
+        "search_nodes": "முனைகளைத் தேடு"
     }
 }

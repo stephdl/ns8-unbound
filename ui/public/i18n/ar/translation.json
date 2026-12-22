@@ -16,7 +16,8 @@
     "common": {
         "required": "مطلوب",
         "work_in_progress": "جاري المعالجة",
-        "processing": "جاري المعالجة"
+        "processing": "جاري المعالجة",
+        "refresh": "تحديث"
     },
     "about": {
         "title": "معلومات"
@@ -98,7 +99,6 @@
     "status": {
         "title": "الحالة",
         "app_instance": "تطبيق instance",
-        "services": "الخدمة | الخدمات",
         "app_images": "صورة التطبيق | صور التطبيق",
         "app_volumes": "حجم التطبيق | احجام التطبيق",
         "mount": "تحميل (تلقيم)",
@@ -165,7 +165,12 @@
         "certificate_issuer": "الجهة المصدِرة",
         "certificate_expires": "تنتهي",
         "certificate_expires_soon": "{date}، بعد {num} يوم | {date}، بعد {num} أيام",
-        "certificate_expired": "انتهت في {date}"
+        "certificate_expired": "انتهت في {date}",
+        "search_images": "بحث في الصور",
+        "search_volumes": "بحث في وحدات التخزين",
+        "failed_services": "الخدمات الفاشلة",
+        "all_services_running": "جميع الخدمات قيد التشغيل",
+        "no_failed_services": "لا توجد خدمات فاشلة"
     },
     "local_names": {
         "title": "الأسماء المحلية",
@@ -264,7 +269,9 @@
         "include_name": "تضمين",
         "tag_excluded": "مستبعد",
         "tag_replaced_by_manual": "استُبدل بسجل يدوي",
-        "no_record_for_source": "لا يوجد سجل من هذا المصدر"
+        "no_record_for_source": "لا يوجد سجل من هذا المصدر",
+        "search_records": "بحث في السجلات",
+        "search_domains": "بحث في النطاقات"
     },
     "forwarding": {
         "title": "إعادة التوجيه",
@@ -306,7 +313,8 @@
         "forward_is_wildcard": "هذا الاسم سجل حرف بدل في الأسماء المحلية. احذفه من هناك أولاً",
         "tag_active_directory": "Active Directory",
         "automatic_help": "تُضاف إعادات التوجيه الموسومة بـ Active Directory تلقائيًا من وحدات التحكم بالمجال في العنقود. إعادة التوجيه التي تضيفها للمجال نفسه تحل محلها.",
-        "tag_replaced_by_manual": "استُبدل بإعادة توجيه يدوية"
+        "tag_replaced_by_manual": "استُبدل بإعادة توجيه يدوية",
+        "search_forwards": "بحث في عمليات إعادة التوجيه"
     },
     "tools": {
         "title": "الأدوات",
@@ -386,6 +394,7 @@
         "error_on_override": "العقدة {node}: {message}",
         "invalid_ipv4": "عنوان IPv4 غير صالح",
         "loopback_address_refused": "عناوين loopback و 0.0.0.0 غير مسموح بها",
-        "duplicate_override": "لهذه العقدة عنوان بديل بالفعل"
+        "duplicate_override": "لهذه العقدة عنوان بديل بالفعل",
+        "search_nodes": "بحث في العقد"
     }
 }

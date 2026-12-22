@@ -2,10 +2,10 @@
     "common": {
         "required": "Required",
         "work_in_progress": "Work in progress",
-        "processing": "Processing..."
+        "processing": "Processing...",
+        "refresh": "Atualizar"
     },
     "status": {
-        "services": "Service | Services",
         "app_instance": "App instance",
         "title": "Status",
         "created": "Created",
@@ -74,7 +74,12 @@
         "certificate_issuer": "Emissor",
         "certificate_expires": "Expira",
         "certificate_expires_soon": "{date}, em {num} dia | {date}, em {num} dias",
-        "certificate_expired": "Expirou em {date}"
+        "certificate_expired": "Expirou em {date}",
+        "search_images": "Pesquisar imagens",
+        "search_volumes": "Pesquisar volumes",
+        "failed_services": "Serviços com falha",
+        "all_services_running": "Todos os serviços estão em execução",
+        "no_failed_services": "Nenhum serviço com falha"
     },
     "error": {
         "403": "Operation not authorized",
@@ -264,7 +269,9 @@
         "include_name": "Incluir",
         "tag_excluded": "Excluído",
         "tag_replaced_by_manual": "Substituído por um registro manual",
-        "no_record_for_source": "Nenhum registro desta origem"
+        "no_record_for_source": "Nenhum registro desta origem",
+        "search_records": "Pesquisar registros",
+        "search_domains": "Pesquisar domínios"
     },
     "forwarding": {
         "title": "Encaminhamento",
@@ -306,7 +313,8 @@
         "forward_is_wildcard": "Este nome é um registro curinga em Nomes locais. Exclua-o primeiro lá",
         "tag_active_directory": "Active Directory",
         "automatic_help": "Os encaminhamentos com a etiqueta Active Directory são adicionados automaticamente a partir dos controladores de domínio do cluster. Um encaminhamento que você adicionar para o mesmo domínio os substitui.",
-        "tag_replaced_by_manual": "Substituído por um encaminhamento manual"
+        "tag_replaced_by_manual": "Substituído por um encaminhamento manual",
+        "search_forwards": "Pesquisar encaminhamentos"
     },
     "tools": {
         "title": "Ferramentas",
@@ -386,6 +394,7 @@
         "error_on_override": "Nó {node}: {message}",
         "invalid_ipv4": "Endereço IPv4 inválido",
         "loopback_address_refused": "Endereços de loopback e 0.0.0.0 não são permitidos",
-        "duplicate_override": "Este nó já tem uma substituição"
+        "duplicate_override": "Este nó já tem uma substituição",
+        "search_nodes": "Pesquisar nós"
     }
 }

@@ -34,6 +34,7 @@
             :loadError="error.getForwards"
             :isSaving="loading.setForwards"
             :saveForwards="saveForwards"
+            :reload="getForwards"
           />
         </cv-tile>
       </cv-column>

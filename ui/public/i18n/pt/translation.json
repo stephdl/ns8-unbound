@@ -67,7 +67,8 @@
     "common": {
         "required": "Required",
         "work_in_progress": "Work in progress",
-        "processing": "Processing..."
+        "processing": "Processing...",
+        "refresh": "Atualizar"
     },
     "status": {
         "created": "Created",
@@ -75,7 +76,6 @@
         "name": "Name",
         "no_images": "No images",
         "app_volumes": "App volume | App volumes",
-        "services": "Service | Services",
         "app_images": "App image | App images",
         "no_services": "No services",
         "app_instance": "App instance",
@@ -139,7 +139,12 @@
         "certificate_issuer": "Emissor",
         "certificate_expires": "Expira",
         "certificate_expires_soon": "{date}, em {num} dia | {date}, em {num} dias",
-        "certificate_expired": "Expirou em {date}"
+        "certificate_expired": "Expirou em {date}",
+        "search_images": "Pesquisar imagens",
+        "search_volumes": "Pesquisar volumes",
+        "failed_services": "Serviços com falha",
+        "all_services_running": "Todos os serviços estão em execução",
+        "no_failed_services": "Nenhum serviço com falha"
     },
     "about": {
         "title": "About"
@@ -264,7 +269,9 @@
         "include_name": "Incluir",
         "tag_excluded": "Excluído",
         "tag_replaced_by_manual": "Substituído por um registo manual",
-        "no_record_for_source": "Nenhum registo desta origem"
+        "no_record_for_source": "Nenhum registo desta origem",
+        "search_records": "Pesquisar registos",
+        "search_domains": "Pesquisar domínios"
     },
     "forwarding": {
         "title": "Reencaminhamento",
@@ -306,7 +313,8 @@
         "forward_is_wildcard": "Este nome é um registo curinga em Nomes locais. Elimine-o primeiro aí",
         "tag_active_directory": "Active Directory",
         "automatic_help": "Os reencaminhamentos com a etiqueta Active Directory são adicionados automaticamente a partir dos controladores de domínio do cluster. Um reencaminhamento que adicione para o mesmo domínio substitui-os.",
-        "tag_replaced_by_manual": "Substituído por um reencaminhamento manual"
+        "tag_replaced_by_manual": "Substituído por um reencaminhamento manual",
+        "search_forwards": "Pesquisar encaminhamentos"
     },
     "tools": {
         "title": "Ferramentas",
@@ -386,6 +394,7 @@
         "error_on_override": "Nó {node}: {message}",
         "invalid_ipv4": "Endereço IPv4 inválido",
         "loopback_address_refused": "Endereços de loopback e 0.0.0.0 não são permitidos",
-        "duplicate_override": "Este nó já tem uma substituição"
+        "duplicate_override": "Este nó já tem uma substituição",
+        "search_nodes": "Pesquisar nós"
     }
 }

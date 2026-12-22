@@ -2,12 +2,12 @@
     "common": {
         "required": "Обов'язково",
         "work_in_progress": "Робота триває",
-        "processing": "Обробка..."
+        "processing": "Обробка...",
+        "refresh": "Оновити"
     },
     "status": {
         "title": "Стан",
         "app_instance": "Екземпляр застосунку",
-        "services": "Служба | Служби",
         "app_images": "Образ застосунку | Образи застосунку",
         "app_volumes": "Том застосунку | Томи застосунку",
         "installation_node": "Вузол встановлення",
@@ -74,7 +74,12 @@
         "certificate_issuer": "Видавець",
         "certificate_expires": "Спливає",
         "certificate_expires_soon": "{date}, через {num} день | {date}, через {num} днів",
-        "certificate_expired": "Сплив {date}"
+        "certificate_expired": "Сплив {date}",
+        "search_images": "Пошук образів",
+        "search_volumes": "Пошук томів",
+        "failed_services": "Збійні служби",
+        "all_services_running": "Усі служби працюють",
+        "no_failed_services": "Немає збійних служб"
     },
     "settings": {
         "title": "Налаштування",
@@ -264,7 +269,9 @@
         "include_name": "Включити",
         "tag_excluded": "Виключено",
         "tag_replaced_by_manual": "Замінено записом, доданим вручну",
-        "no_record_for_source": "Немає записів із цього джерела"
+        "no_record_for_source": "Немає записів із цього джерела",
+        "search_records": "Пошук записів",
+        "search_domains": "Пошук доменів"
     },
     "forwarding": {
         "title": "Переспрямування",
@@ -306,7 +313,8 @@
         "forward_is_wildcard": "Це ім'я є записом-підстановкою в Локальних іменах. Спочатку видаліть його там",
         "tag_active_directory": "Active Directory",
         "automatic_help": "Переспрямування з позначкою Active Directory додаються автоматично з контролерів домену кластера. Переспрямування, яке ви додаєте для того самого домену, замінює їх.",
-        "tag_replaced_by_manual": "Замінено переспрямуванням, доданим вручну"
+        "tag_replaced_by_manual": "Замінено переспрямуванням, доданим вручну",
+        "search_forwards": "Пошук переадресацій"
     },
     "tools": {
         "title": "Інструменти",
@@ -386,6 +394,7 @@
         "error_on_override": "Вузол {node}: {message}",
         "invalid_ipv4": "Недійсна IPv4-адреса",
         "loopback_address_refused": "Адреси loopback і 0.0.0.0 не дозволені",
-        "duplicate_override": "Цей вузол уже має заміну"
+        "duplicate_override": "Цей вузол уже має заміну",
+        "search_nodes": "Пошук вузлів"
     }
 }

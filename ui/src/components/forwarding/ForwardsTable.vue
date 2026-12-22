@@ -14,6 +14,14 @@
             @click="showCreateModal"
             >{{ $t("forwarding.add_forward") }}
           </NsButton>
+          <NsButton
+            kind="secondary"
+            :icon="Restart20"
+            :disabled="isLoading || isSaving"
+            class="refresh-button"
+            @click="reload"
+            >{{ $t("common.refresh") }}
+          </NsButton>
         </cv-column>
       </cv-row>
       <cv-row v-if="deleteErrors.length">
@@ -37,6 +45,13 @@
             :sortable="true"
             :pageSizes="[10, 25, 50, 100]"
             :overflow-menu="true"
+            isSearchable
+            :searchPlaceholder="$t('forwarding.search_forwards')"
+            :searchClearLabel="core.$t('common.clear_search')"
+            :noSearchResultsLabel="core.$t('common.no_search_results')"
+            :noSearchResultsDescription="
+              core.$t('common.no_search_results_description')
+            "
             :isLoading="isLoading"
             :skeletonRows="5"
             :isErrorShown="!!loadError"
@@ -150,6 +165,7 @@
 <script>
 import { mapState } from "vuex";
 import { UtilService, IconService } from "@nethserver/ns8-ui-lib";
+import Restart20 from "@carbon/icons-vue/es/restart/20";
 import CreateOrEditForwardModal from "./CreateOrEditForwardModal";
 import { splitForwardErrors, plainForwards } from "./validationErrors";
 
@@ -164,9 +180,11 @@ export default {
     loadError: { type: String, default: "" },
     isSaving: Boolean,
     saveForwards: { type: Function, required: true },
+    reload: { type: Function, required: true },
   },
   data() {
     return {
+      Restart20,
       tablePage: [],
       tableColumns: ["domain", "serversText"],
       currentForward: null,
@@ -244,4 +262,8 @@ export default {
 
 <style scoped lang="scss">
 @import "../../styles/carbon-utils";
+
+.refresh-button {
+  margin-left: $spacing-03;
+}
 </style>

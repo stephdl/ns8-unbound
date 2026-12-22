@@ -323,21 +323,47 @@
       </cv-column>
     </cv-row>
     <!-- services -->
-    <cv-row>
-      <cv-column class="page-subtitle">
-        <h4>{{ $tc("status.services", 2) }}</h4>
+    <cv-row class="toolbar">
+      <cv-column>
+        <NsButton
+          kind="secondary"
+          :icon="Restart20"
+          :disabled="loading.getStatus"
+          @click="getStatus"
+          >{{ $t("common.refresh") }}
+        </NsButton>
       </cv-column>
     </cv-row>
-    <cv-row v-if="!loading.getStatus">
+    <cv-row>
+      <cv-column class="page-subtitle">
+        <h4>{{ $t("status.failed_services") }}</h4>
+      </cv-column>
+    </cv-row>
+    <cv-row v-if="!loading.getStatus && !loading.getConfiguration">
       <cv-column v-if="!status.services.length">
         <cv-tile light>
           <NsEmptyState :title="$t('status.no_services')"> </NsEmptyState>
         </cv-tile>
       </cv-column>
+      <cv-column v-else-if="!failedServices.length">
+        <cv-tile light>
+          <NsEmptyState
+            :title="
+              isResolverExpected
+                ? $t('status.all_services_running')
+                : $t('status.no_failed_services')
+            "
+          >
+            <template #pictogram>
+              <CircleCheckPictogram />
+            </template>
+          </NsEmptyState>
+        </cv-tile>
+      </cv-column>
       <cv-column
         v-else
-        v-for="(service, index) in status.services"
-        :key="index"
+        v-for="service in failedServices"
+        :key="service.name"
         :md="4"
         :max="4"
       >
@@ -377,35 +403,47 @@
               :title="$t('status.no_images')"
             >
             </NsEmptyState>
-            <cv-structured-list v-else>
-              <template slot="headings">
-                <cv-structured-list-heading>{{
-                  $t("status.name")
-                }}</cv-structured-list-heading>
-                <cv-structured-list-heading>{{
-                  $t("status.size")
-                }}</cv-structured-list-heading>
-                <cv-structured-list-heading>{{
-                  $t("status.created")
-                }}</cv-structured-list-heading>
-              </template>
-              <template slot="items">
-                <cv-structured-list-item
-                  v-for="(image, index) in status.images"
-                  :key="index"
+            <NsDataTable
+              v-else
+              :allRows="status.images"
+              :columns="i18nImagesTableColumns"
+              :rawColumns="imagesTableColumns"
+              :sortable="true"
+              :pageSizes="[5, 10, 25, 50, 100]"
+              :overflow-menu="false"
+              isSearchable
+              :searchPlaceholder="$t('status.search_images')"
+              :searchClearLabel="core.$t('common.clear_search')"
+              :noSearchResultsLabel="core.$t('common.no_search_results')"
+              :noSearchResultsDescription="
+                core.$t('common.no_search_results_description')
+              "
+              :itemsPerPageLabel="core.$t('pagination.items_per_page')"
+              :rangeOfTotalItemsLabel="
+                core.$t('pagination.range_of_total_items')
+              "
+              :ofTotalPagesLabel="core.$t('pagination.of_total_pages')"
+              :backwardText="core.$t('pagination.previous_page')"
+              :forwardText="core.$t('pagination.next_page')"
+              :pageNumberLabel="core.$t('pagination.page_number')"
+              @updatePage="imagesTablePage = $event"
+            >
+              <template slot="data">
+                <cv-data-table-row
+                  v-for="(row, rowIndex) in imagesTablePage"
+                  :key="`${rowIndex}`"
+                  :value="`${rowIndex}`"
                 >
-                  <cv-structured-list-data class="break-word">{{
-                    image.name
-                  }}</cv-structured-list-data>
-                  <cv-structured-list-data>{{
-                    image.size
-                  }}</cv-structured-list-data>
-                  <cv-structured-list-data class="break-word">{{
-                    image.created
-                  }}</cv-structured-list-data>
-                </cv-structured-list-item>
+                  <cv-data-table-cell class="break-word">{{
+                    row.name
+                  }}</cv-data-table-cell>
+                  <cv-data-table-cell class="break-word">{{
+                    row.size
+                  }}</cv-data-table-cell>
+                  <cv-data-table-cell>{{ row.created }}</cv-data-table-cell>
+                </cv-data-table-row>
               </template>
-            </cv-structured-list>
+            </NsDataTable>
           </div>
           <cv-skeleton-text
             v-else
@@ -430,35 +468,47 @@
               :title="$t('status.no_volumes')"
             >
             </NsEmptyState>
-            <cv-structured-list v-else>
-              <template slot="headings">
-                <cv-structured-list-heading>{{
-                  $t("status.name")
-                }}</cv-structured-list-heading>
-                <cv-structured-list-heading>{{
-                  $t("status.mount")
-                }}</cv-structured-list-heading>
-                <cv-structured-list-heading>{{
-                  $t("status.created")
-                }}</cv-structured-list-heading>
-              </template>
-              <template slot="items">
-                <cv-structured-list-item
-                  v-for="(volume, index) in status.volumes"
-                  :key="index"
+            <NsDataTable
+              v-else
+              :allRows="status.volumes"
+              :columns="i18nVolumesTableColumns"
+              :rawColumns="volumesTableColumns"
+              :sortable="true"
+              :pageSizes="[5, 10, 25, 50, 100]"
+              :overflow-menu="false"
+              isSearchable
+              :searchPlaceholder="$t('status.search_volumes')"
+              :searchClearLabel="core.$t('common.clear_search')"
+              :noSearchResultsLabel="core.$t('common.no_search_results')"
+              :noSearchResultsDescription="
+                core.$t('common.no_search_results_description')
+              "
+              :itemsPerPageLabel="core.$t('pagination.items_per_page')"
+              :rangeOfTotalItemsLabel="
+                core.$t('pagination.range_of_total_items')
+              "
+              :ofTotalPagesLabel="core.$t('pagination.of_total_pages')"
+              :backwardText="core.$t('pagination.previous_page')"
+              :forwardText="core.$t('pagination.next_page')"
+              :pageNumberLabel="core.$t('pagination.page_number')"
+              @updatePage="volumesTablePage = $event"
+            >
+              <template slot="data">
+                <cv-data-table-row
+                  v-for="(row, rowIndex) in volumesTablePage"
+                  :key="`${rowIndex}`"
+                  :value="`${rowIndex}`"
                 >
-                  <cv-structured-list-data>{{
-                    volume.name
-                  }}</cv-structured-list-data>
-                  <cv-structured-list-data class="break-word">{{
-                    volume.mount
-                  }}</cv-structured-list-data>
-                  <cv-structured-list-data>{{
-                    volume.created
-                  }}</cv-structured-list-data>
-                </cv-structured-list-item>
+                  <cv-data-table-cell class="break-word">{{
+                    row.name
+                  }}</cv-data-table-cell>
+                  <cv-data-table-cell class="break-word">{{
+                    row.mount
+                  }}</cv-data-table-cell>
+                  <cv-data-table-cell>{{ row.created }}</cv-data-table-cell>
+                </cv-data-table-row>
               </template>
-            </cv-structured-list>
+            </NsDataTable>
           </div>
           <cv-skeleton-text
             v-else
@@ -474,6 +524,7 @@
 <script>
 import to from "await-to-js";
 import { mapState } from "vuex";
+import Restart20 from "@carbon/icons-vue/es/restart/20";
 import ChartLine32 from "@carbon/icons-vue/es/chart--line/32";
 import {
   QueryParamService,
@@ -482,6 +533,8 @@ import {
   UtilService,
   PageTitleService,
 } from "@nethserver/ns8-ui-lib";
+
+const LONG_RUNNING_SERVICES = ["unbound", "unbound-server"];
 
 export default {
   name: "Status",
@@ -501,6 +554,10 @@ export default {
         page: "status",
       },
       urlCheckInterval: null,
+      imagesTablePage: [],
+      imagesTableColumns: ["name", "size", "created"],
+      volumesTablePage: [],
+      volumesTableColumns: ["name", "mount", "created"],
       isRedirectChecked: false,
       redirectTimeout: 0,
       status: {
@@ -544,6 +601,30 @@ export default {
     // not in IconService, and a computed keeps Vue from making the icon reactive
     ChartLine32() {
       return ChartLine32;
+    },
+    Restart20() {
+      return Restart20;
+    },
+    // Without the configuration we cannot tell, so a stopped resolver still counts as failed
+    isResolverExpected() {
+      return !!this.error.getConfiguration || this.configuration.enabled;
+    },
+    // A stopped pod is only a failure when the resolver is enabled. The other
+    // services are one-shot jobs, inactive between two runs.
+    failedServices() {
+      return this.status.services.filter(
+        (service) =>
+          service.failed ||
+          (this.isResolverExpected &&
+            LONG_RUNNING_SERVICES.includes(service.name) &&
+            !service.active)
+      );
+    },
+    i18nImagesTableColumns() {
+      return this.imagesTableColumns.map((col) => this.$t(`status.${col}`));
+    },
+    i18nVolumesTableColumns() {
+      return this.volumesTableColumns.map((col) => this.$t(`status.${col}`));
     },
     isEnabled() {
       return !this.loading.getConfiguration && this.configuration.enabled;
