@@ -2,12 +2,12 @@
     "common": {
         "required": "Required",
         "work_in_progress": "Work in progress",
-        "processing": "Processing..."
+        "processing": "Processing...",
+        "refresh": "Refresh"
     },
     "status": {
         "title": "Status",
         "app_instance": "Application instance",
-        "services": "Service | Services",
         "app_images": "Application image | Application images",
         "app_volumes": "Application volume | Application volumes",
         "installation_node": "Installation node",
@@ -74,7 +74,12 @@
         "certificate_issuer": "Issuer",
         "certificate_expires": "Expires",
         "certificate_expires_soon": "{date}, in {num} day | {date}, in {num} days",
-        "certificate_expired": "Expired on {date}"
+        "certificate_expired": "Expired on {date}",
+        "search_images": "Search images",
+        "search_volumes": "Search volumes",
+        "failed_services": "Failed services",
+        "all_services_running": "All services are running",
+        "no_failed_services": "No failed services"
     },
     "settings": {
         "title": "Settings",
@@ -264,7 +269,9 @@
         "include_name": "Include",
         "tag_excluded": "Excluded",
         "tag_replaced_by_manual": "Replaced by a manual record",
-        "no_record_for_source": "No record from this source"
+        "no_record_for_source": "No record from this source",
+        "search_records": "Search records",
+        "search_domains": "Search domains"
     },
     "forwarding": {
         "title": "Forwarding",
@@ -306,7 +313,8 @@
         "forward_is_wildcard": "This name is a wildcard record in Local names. Delete it there first",
         "tag_active_directory": "Active Directory",
         "automatic_help": "Forwards tagged Active Directory are added for you from the domain controllers of the cluster. A forward you add for the same domain replaces them.",
-        "tag_replaced_by_manual": "Replaced by a manual forward"
+        "tag_replaced_by_manual": "Replaced by a manual forward",
+        "search_forwards": "Search forwards"
     },
     "tools": {
         "title": "Tools",
@@ -386,6 +394,7 @@
         "error_on_override": "Node {node}: {message}",
         "invalid_ipv4": "Invalid IPv4 address",
         "loopback_address_refused": "Loopback addresses and 0.0.0.0 are not allowed",
-        "duplicate_override": "This node already has an override"
+        "duplicate_override": "This node already has an override",
+        "search_nodes": "Search nodes"
     }
 }

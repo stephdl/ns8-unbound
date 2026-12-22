@@ -42,6 +42,7 @@
                 :isSaving="loading.setLocalNames || loading.setClusterNames"
                 :saveLocalNames="saveLocalNames"
                 :saveClusterNames="saveClusterNames"
+                :reload="reloadRecords"
               />
             </cv-tab>
             <cv-tab
@@ -56,6 +57,7 @@
                 :loadError="error.getLocalNames"
                 :isSaving="loading.setLocalNames"
                 :saveLocalNames="saveLocalNames"
+                :reload="getLocalNames"
               />
             </cv-tab>
             <cv-tab
@@ -69,6 +71,7 @@
                 :loadError="error.getClusterNames"
                 :isSaving="loading.setClusterNames"
                 :saveClusterNames="saveClusterNames"
+                :reload="getClusterNames"
               />
             </cv-tab>
           </NsTabs>
@@ -156,6 +159,10 @@ export default {
   methods: {
     tabSelected(tabNum) {
       this.q.view = ["records", "domains", "cluster"][tabNum] || "records";
+    },
+    reloadRecords() {
+      this.getLocalNames();
+      this.getClusterNames();
     },
     async getConfiguration() {
       const taskAction = "get-configuration";

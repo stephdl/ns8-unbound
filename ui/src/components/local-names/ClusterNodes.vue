@@ -46,6 +46,17 @@
           />
         </cv-column>
       </cv-row>
+      <cv-row class="toolbar">
+        <cv-column>
+          <NsButton
+            kind="secondary"
+            :icon="Restart20"
+            :disabled="isLoading || isSaving"
+            @click="reload"
+            >{{ $t("common.refresh") }}
+          </NsButton>
+        </cv-column>
+      </cv-row>
       <cv-row>
         <cv-column>
           <p class="nodes-help">{{ $t("cluster_nodes.nodes_help") }}</p>
@@ -56,6 +67,13 @@
             :sortable="true"
             :pageSizes="[10, 25, 50, 100]"
             :overflow-menu="true"
+            isSearchable
+            :searchPlaceholder="$t('cluster_nodes.search_nodes')"
+            :searchClearLabel="core.$t('common.clear_search')"
+            :noSearchResultsLabel="core.$t('common.no_search_results')"
+            :noSearchResultsDescription="
+              core.$t('common.no_search_results_description')
+            "
             :isLoading="isLoading"
             :skeletonRows="3"
             :isErrorShown="!!loadError"
@@ -136,6 +154,7 @@
 <script>
 import { mapState } from "vuex";
 import { UtilService, IconService } from "@nethserver/ns8-ui-lib";
+import Restart20 from "@carbon/icons-vue/es/restart/20";
 import EditNodeOverrideModal from "./EditNodeOverrideModal";
 import { splitClusterErrors } from "./validationErrors";
 
@@ -149,9 +168,11 @@ export default {
     loadError: { type: String, default: "" },
     isSaving: Boolean,
     saveClusterNames: { type: Function, required: true },
+    reload: { type: Function, required: true },
   },
   data() {
     return {
+      Restart20,
       tablePage: [],
       tableColumns: ["label", "fqdn", "main_ip", "override", "address"],
       isAutofillEnabled: true,

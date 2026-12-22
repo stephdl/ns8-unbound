@@ -14,6 +14,14 @@
             @click="showCreateModal"
             >{{ $t("local_names.add_record") }}
           </NsButton>
+          <NsButton
+            kind="secondary"
+            :icon="Restart20"
+            :disabled="isLoading || isSaving"
+            class="refresh-button"
+            @click="reload"
+            >{{ $t("common.refresh") }}
+          </NsButton>
         </cv-column>
         <cv-column class="source-filter">
           <cv-dropdown
@@ -69,6 +77,13 @@
             :sortable="true"
             :pageSizes="[10, 25, 50, 100]"
             :overflow-menu="true"
+            isSearchable
+            :searchPlaceholder="$t('local_names.search_records')"
+            :searchClearLabel="core.$t('common.clear_search')"
+            :noSearchResultsLabel="core.$t('common.no_search_results')"
+            :noSearchResultsDescription="
+              core.$t('common.no_search_results_description')
+            "
             :isLoading="isLoading"
             :skeletonRows="5"
             :isErrorShown="!!loadError"
@@ -220,6 +235,7 @@
 <script>
 import { mapState } from "vuex";
 import { UtilService, IconService } from "@nethserver/ns8-ui-lib";
+import Restart20 from "@carbon/icons-vue/es/restart/20";
 import View20 from "@carbon/icons-vue/es/view/20";
 import ViewOff20 from "@carbon/icons-vue/es/view--off/20";
 import CreateOrEditRecordModal from "./CreateOrEditRecordModal";
@@ -243,9 +259,11 @@ export default {
     isSaving: Boolean,
     saveLocalNames: { type: Function, required: true },
     saveClusterNames: { type: Function, required: true },
+    reload: { type: Function, required: true },
   },
   data() {
     return {
+      Restart20,
       View20,
       ViewOff20,
       tablePage: [],
@@ -374,6 +392,10 @@ export default {
 
 <style scoped lang="scss">
 @import "../../styles/carbon-utils";
+
+.refresh-button {
+  margin-left: $spacing-03;
+}
 
 .source-filter {
   display: flex;

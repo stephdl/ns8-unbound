@@ -67,7 +67,8 @@
     "common": {
         "required": "Beharrezkoa",
         "work_in_progress": "Work in progress",
-        "processing": "Processing..."
+        "processing": "Processing...",
+        "refresh": "Eguneratu"
     },
     "status": {
         "created": "Created",
@@ -75,7 +76,6 @@
         "name": "Name",
         "no_images": "No images",
         "app_volumes": "App volume | App volumes",
-        "services": "Service | Services",
         "app_images": "App image | App images",
         "no_services": "No services",
         "app_instance": "App instance",
@@ -139,7 +139,12 @@
         "certificate_issuer": "Jaulkitzailea",
         "certificate_expires": "Iraungitzen da",
         "certificate_expires_soon": "{date}, {num} egunetan | {date}, {num} egunetan",
-        "certificate_expired": "{date} datan iraungi zen"
+        "certificate_expired": "{date} datan iraungi zen",
+        "search_images": "Bilatu irudiak",
+        "search_volumes": "Bilatu bolumenak",
+        "failed_services": "Huts egindako zerbitzuak",
+        "all_services_running": "Zerbitzu guztiak martxan daude",
+        "no_failed_services": "Huts egindako zerbitzurik ez"
     },
     "about": {
         "title": "Honi buruz"
@@ -264,7 +269,9 @@
         "include_name": "Sartu",
         "tag_excluded": "Baztertua",
         "tag_replaced_by_manual": "Eskuzko erregistro batek ordezkatua",
-        "no_record_for_source": "Ez dago jatorri honetako erregistrorik"
+        "no_record_for_source": "Ez dago jatorri honetako erregistrorik",
+        "search_records": "Bilatu erregistroak",
+        "search_domains": "Bilatu domeinuak"
     },
     "forwarding": {
         "title": "Birbidaltzea",
@@ -306,7 +313,8 @@
         "forward_is_wildcard": "Izen hau komodin erregistro bat da Tokiko izenak atalean. Ezabatu lehenik han",
         "tag_active_directory": "Active Directory",
         "automatic_help": "Active Directory etiketa duten birbideratzeak klusterreko domeinu-kontrolatzaileetatik gehitzen dira zuretzat. Domeinu berarentzat gehitzen duzun birbideratze batek ordezkatzen ditu.",
-        "tag_replaced_by_manual": "Eskuzko birbideratze batek ordezkatua"
+        "tag_replaced_by_manual": "Eskuzko birbideratze batek ordezkatua",
+        "search_forwards": "Bilatu birbidalketak"
     },
     "tools": {
         "title": "Tresnak",
@@ -386,6 +394,7 @@
         "error_on_override": "{node}. nodoa: {message}",
         "invalid_ipv4": "IPv4 helbide baliogabea",
         "loopback_address_refused": "Loopback helbideak eta 0.0.0.0 ez dira onartzen",
-        "duplicate_override": "Nodo honek badu ordezkapen bat"
+        "duplicate_override": "Nodo honek badu ordezkapen bat",
+        "search_nodes": "Bilatu nodoak"
     }
 }

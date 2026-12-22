@@ -67,7 +67,8 @@
     "common": {
         "required": "Obligatorio",
         "work_in_progress": "Trabajando",
-        "processing": "Procesando..."
+        "processing": "Procesando...",
+        "refresh": "Actualizar"
     },
     "status": {
         "created": "Creado",
@@ -75,7 +76,6 @@
         "name": "Nombre",
         "no_images": "Sin imágenes",
         "app_volumes": "Volumen de la aplicación| Volumen de las aplicaciones",
-        "services": "Servicio | Servicios",
         "app_images": "Imagen de la aplicación| Imágenes de las aplicaciones",
         "no_services": "Sin servicios",
         "app_instance": "Instancia de la aplicación",
@@ -139,7 +139,12 @@
         "certificate_issuer": "Emisor",
         "certificate_expires": "Caduca",
         "certificate_expires_soon": "{date}, en {num} día | {date}, en {num} días",
-        "certificate_expired": "Caducó el {date}"
+        "certificate_expired": "Caducó el {date}",
+        "search_images": "Buscar imágenes",
+        "search_volumes": "Buscar volúmenes",
+        "failed_services": "Servicios fallidos",
+        "all_services_running": "Todos los servicios están en ejecución",
+        "no_failed_services": "Ningún servicio fallido"
     },
     "about": {
         "title": "Acerca de"
@@ -264,7 +269,9 @@
         "include_name": "Incluir",
         "tag_excluded": "Excluido",
         "tag_replaced_by_manual": "Reemplazado por un registro manual",
-        "no_record_for_source": "Ningún registro de este origen"
+        "no_record_for_source": "Ningún registro de este origen",
+        "search_records": "Buscar registros",
+        "search_domains": "Buscar dominios"
     },
     "forwarding": {
         "title": "Reenvío",
@@ -306,7 +313,8 @@
         "forward_is_wildcard": "Este nombre es un registro comodín en Nombres locales. Elimínalo primero allí",
         "tag_active_directory": "Active Directory",
         "automatic_help": "Los reenvíos con la etiqueta Active Directory se añaden por usted desde los controladores de dominio del clúster. Un reenvío que añada para el mismo dominio los reemplaza.",
-        "tag_replaced_by_manual": "Reemplazado por un reenvío manual"
+        "tag_replaced_by_manual": "Reemplazado por un reenvío manual",
+        "search_forwards": "Buscar reenvíos"
     },
     "tools": {
         "title": "Herramientas",
@@ -386,6 +394,7 @@
         "error_on_override": "Nodo {node}: {message}",
         "invalid_ipv4": "Dirección IPv4 no válida",
         "loopback_address_refused": "No se permiten direcciones de loopback ni 0.0.0.0",
-        "duplicate_override": "Este nodo ya tiene una sustitución"
+        "duplicate_override": "Este nodo ya tiene una sustitución",
+        "search_nodes": "Buscar nodos"
     }
 }

@@ -2,11 +2,11 @@
     "common": {
         "required": "Obbligatorio",
         "processing": "In elaborazione…",
-        "work_in_progress": "In lavorazione"
+        "work_in_progress": "In lavorazione",
+        "refresh": "Aggiorna"
     },
     "status": {
         "node": "Nodo",
-        "services": "Servizio | Servizi",
         "no_volumes": "Nessun volume",
         "title": "Stato",
         "name": "Nome",
@@ -74,7 +74,12 @@
         "certificate_issuer": "Emittente",
         "certificate_expires": "Scade",
         "certificate_expires_soon": "{date}, tra {num} giorno | {date}, tra {num} giorni",
-        "certificate_expired": "Scaduto il {date}"
+        "certificate_expired": "Scaduto il {date}",
+        "search_images": "Cerca immagini",
+        "search_volumes": "Cerca volumi",
+        "failed_services": "Servizi in errore",
+        "all_services_running": "Tutti i servizi sono in esecuzione",
+        "no_failed_services": "Nessun servizio in errore"
     },
     "settings": {
         "save": "Salva",
@@ -264,7 +269,9 @@
         "include_name": "Includi",
         "tag_excluded": "Escluso",
         "tag_replaced_by_manual": "Sostituito da un record manuale",
-        "no_record_for_source": "Nessun record da questa origine"
+        "no_record_for_source": "Nessun record da questa origine",
+        "search_records": "Cerca record",
+        "search_domains": "Cerca domini"
     },
     "forwarding": {
         "title": "Inoltro",
@@ -306,7 +313,8 @@
         "forward_is_wildcard": "Questo nome è un record jolly in Nomi locali. Eliminalo prima da lì",
         "tag_active_directory": "Active Directory",
         "automatic_help": "Gli inoltri con l'etichetta Active Directory vengono aggiunti per te dai domain controller del cluster. Un inoltro che aggiungi per lo stesso dominio li sostituisce.",
-        "tag_replaced_by_manual": "Sostituito da un inoltro manuale"
+        "tag_replaced_by_manual": "Sostituito da un inoltro manuale",
+        "search_forwards": "Cerca inoltri"
     },
     "tools": {
         "title": "Strumenti",
@@ -386,6 +394,7 @@
         "error_on_override": "Nodo {node}: {message}",
         "invalid_ipv4": "Indirizzo IPv4 non valido",
         "loopback_address_refused": "Gli indirizzi di loopback e 0.0.0.0 non sono ammessi",
-        "duplicate_override": "Questo nodo ha già una sostituzione"
+        "duplicate_override": "Questo nodo ha già una sostituzione",
+        "search_nodes": "Cerca nodi"
     }
 }
