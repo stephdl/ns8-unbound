@@ -21,7 +21,7 @@
   ],
   "docs": {
     "documentation_url": "https://github.com/stephdl/ns8-unbound",
-    "bug_url": "https://github.com/stephdl/ns8-unbound/issues",
+    "bug_url": "https://github.com/stephdl/dev/issues",
     "code_url": "https://github.com/stephdl/ns8-unbound"
   },
   "upstream_name": "Unbound version set automatically",
