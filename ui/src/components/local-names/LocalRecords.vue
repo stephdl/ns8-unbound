@@ -8,7 +8,7 @@
       <cv-row class="toolbar">
         <cv-column>
           <NsButton
-            kind="secondary"
+            kind="primary"
             :icon="Add20"
             :disabled="isLoading || !!loadError || isSaving"
             @click="showCreateModal"
@@ -22,26 +22,6 @@
             @click="reload"
             >{{ $t("common.refresh") }}
           </NsButton>
-        </cv-column>
-        <cv-column class="source-filter">
-          <cv-dropdown
-            v-model="sourceFilter"
-            :label="$t('local_names.filter_source')"
-            :inline="true"
-          >
-            <cv-dropdown-item
-              v-for="option in sourceOptions"
-              :key="option"
-              :value="option"
-              >{{
-                $t(
-                  option === "all"
-                    ? "local_names.filter_all"
-                    : "local_names.source_" + option
-                )
-              }}</cv-dropdown-item
-            >
-          </cv-dropdown>
         </cv-column>
       </cv-row>
       <cv-row v-if="deleteErrors.length">
@@ -70,6 +50,36 @@
       </cv-row>
       <cv-row>
         <cv-column>
+          <div class="data-table-filters">
+            <cv-search
+              v-model="searchText"
+              :label="core.$t('common.search')"
+              :placeholder="$t('local_names.search_records')"
+              :clear-aria-label="core.$t('common.clear_search')"
+              :disabled="isLoading"
+              size="large"
+              class="self-end filter-field"
+            >
+            </cv-search>
+            <NsComboBox
+              v-model="sourceFilter"
+              :title="$t('local_names.filter_source')"
+              :label="core.$t('common.choose')"
+              :options="sourceOptions"
+              :auto-filter="false"
+              :auto-highlight="true"
+              :acceptUserInput="false"
+              :disabled="isLoading"
+              class="filter-field"
+            >
+            </NsComboBox>
+            <cv-link
+              v-if="hasFilters"
+              class="self-end mb-3 shrink-0"
+              @click="clearFilters"
+              >{{ core.$t("common.clear_filters") }}
+            </cv-link>
+          </div>
           <NsDataTable
             :allRows="tableRows"
             :columns="i18nTableColumns"
@@ -77,13 +87,6 @@
             :sortable="true"
             :pageSizes="[10, 25, 50, 100]"
             :overflow-menu="true"
-            isSearchable
-            :searchPlaceholder="$t('local_names.search_records')"
-            :searchClearLabel="core.$t('common.clear_search')"
-            :noSearchResultsLabel="core.$t('common.no_search_results')"
-            :noSearchResultsDescription="
-              core.$t('common.no_search_results_description')
-            "
             :isLoading="isLoading"
             :skeletonRows="5"
             :isErrorShown="!!loadError"
@@ -99,7 +102,17 @@
           >
             <template slot="empty-state">
               <NsEmptyState
-                v-if="allRows.length"
+                v-if="searchText && sourceRows.length"
+                :title="core.$t('common.no_search_results')"
+              >
+                <template #description>
+                  <div>
+                    {{ core.$t("common.no_search_results_description") }}
+                  </div>
+                </template>
+              </NsEmptyState>
+              <NsEmptyState
+                v-else-if="allRows.length"
                 :title="$t('local_names.no_record_for_source')"
               />
               <NsEmptyState v-else :title="$t('local_names.no_record')">
@@ -239,6 +252,7 @@ import Restart20 from "@carbon/icons-vue/es/restart/20";
 import View20 from "@carbon/icons-vue/es/view/20";
 import ViewOff20 from "@carbon/icons-vue/es/view--off/20";
 import CreateOrEditRecordModal from "./CreateOrEditRecordModal";
+import { filterRows } from "@/lib/tableSearch";
 import {
   splitValidationErrors,
   splitClusterErrors,
@@ -268,7 +282,7 @@ export default {
       ViewOff20,
       tablePage: [],
       tableColumns: ["name", "type", "value", "subdomains", "ptr", "source"],
-      sourceOptions: ["all", "manual", "cluster"],
+      searchText: "",
       sourceFilter: "all",
       clusterErrors: [],
       currentRecord: null,
@@ -308,14 +322,45 @@ export default {
       }));
       return manual.concat(cluster);
     },
-    tableRows() {
+    sourceOptions() {
+      return ["all", "manual", "cluster"].map((option) => ({
+        name: option,
+        value: option,
+        label: this.$t(
+          option === "all"
+            ? "local_names.filter_all"
+            : "local_names.source_" + option
+        ),
+      }));
+    },
+    hasFilters() {
+      return !!this.searchText || this.sourceFilter !== "all";
+    },
+    sourceRows() {
       if (this.sourceFilter === "all") {
         return this.allRows;
       }
       return this.allRows.filter((row) => row.source === this.sourceFilter);
     },
+    tableRows() {
+      return filterRows(this.sourceRows, this.searchText, (row) => [
+        row.name,
+        row.type,
+        row.value,
+        this.subdomainsLabel(row),
+        this.ptrLabel(row),
+        this.$t("local_names.source_" + row.source),
+        row.excluded && this.$t("local_names.tag_excluded"),
+        row.overridden && this.$t("local_names.tag_replaced_by_manual"),
+      ]);
+    },
   },
   methods: {
+    clearFilters() {
+      this.searchText = "";
+      // "all", not "": NsComboBox only repaints its text on a matching option
+      this.sourceFilter = "all";
+    },
     async setExcluded(row, excluded) {
       this.clusterErrors = [];
       const others = this.cluster.exclusions.filter((n) => n !== row.name);
@@ -397,8 +442,9 @@ export default {
   margin-left: $spacing-03;
 }
 
-.source-filter {
-  display: flex;
-  justify-content: flex-end;
+// Carbon makes these full width: cap them to keep the design proportions
+.filter-field {
+  max-width: 18rem;
+  width: 100%;
 }
 </style>

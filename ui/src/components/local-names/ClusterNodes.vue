@@ -64,6 +64,7 @@
             :allRows="tableRows"
             :columns="i18nTableColumns"
             :rawColumns="tableColumns"
+            :filterRowsCallback="searchNodes"
             :sortable="true"
             :pageSizes="[10, 25, 50, 100]"
             :overflow-menu="true"
@@ -156,6 +157,7 @@ import { mapState } from "vuex";
 import { UtilService, IconService } from "@nethserver/ns8-ui-lib";
 import Restart20 from "@carbon/icons-vue/es/restart/20";
 import EditNodeOverrideModal from "./EditNodeOverrideModal";
+import { filterRows } from "@/lib/tableSearch";
 import { splitClusterErrors } from "./validationErrors";
 
 export default {
@@ -206,6 +208,15 @@ export default {
     },
   },
   methods: {
+    searchNodes(query) {
+      return filterRows(this.tableRows, query, (row) => [
+        row.label,
+        row.fqdn || "-",
+        row.known ? row.main_ip : this.$t("cluster_nodes.unknown"),
+        row.override || "-",
+        row.address || this.$t("cluster_nodes.unknown"),
+      ]);
+    },
     showModal(row) {
       this.currentNode = row;
       this.isShownModal = true;

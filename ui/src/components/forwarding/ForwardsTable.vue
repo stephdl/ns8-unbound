@@ -8,7 +8,7 @@
       <cv-row class="toolbar">
         <cv-column>
           <NsButton
-            kind="secondary"
+            kind="primary"
             :icon="Add20"
             :disabled="isLoading || !!loadError || isSaving"
             @click="showCreateModal"
@@ -42,6 +42,7 @@
             :allRows="tableRows"
             :columns="i18nTableColumns"
             :rawColumns="tableColumns"
+            :filterRowsCallback="searchForwards"
             :sortable="true"
             :pageSizes="[10, 25, 50, 100]"
             :overflow-menu="true"
@@ -167,6 +168,7 @@ import { mapState } from "vuex";
 import { UtilService, IconService } from "@nethserver/ns8-ui-lib";
 import Restart20 from "@carbon/icons-vue/es/restart/20";
 import CreateOrEditForwardModal from "./CreateOrEditForwardModal";
+import { filterRows } from "@/lib/tableSearch";
 import { splitForwardErrors, plainForwards } from "./validationErrors";
 
 export default {
@@ -223,6 +225,14 @@ export default {
     },
   },
   methods: {
+    searchForwards(query) {
+      return filterRows(this.tableRows, query, (row) => [
+        row.domain,
+        row.automatic && this.$t("forwarding.tag_active_directory"),
+        row.overridden && this.$t("forwarding.tag_replaced_by_manual"),
+        row.serversText,
+      ]);
+    },
     showCreateModal() {
       this.isEditing = false;
       this.currentForward = null;
