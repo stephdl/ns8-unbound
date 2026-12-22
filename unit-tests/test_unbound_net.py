@@ -96,3 +96,24 @@ def test_host_used_by_other_route():
     assert unbound_net.host_used_by_other_route(routes, "cloud.example.org", "unbound1")
     assert not unbound_net.host_used_by_other_route(routes, "free.example.org", "unbound1")
     assert not unbound_net.host_used_by_other_route([], "dns.example.org", "unbound1")
+
+
+def test_network_conf_private_allows_node_local():
+    lines = unbound_net.network_conf(False).splitlines()
+    allowed = [line.split()[1] for line in lines if line.strip().startswith("access-control:")]
+    assert allowed.count("169.254.1.2/32") == 1
+    assert [a for a in allowed if a not in unbound_net.PRIVATE_SOURCES] == ["169.254.1.2/32"]
+    assert "    access-control: 169.254.1.2/32 allow" in lines
+
+
+def test_network_conf_any_network_unchanged():
+    conf = unbound_net.network_conf(True)
+    assert "access-control: 0.0.0.0/0 allow" in conf
+    assert "access-control: ::/0 allow" in conf
+    assert "ip-ratelimit: 1000" in conf
+    assert "169.254.1.2" not in conf
+
+
+def test_private_sources_without_pasta_address():
+    assert unbound_net.PASTA_HOST_SOURCE == "169.254.1.2"
+    assert not any(source.startswith("169.254.") for source in unbound_net.PRIVATE_SOURCES)
