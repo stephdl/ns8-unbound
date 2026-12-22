@@ -83,7 +83,9 @@
         "get-local-names": "Obter nomes locais",
         "set-local-names": "Salvar nomes locais",
         "get-forwards": "Obter encaminhamentos",
-        "set-forwards": "Salvar encaminhamentos"
+        "set-forwards": "Salvar encaminhamentos",
+        "get-cluster-names": "Obter nomes do cluster",
+        "set-cluster-names": "Salvar nomes do cluster"
     },
     "task": {
         "cannot_create_task": "Cannot create task {action}"
@@ -195,7 +197,18 @@
         "subdomains_on_cname": "Um alias não pode responder pelos subdomínios",
         "duplicate_wildcard": "Este nome já tem um curinga",
         "wildcard_is_domain": "Este nome é um domínio. Use o modo Curinga do domínio",
-        "wildcard_is_forwarded": "Este nome é encaminhado. Exclua primeiro o encaminhamento dele em Encaminhamento"
+        "wildcard_is_forwarded": "Este nome é encaminhado. Exclua primeiro o encaminhamento dele em Encaminhamento",
+        "tab_cluster": "Nós do cluster",
+        "column_source": "Origem",
+        "source_manual": "Manual",
+        "source_cluster": "Cluster",
+        "filter_source": "Origem",
+        "filter_all": "Todos",
+        "exclude_name": "Excluir",
+        "include_name": "Incluir",
+        "tag_excluded": "Excluído",
+        "tag_replaced_by_manual": "Substituído por um registro manual",
+        "no_record_for_source": "Nenhum registro desta origem"
     },
     "forwarding": {
         "title": "Encaminhamento",
@@ -234,6 +247,35 @@
         "loopback_server_refused": "Endereços de loopback e 0.0.0.0 não são permitidos",
         "invalid_port": "Porta inválida. Use um número de 1 a 65535",
         "own_address_refused": "Este endereço volta para este servidor. Use o endereço de outro servidor DNS",
-        "forward_is_wildcard": "Este nome é um registro curinga em Nomes locais. Exclua-o primeiro lá"
+        "forward_is_wildcard": "Este nome é um registro curinga em Nomes locais. Exclua-o primeiro lá",
+        "tag_active_directory": "Active Directory",
+        "automatic_help": "Os encaminhamentos com a etiqueta Active Directory são adicionados automaticamente a partir dos controladores de domínio do cluster. Um encaminhamento que você adicionar para o mesmo domínio os substitui.",
+        "tag_replaced_by_manual": "Substituído por um encaminhamento manual"
+    },
+    "cluster_nodes": {
+        "autofill": "Preencher nomes a partir do cluster",
+        "autofill_helper": "Responde aos nomes de host das rotas do cluster e ao FQDN de cada nó com o endereço do nó. A alteração vale na hora e mantém o cache.",
+        "autofill_off_title": "Preenchimento automático desativado",
+        "autofill_off_description": "Os nomes do cluster não têm resposta. O encaminhamento do Active Directory continua.",
+        "nodes_help": "O endereço de cada nó vem do cluster. Defina uma substituição quando ele estiver errado ou for desconhecido.",
+        "column_node": "Nó",
+        "column_fqdn": "FQDN",
+        "column_main_ip": "Endereço do cluster",
+        "column_override": "Substituição",
+        "column_address": "Endereço em uso",
+        "node_label": "Nó {id}",
+        "unknown": "desconhecido",
+        "edit_override": "Editar substituição",
+        "edit_override_title": "Endereço de substituição de {node}",
+        "override": "Endereço de substituição",
+        "override_placeholder": "192.168.1.10",
+        "override_helper": "Endereço IPv4 do nó na LAN. Deixe vazio para usar o endereço do cluster",
+        "no_node": "Nenhum nó",
+        "no_node_description": "Os nós do cluster aparecem aqui quando a lista for lida.",
+        "save": "Salvar",
+        "error_on_override": "Nó {node}: {message}",
+        "invalid_ipv4": "Endereço IPv4 inválido",
+        "loopback_address_refused": "Endereços de loopback e 0.0.0.0 não são permitidos",
+        "duplicate_override": "Este nó já tem uma substituição"
     }
 }

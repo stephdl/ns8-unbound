@@ -94,7 +94,9 @@
         "get-local-names": "Get local names",
         "set-local-names": "Save local names",
         "get-forwards": "Get forwards",
-        "set-forwards": "Save forwards"
+        "set-forwards": "Save forwards",
+        "get-cluster-names": "Get cluster names",
+        "set-cluster-names": "Save cluster names"
     },
     "error": {
         "error": "Error",
@@ -195,7 +197,18 @@
         "subdomains_on_cname": "An alias cannot answer for sub-domains",
         "duplicate_wildcard": "This name already has a wildcard",
         "wildcard_is_domain": "This name is a domain. Use the Wildcard mode of the domain instead",
-        "wildcard_is_forwarded": "This name is forwarded. Delete its forward in Forwarding first"
+        "wildcard_is_forwarded": "This name is forwarded. Delete its forward in Forwarding first",
+        "tab_cluster": "Cluster nodes",
+        "column_source": "Source",
+        "source_manual": "Manual",
+        "source_cluster": "Cluster",
+        "filter_source": "Source",
+        "filter_all": "All",
+        "exclude_name": "Exclude",
+        "include_name": "Include",
+        "tag_excluded": "Excluded",
+        "tag_replaced_by_manual": "Replaced by a manual record",
+        "no_record_for_source": "No record from this source"
     },
     "forwarding": {
         "title": "Forwarding",
@@ -234,6 +247,35 @@
         "loopback_server_refused": "Loopback addresses and 0.0.0.0 are not allowed",
         "invalid_port": "Invalid port. Use a number from 1 to 65535",
         "own_address_refused": "This address leads back to this server. Use the address of another DNS server",
-        "forward_is_wildcard": "This name is a wildcard record in Local names. Delete it there first"
+        "forward_is_wildcard": "This name is a wildcard record in Local names. Delete it there first",
+        "tag_active_directory": "Active Directory",
+        "automatic_help": "Forwards tagged Active Directory are added for you from the domain controllers of the cluster. A forward you add for the same domain replaces them.",
+        "tag_replaced_by_manual": "Replaced by a manual forward"
+    },
+    "cluster_nodes": {
+        "autofill": "Fill names from the cluster",
+        "autofill_helper": "Answers the host names of the cluster routes and the FQDN of each node with the node address. The change applies at once and keeps the cache.",
+        "autofill_off_title": "Auto-fill disabled",
+        "autofill_off_description": "Names from the cluster are not answered. The Active Directory forward stays.",
+        "nodes_help": "The address of each node comes from the cluster. Set an override when it is wrong or unknown.",
+        "column_node": "Node",
+        "column_fqdn": "FQDN",
+        "column_main_ip": "Cluster address",
+        "column_override": "Override",
+        "column_address": "Address in use",
+        "node_label": "Node {id}",
+        "unknown": "unknown",
+        "edit_override": "Edit override",
+        "edit_override_title": "Override address of {node}",
+        "override": "Override address",
+        "override_placeholder": "192.168.1.10",
+        "override_helper": "IPv4 address of the node in the LAN. Leave empty to use the cluster address",
+        "no_node": "No node",
+        "no_node_description": "The cluster nodes show here once the list is read.",
+        "save": "Save",
+        "error_on_override": "Node {node}: {message}",
+        "invalid_ipv4": "Invalid IPv4 address",
+        "loopback_address_refused": "Loopback addresses and 0.0.0.0 are not allowed",
+        "duplicate_override": "This node already has an override"
     }
 }

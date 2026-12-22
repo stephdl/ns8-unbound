@@ -104,7 +104,9 @@
         "get-local-names": "Lokale Namen abrufen",
         "set-local-names": "Lokale Namen speichern",
         "get-forwards": "Weiterleitungen abrufen",
-        "set-forwards": "Weiterleitungen speichern"
+        "set-forwards": "Weiterleitungen speichern",
+        "get-cluster-names": "Cluster-Namen abrufen",
+        "set-cluster-names": "Cluster-Namen speichern"
     },
     "task": {
         "cannot_create_task": "Aufgabe {action} kann nicht erstellt werden"
@@ -195,7 +197,18 @@
         "subdomains_on_cname": "Ein Alias kann nicht für Subdomains antworten",
         "duplicate_wildcard": "Dieser Name hat bereits einen Platzhalter",
         "wildcard_is_domain": "Dieser Name ist eine Domain. Verwende stattdessen den Platzhalter-Modus der Domain",
-        "wildcard_is_forwarded": "Dieser Name wird weitergeleitet. Lösche zuerst seine Weiterleitung unter Weiterleitung"
+        "wildcard_is_forwarded": "Dieser Name wird weitergeleitet. Lösche zuerst seine Weiterleitung unter Weiterleitung",
+        "tab_cluster": "Cluster-Knoten",
+        "column_source": "Quelle",
+        "source_manual": "Manuell",
+        "source_cluster": "Cluster",
+        "filter_source": "Quelle",
+        "filter_all": "Alle",
+        "exclude_name": "Ausschließen",
+        "include_name": "Einschließen",
+        "tag_excluded": "Ausgeschlossen",
+        "tag_replaced_by_manual": "Durch einen manuellen Eintrag ersetzt",
+        "no_record_for_source": "Kein Eintrag aus dieser Quelle"
     },
     "forwarding": {
         "title": "Weiterleitung",
@@ -234,6 +247,35 @@
         "loopback_server_refused": "Loopback-Adressen und 0.0.0.0 sind nicht erlaubt",
         "invalid_port": "Ungültiger Port. Verwende eine Zahl von 1 bis 65535",
         "own_address_refused": "Diese Adresse führt zu diesem Server zurück. Verwende die Adresse eines anderen DNS-Servers",
-        "forward_is_wildcard": "Dieser Name ist ein Platzhalter-Eintrag in Lokale Namen. Lösche ihn zuerst dort"
+        "forward_is_wildcard": "Dieser Name ist ein Platzhalter-Eintrag in Lokale Namen. Lösche ihn zuerst dort",
+        "tag_active_directory": "Active Directory",
+        "automatic_help": "Mit Active Directory markierte Weiterleitungen werden aus den Domänencontrollern des Clusters für Sie hinzugefügt. Eine Weiterleitung, die Sie für dieselbe Domäne hinzufügen, ersetzt sie.",
+        "tag_replaced_by_manual": "Durch eine manuelle Weiterleitung ersetzt"
+    },
+    "cluster_nodes": {
+        "autofill": "Namen aus dem Cluster übernehmen",
+        "autofill_helper": "Beantwortet die Hostnamen der Cluster-Routen und den FQDN jedes Knotens mit der Adresse des Knotens. Die Änderung gilt sofort und behält den Cache.",
+        "autofill_off_title": "Automatisches Ausfüllen deaktiviert",
+        "autofill_off_description": "Namen aus dem Cluster werden nicht beantwortet. Die Active-Directory-Weiterleitung bleibt.",
+        "nodes_help": "Die Adresse jedes Knotens kommt aus dem Cluster. Setzen Sie eine Überschreibung, wenn sie falsch oder unbekannt ist.",
+        "column_node": "Knoten",
+        "column_fqdn": "FQDN",
+        "column_main_ip": "Cluster-Adresse",
+        "column_override": "Überschreibung",
+        "column_address": "Verwendete Adresse",
+        "node_label": "Knoten {id}",
+        "unknown": "unbekannt",
+        "edit_override": "Überschreibung bearbeiten",
+        "edit_override_title": "Überschreibungsadresse von {node}",
+        "override": "Überschreibungsadresse",
+        "override_placeholder": "192.168.1.10",
+        "override_helper": "IPv4-Adresse des Knotens im LAN. Leer lassen, um die Cluster-Adresse zu verwenden",
+        "no_node": "Kein Knoten",
+        "no_node_description": "Die Cluster-Knoten erscheinen hier, sobald die Liste gelesen ist.",
+        "save": "Speichern",
+        "error_on_override": "Knoten {node}: {message}",
+        "invalid_ipv4": "Ungültige IPv4-Adresse",
+        "loopback_address_refused": "Loopback-Adressen und 0.0.0.0 sind nicht erlaubt",
+        "duplicate_override": "Dieser Knoten hat bereits eine Überschreibung"
     }
 }

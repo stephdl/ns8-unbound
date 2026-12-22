@@ -33,7 +33,9 @@
         "get-local-names": "جلب الأسماء المحلية",
         "set-local-names": "حفظ الأسماء المحلية",
         "get-forwards": "جلب عمليات إعادة التوجيه",
-        "set-forwards": "حفظ عمليات إعادة التوجيه"
+        "set-forwards": "حفظ عمليات إعادة التوجيه",
+        "get-cluster-names": "جلب أسماء العنقود",
+        "set-cluster-names": "حفظ أسماء العنقود"
     },
     "task": {
         "cannot_create_task": "لا يمكن إنشاء المهمة {action}"
@@ -195,7 +197,18 @@
         "subdomains_on_cname": "لا يمكن للاسم المستعار أن يرد على النطاقات الفرعية",
         "duplicate_wildcard": "هذا الاسم لديه حرف بدل بالفعل",
         "wildcard_is_domain": "هذا الاسم نطاق. استخدم وضع حرف البدل للنطاق",
-        "wildcard_is_forwarded": "هذا الاسم مُعاد توجيهه. احذف إعادة توجيهه في إعادة التوجيه أولاً"
+        "wildcard_is_forwarded": "هذا الاسم مُعاد توجيهه. احذف إعادة توجيهه في إعادة التوجيه أولاً",
+        "tab_cluster": "عُقد العنقود",
+        "column_source": "المصدر",
+        "source_manual": "يدوي",
+        "source_cluster": "العنقود",
+        "filter_source": "المصدر",
+        "filter_all": "الكل",
+        "exclude_name": "استبعاد",
+        "include_name": "تضمين",
+        "tag_excluded": "مستبعد",
+        "tag_replaced_by_manual": "استُبدل بسجل يدوي",
+        "no_record_for_source": "لا يوجد سجل من هذا المصدر"
     },
     "forwarding": {
         "title": "إعادة التوجيه",
@@ -234,6 +247,35 @@
         "loopback_server_refused": "عناوين loopback و0.0.0.0 غير مسموح بها",
         "invalid_port": "منفذ غير صالح. استخدم رقماً من 1 إلى 65535",
         "own_address_refused": "هذا العنوان يعود إلى هذا الخادم. استخدم عنوان خادم DNS آخر",
-        "forward_is_wildcard": "هذا الاسم سجل حرف بدل في الأسماء المحلية. احذفه من هناك أولاً"
+        "forward_is_wildcard": "هذا الاسم سجل حرف بدل في الأسماء المحلية. احذفه من هناك أولاً",
+        "tag_active_directory": "Active Directory",
+        "automatic_help": "تُضاف إعادات التوجيه الموسومة بـ Active Directory تلقائيًا من وحدات التحكم بالمجال في العنقود. إعادة التوجيه التي تضيفها للمجال نفسه تحل محلها.",
+        "tag_replaced_by_manual": "استُبدل بإعادة توجيه يدوية"
+    },
+    "cluster_nodes": {
+        "autofill": "ملء الأسماء من العنقود",
+        "autofill_helper": "يجيب عن أسماء المضيفين لمسارات العنقود وعن FQDN كل عقدة بعنوان العقدة. يُطبَّق التغيير فورًا ويحتفظ بالذاكرة المؤقتة.",
+        "autofill_off_title": "الملء التلقائي معطّل",
+        "autofill_off_description": "لا تتم الإجابة عن الأسماء القادمة من العنقود. تبقى إعادة توجيه Active Directory.",
+        "nodes_help": "يأتي عنوان كل عقدة من العنقود. عيّن عنوانًا بديلًا عندما يكون خاطئًا أو غير معروف.",
+        "column_node": "العقدة",
+        "column_fqdn": "FQDN",
+        "column_main_ip": "عنوان العنقود",
+        "column_override": "العنوان البديل",
+        "column_address": "العنوان المستخدم",
+        "node_label": "العقدة {id}",
+        "unknown": "غير معروف",
+        "edit_override": "تعديل العنوان البديل",
+        "edit_override_title": "العنوان البديل لـ {node}",
+        "override": "العنوان البديل",
+        "override_placeholder": "192.168.1.10",
+        "override_helper": "عنوان IPv4 للعقدة في الشبكة المحلية. اتركه فارغًا لاستخدام عنوان العنقود",
+        "no_node": "لا توجد عقدة",
+        "no_node_description": "تظهر عقد العنقود هنا بعد قراءة القائمة.",
+        "save": "حفظ",
+        "error_on_override": "العقدة {node}: {message}",
+        "invalid_ipv4": "عنوان IPv4 غير صالح",
+        "loopback_address_refused": "عناوين loopback و 0.0.0.0 غير مسموح بها",
+        "duplicate_override": "لهذه العقدة عنوان بديل بالفعل"
     }
 }

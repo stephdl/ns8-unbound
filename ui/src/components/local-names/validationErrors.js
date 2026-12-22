@@ -70,3 +70,62 @@ export function plainRecords(records) {
     subdomains: !!r.subdomains,
   }));
 }
+
+// Splits set-cluster-names validation errors between the address field of
+// one override and messages for the top of the dialog.
+// index is the edited override in sent.node_overrides, or -1.
+export function splitClusterErrors(vm, validationErrors, index, sent) {
+  const fieldErrors = {};
+  const topErrors = [];
+
+  for (const validationError of validationErrors) {
+    const message = clusterErrorMessage(vm, validationError.error);
+    // the action may report exclusions under their stored name
+    const match =
+      /^(exclusions|cluster_exclusions|node_overrides)\.(\d+)(?:\.(\w+))?$/.exec(
+        validationError.field || ""
+      );
+
+    if (!match) {
+      topErrors.push(message);
+      continue;
+    }
+    const [, errorList, rowText, field] = match;
+    const row = Number(rowText);
+
+    if (
+      errorList === "node_overrides" &&
+      row === index &&
+      field === "address"
+    ) {
+      if (!fieldErrors.address) {
+        fieldErrors.address = message;
+      }
+    } else if (errorList === "node_overrides") {
+      const item = sent.node_overrides[row];
+      topErrors.push(
+        vm.$t("cluster_nodes.error_on_override", {
+          node: item ? item.node_id : "",
+          message,
+        })
+      );
+    } else {
+      topErrors.push(
+        vm.$t("local_names.error_on_record", {
+          name: sent.exclusions[row] || "",
+          message,
+        })
+      );
+    }
+  }
+  return { fieldErrors, topErrors };
+}
+
+function clusterErrorMessage(vm, error) {
+  for (const key of ["cluster_nodes." + error, "local_names." + error]) {
+    if (vm.$te(key)) {
+      return vm.$t(key);
+    }
+  }
+  return vm.$t("error.validation_error");
+}

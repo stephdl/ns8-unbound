@@ -101,7 +101,9 @@
         "get-local-names": "Recupera nomi locali",
         "set-local-names": "Salva nomi locali",
         "get-forwards": "Ottieni inoltri",
-        "set-forwards": "Salva inoltri"
+        "set-forwards": "Salva inoltri",
+        "get-cluster-names": "Leggi i nomi del cluster",
+        "set-cluster-names": "Salva i nomi del cluster"
     },
     "task": {
         "cannot_create_task": "Impossibile eseguire il task {action}"
@@ -195,7 +197,18 @@
         "subdomains_on_cname": "Un alias non può rispondere per i sotto-domini",
         "duplicate_wildcard": "Questo nome ha già un jolly",
         "wildcard_is_domain": "Questo nome è un dominio. Usa invece la modalità Jolly del dominio",
-        "wildcard_is_forwarded": "Questo nome è inoltrato. Elimina prima il suo inoltro in Inoltro"
+        "wildcard_is_forwarded": "Questo nome è inoltrato. Elimina prima il suo inoltro in Inoltro",
+        "tab_cluster": "Nodi del cluster",
+        "column_source": "Origine",
+        "source_manual": "Manuale",
+        "source_cluster": "Cluster",
+        "filter_source": "Origine",
+        "filter_all": "Tutti",
+        "exclude_name": "Escludi",
+        "include_name": "Includi",
+        "tag_excluded": "Escluso",
+        "tag_replaced_by_manual": "Sostituito da un record manuale",
+        "no_record_for_source": "Nessun record da questa origine"
     },
     "forwarding": {
         "title": "Inoltro",
@@ -234,6 +247,35 @@
         "loopback_server_refused": "Gli indirizzi di loopback e 0.0.0.0 non sono ammessi",
         "invalid_port": "Porta non valida. Usa un numero da 1 a 65535",
         "own_address_refused": "Questo indirizzo riporta a questo server. Usa l'indirizzo di un altro server DNS",
-        "forward_is_wildcard": "Questo nome è un record jolly in Nomi locali. Eliminalo prima da lì"
+        "forward_is_wildcard": "Questo nome è un record jolly in Nomi locali. Eliminalo prima da lì",
+        "tag_active_directory": "Active Directory",
+        "automatic_help": "Gli inoltri con l'etichetta Active Directory vengono aggiunti per te dai domain controller del cluster. Un inoltro che aggiungi per lo stesso dominio li sostituisce.",
+        "tag_replaced_by_manual": "Sostituito da un inoltro manuale"
+    },
+    "cluster_nodes": {
+        "autofill": "Compila i nomi dal cluster",
+        "autofill_helper": "Risponde ai nomi host delle route del cluster e all'FQDN di ogni nodo con l'indirizzo del nodo. La modifica si applica subito e mantiene la cache.",
+        "autofill_off_title": "Compilazione automatica disattivata",
+        "autofill_off_description": "I nomi dal cluster non ricevono risposta. L'inoltro Active Directory resta.",
+        "nodes_help": "L'indirizzo di ogni nodo viene dal cluster. Imposta una sostituzione quando è errato o sconosciuto.",
+        "column_node": "Nodo",
+        "column_fqdn": "FQDN",
+        "column_main_ip": "Indirizzo del cluster",
+        "column_override": "Sostituzione",
+        "column_address": "Indirizzo in uso",
+        "node_label": "Nodo {id}",
+        "unknown": "sconosciuto",
+        "edit_override": "Modifica sostituzione",
+        "edit_override_title": "Indirizzo sostitutivo di {node}",
+        "override": "Indirizzo sostitutivo",
+        "override_placeholder": "192.168.1.10",
+        "override_helper": "Indirizzo IPv4 del nodo nella LAN. Lascia vuoto per usare l'indirizzo del cluster",
+        "no_node": "Nessun nodo",
+        "no_node_description": "I nodi del cluster appaiono qui quando l'elenco è letto.",
+        "save": "Salva",
+        "error_on_override": "Nodo {node}: {message}",
+        "invalid_ipv4": "Indirizzo IPv4 non valido",
+        "loopback_address_refused": "Gli indirizzi di loopback e 0.0.0.0 non sono ammessi",
+        "duplicate_override": "Questo nodo ha già una sostituzione"
     }
 }
