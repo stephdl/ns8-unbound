@@ -221,7 +221,8 @@ Port 53 is limited to private networks
     Should Be Equal As Integers    ${rc}  0
     ${networks} =    Evaluate
     ...    sorted(l.split()[1] for l in $output.splitlines() if l.strip().startswith('access-control:') and l.split()[2] == 'allow')
-    Should Be Equal    ${networks}    ${{ sorted($PRIVATE_NETWORKS) }}
+    # 169.254.1.2 is the source of the queries sent from the node itself, as pasta rewrites it
+    Should Be Equal    ${networks}    ${{ sorted($PRIVATE_NETWORKS + ['169.254.1.2/32']) }}
     ${ratelimit} =    Unbound option    ip-ratelimit
     Should Be Equal    ${ratelimit}    0
 
@@ -231,6 +232,10 @@ Port 53 is open to any network
     ...    modules=itertools
     ${rules} =    DNS rich rules of the address
     Should Be Equal    ${rules}    ${expected}
+    ${output}  ${rc} =    Execute Command    runagent -m ${module_id} cat unbound.d/network.conf
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Not Contain    ${output}    169.254.1.2
     ${ratelimit} =    Unbound option    ip-ratelimit
     Should Be Equal    ${ratelimit}    1000
 
@@ -287,6 +292,17 @@ Unbound logged the query of
     [Arguments]    ${client}
     ${output} =    Execute Command    runagent -m ${module_id} podman logs --since 5m unbound-server 2>&1
     Should Contain    ${output}    ${client} iana.org. A IN
+
+Node local client gets an answer
+    # Sent from the node itself, so the source is a node address, not the Robot process one
+    ${query} =    Evaluate    ${AD_QUERY}
+    ${hex} =    Evaluate    $query.hex()
+    ${script} =    Set Variable
+    ...    import socket; s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(10); s.sendto(bytes.fromhex("${hex}"), ("${ip}", 53)); print(s.recvfrom(4096)[0][3] & 15)
+    ${output}  ${rc} =    Execute Command    python3 -c '${script}'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Be Equal As Integers    ${output}    0    msg=rcode ${output}, 0 is NOERROR and 5 is REFUSED
 
 Remove the query log
     Execute Command    runagent -m ${module_id} rm -f unbound.d/zz-test.conf
@@ -1399,6 +1415,24 @@ Check if Unbound sees the real client address
     Wait Until Keyword Succeeds    60s    5s    Unbound answers with the AD flag
     Wait Until Keyword Succeeds    30s    5s    Unbound logged the query of    ${client}
     [Teardown]    Run Keywords    Remove the query log    AND    Enable on the address    false
+
+Check if a node-local client gets an answer in private mode
+    [Setup]    Enable on the address    false
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} sh -c 'printf "server:\\n\\tlog-queries: yes\\n" > unbound.d/zz-test.conf'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    ${rc} =    Execute Command    runagent -m ${module_id} systemctl --user restart unbound-server.service
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Wait Until Keyword Succeeds    60s    2s    Unbound server is active
+    Wait Until Keyword Succeeds    60s    5s    Node local client gets an answer
+    # Pasta rewrites the source to 169.254.1.2 only when the address is on the default route interface
+    ${sources} =    Pod source addresses
+    ${expected} =    Set Variable If    $ip in $sources    169.254.1.2    ${ip}
+    Log    Unbound should see the node-local query from: ${expected}    console=True
+    Wait Until Keyword Succeeds    30s    5s    Unbound logged the query of    ${expected}
+    [Teardown]    Remove the query log
 
 Check if DoT is refused without Let's Encrypt
     DoT is refused with    "host":"${DOT_HOST}","lets_encrypt":false,"dot_enabled":true    dot_requires_lets_encrypt
