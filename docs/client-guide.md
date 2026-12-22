@@ -40,7 +40,8 @@ those computers.
 ### Private networks only
 
 By default the resolver answers only private addresses: `10.0.0.0/8`, `172.16.0.0/12`,
-`192.168.0.0/16` and `100.64.0.0/10`. A device outside them, for example a phone on mobile data,
+`192.168.0.0/16` and `100.64.0.0/10`. DoH also accepts the private IPv6 ranges `fc00::/7` and
+`fe80::/10`. A device outside them, for example a phone on mobile data,
 gets no answer on port 53 unless the administrator opened the resolver to any network.
 
 ## One device
@@ -174,7 +175,10 @@ set DoT per connection instead of in the global file.
 
 ### Windows
 
-DoT is not reliable in Windows. Use DoH on Windows, or set the router.
+DoT is not reliable in Windows. Use DoH on Windows, or set the router. Windows 11 has DoH in
+**Settings > Network & internet**, in the DNS settings of the connection: set the resolver address
+as the DNS server, choose **On (manual template)** and paste the DoH URL. On older Windows, use
+DoH in the browser, see [Chrome, Edge and Brave](#chrome-edge-and-brave).
 
 ### Check DNS over TLS
 
@@ -190,7 +194,9 @@ phones check too.
 ## DNS over HTTPS
 
 Use DNS over HTTPS (DoH) in a browser or a system that asks for a URL. The queries look like web
-traffic on port 443. The administrator must turn it on, with the same conditions as DoT. The URL is:
+traffic on port 443. The administrator must turn it on first. It needs a host name with a Let's
+Encrypt certificate, and the host name must reach port 443 of the NS8 node. For devices outside
+your private networks the administrator must also open the resolver to any network. The URL is:
 
 ```
 https://dns.example.org/dns-query

@@ -174,7 +174,9 @@ events apply without a restart, so the cache is kept. `unbound_local.apply` does
    one-shot container of the same image. A refused file is put back and the action fails.
 3. It writes `dns.json`.
 4. It waits up to 30 seconds for the control socket, then runs `reload_keep_cache`. If that fails
-   it runs `reload`, which drops the cache.
+   it runs `reload`, which drops the cache. If the socket still does not answer after 30 seconds,
+   it keeps the new files, skips the reload and returns success. Unbound reads them at its next
+   start.
 5. If the reload fails, both files are put back, so the saved state matches what Unbound runs.
 
 `apply_if_changed` skips all this when the compiled text did not change. A lock file serializes
@@ -213,7 +215,8 @@ holds raw facts:
 
 The snapshot is rebuilt:
 
-- By `cluster-names.timer`, 2 minutes after the start and then every hour.
+- By `cluster-names.timer`, 2 minutes after the start and then every hour, with a random delay
+  of up to 5 minutes.
 - By the events `hosts-changed` and `fqdn-changed`. The first one refreshes a second time after
   10 seconds, because Traefik sends the event before its API lists the new route.
 - By `module-removed`, which leaves out the routes and the DC of the removed module.
@@ -246,6 +249,9 @@ guide tells what to do.
 | `DNS_PUBLISH`, `DOT_PUBLISH`, `DOH_PUBLISH` | Podman publish arguments, computed |
 | `DNS_FW_ADDRESS` | The address the firewall rules were applied for |
 
+The core also sets `TCP_PORT`, the local port of the DoH route, and `UNBOUND_SERVER_IMAGE`, the
+image the units run.
+
 `state/dns.json` holds the lists, with `"version": 1`: `domains`, `records`, `forwards`,
 `cluster_exclusions`, `node_overrides` and `forward_tls_servers`. A version it does not know makes
 the actions fail instead of overwrite the file. A future schema change goes in
@@ -260,7 +266,8 @@ Backup keeps `state/dns.json`, listed in `imageroot/etc/state-include.conf`, and
 - The `unbound` volume. The trust anchor comes back from the image.
 - The certificates in `state/tls-certs`, and the generated files of `state/unbound.d`.
 
-Restore and clone run `configure-module` with every field and with `lets_encrypt`, `dot_enabled`
+Restore and clone run `configure-module` with every field except `forward_tls_servers`, which
+comes back in `dns.json`, and with `lets_encrypt`, `dot_enabled`
 and `doh_enabled` set to `false`, as no certificate request may happen during a restore. DoT and
 DoH come back off, and the host name stays. If `LISTEN_IP` is not on the target node, or port 53
 is busy there, the module comes back with `enabled` false and all the data kept. The UI shows the
@@ -284,8 +291,8 @@ switch. `DNS_FW_ADDRESS` remembers the address of the last run, and a failed rem
 again. The helper takes the address as a parameter, with no IPv4 assumption. Disabling the module
 and `destroy-module` remove all the rules.
 
-The DoH route follows the same policy. Traefik gets `ip_allowlist` with the private sources, or
-an empty list with "any network".
+The DoH route follows the same policy. Traefik gets `ip_allowlist` with all the private sources,
+IPv6 included, or an empty list with "any network".
 
 ## Grants
 
