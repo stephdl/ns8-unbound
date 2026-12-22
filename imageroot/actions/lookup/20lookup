@@ -36,6 +36,6 @@ json.dump({
     "rcode": parsed["rcode"],
     "answers": parsed["answers"],
     "dnssec": dnssec,
-    "source": unbound_zones.answer_source(unbound_local.read_state(), name),
+    "source": unbound_zones.answer_source(unbound_local.read_state(), name, unbound_local.own_targets()),
     "query_time_ms": parsed["query_time_ms"],
 }, fp=sys.stdout)

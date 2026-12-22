@@ -9,6 +9,7 @@ import pytest
 
 import unbound_cluster
 import unbound_local
+import unbound_net
 import unbound_zones
 
 
@@ -147,7 +148,7 @@ def test_no_dc_gives_no_realm(providers):
 
 
 def _refresh(monkeypatch, runner, applies):
-    monkeypatch.setattr(unbound_local, "apply", lambda state: applies.append(state) or True)
+    monkeypatch.setattr(unbound_local, "apply", lambda state, own=None: applies.append(state) or True)
     return unbound_cluster.refresh(run_task=runner, rdb=TRAEFIKS)
 
 
@@ -177,9 +178,39 @@ def test_refresh_applies_only_a_change(statedir, monkeypatch):
     assert "new.example.org" in unbound_zones.compile(applies[1])
 
 
+def test_own_targets_reads_listen_ip_from_the_environment_file(statedir, monkeypatch, capsys):
+    (statedir / "environment").write_text("LISTEN_IP=192.0.2.9\n")
+    monkeypatch.setenv("LISTEN_IP", "192.0.2.77")
+    monkeypatch.setattr(unbound_net, "pod_addresses", lambda: ["192.0.2.5"])
+    assert unbound_local.own_targets() == [("192.0.2.5", None), ("192.0.2.9", 53)]
+    assert "WARNING" not in capsys.readouterr().err
+
+
+def test_own_targets_warns_when_the_pod_addresses_are_unknown(statedir, capsys):
+    (statedir / "environment").write_text("LISTEN_IP=192.0.2.9\n")
+    assert unbound_local.own_targets() == [("192.0.2.9", 53)]
+    assert "WARNING" in capsys.readouterr().err
+
+
+def test_own_targets_without_an_environment_file(statedir):
+    assert unbound_local.own_targets() == []
+
+
+def test_apply_if_changed_gives_one_own_list_to_both_compiles(statedir, monkeypatch):
+    own = [("192.0.2.5", None)]
+    compiles, applies = [], []
+    monkeypatch.setattr(unbound_local, "own_targets", lambda: own)
+    real = unbound_zones.compile
+    monkeypatch.setattr(unbound_zones, "compile", lambda state, o=(): compiles.append(o) or real(state, o))
+    monkeypatch.setattr(unbound_local, "apply", lambda state, o=None: applies.append(o) or True)
+    assert unbound_local.apply_if_changed(unbound_zones.normalize(unbound_local.read_state()))
+    assert compiles == [own]
+    assert applies == [own]
+
+
 def test_apply_if_changed_saves_dns_json_without_a_reload(statedir, monkeypatch):
     applies = []
-    monkeypatch.setattr(unbound_local, "apply", lambda state: applies.append(state) or True)
+    monkeypatch.setattr(unbound_local, "apply", lambda state, own=None: applies.append(state) or True)
     st = unbound_zones.normalize(unbound_local.read_state())
     unbound_local.write_conf(st)
     st["cluster_exclusions"] = ["absent.example.org"]
@@ -336,19 +367,19 @@ def test_set_cluster_names_stores_the_snapshot_only_after_the_apply(statedir, mo
     new = dict(PREVIOUS, built=2.0, hosts=[{"name": "new.example.org", "node_ids": [1]}])
     changes = {"cluster_exclusions": ["x.example.org"], "node_overrides": [{"node_id": 1, "address": "192.0.2.77"}]}
     calls = []
-    monkeypatch.setattr(unbound_local, "apply", lambda state: calls.append(state) and False)
+    monkeypatch.setattr(unbound_local, "apply", lambda state, own=None: calls.append(state) and False)
     assert not unbound_cluster.apply_settings(changes, snapshot=new, after=lambda: calls.append("after"))
     assert path.read_bytes() == before
     assert len(calls) == 1 and "new.example.org" in unbound_zones.compile(calls[0])
     assert unbound_local.read_state()["node_overrides"] == []
     # A good apply stores both
-    monkeypatch.setattr(unbound_local, "apply", lambda state: unbound_local.write_state(state) or True)
+    monkeypatch.setattr(unbound_local, "apply", lambda state, own=None: unbound_local.write_state(state) or True)
     assert unbound_cluster.apply_settings(changes, autofill=False, snapshot=new, after=lambda: calls.append("after"))
     assert json.loads(path.read_text()) == new
     assert calls[-1] == "after"
     assert unbound_local.read_state()["node_overrides"] == [{"node_id": 1, "address": "192.0.2.77"}]
     # An older snapshot is not used, the stored one is compiled
-    monkeypatch.setattr(unbound_local, "apply", lambda state: calls.append(state) or True)
+    monkeypatch.setattr(unbound_local, "apply", lambda state, own=None: calls.append(state) or True)
     assert unbound_cluster.apply_settings({"cluster_exclusions": [], "node_overrides": []}, snapshot=PREVIOUS)
     assert json.loads(path.read_text()) == new
     assert "new.example.org" in unbound_zones.compile(calls[-1])
@@ -387,7 +418,7 @@ def test_refresh_settled_catches_a_route_traefik_loads_late(statedir, monkeypatc
         return runners[0 if len(calls) <= 2 else 1](tasks)
 
     applies = []
-    monkeypatch.setattr(unbound_local, "apply", lambda state: applies.append(state) or True)
+    monkeypatch.setattr(unbound_local, "apply", lambda state, own=None: applies.append(state) or True)
     sleeps = []
     assert unbound_cluster.refresh_settled(10, run_task=runner, rdb=TRAEFIKS, sleep=sleeps.append)
     assert sleeps == [10]

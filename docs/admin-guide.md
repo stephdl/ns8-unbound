@@ -262,12 +262,17 @@ list with the tag **Active Directory**. It follows a DC anywhere in the cluster,
 auto-fill is off, so the logons keep working. A forward you add for the same domain replaces it,
 and the automatic row shows **Replaced by a manual forward**.
 
-The automatic forward is not checked against the addresses of this node. If the DC runs on this
-node, at an address of the network interface that holds the main address of the node, the forward
-loops: pasta copies that address into the pod, so the query never leaves the module and the
-realm does not resolve. Put the DC, or the listen address of the module, on another interface. Or
-add a manual forward for the realm to an address that the pod can reach. The manual forward
-replaces the automatic one.
+Each instance checks the automatic forward against the addresses of its own node, every time it
+compiles its config. If a DC address is one of the addresses of the network interface that holds
+the main address of the node, or the listen address of the module, the query would never leave
+the pod and the realm would not resolve. The module does not write that server. The automatic row
+shows the tag **Leads back to this server** with the address. When the realm has other DCs, they
+are kept. When none is left, the realm has no forward and is not resolved by this instance.
+
+The check is per node. An instance on another node keeps the forward to the same DC. To fix the
+tag on a node, put the DC, or the listen address of the module, on another interface. Or add a
+manual forward for the realm to an address that the pod can reach. The manual forward replaces
+the automatic one.
 
 The recommended setup is to let the Samba DC forward its other questions to ns8-unbound.
 

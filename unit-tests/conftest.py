@@ -25,3 +25,13 @@ except ImportError:
 
     sys.modules["agent"] = types.SimpleNamespace(read_envfile=_read_envfile)
 
+
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def no_pod_addresses(monkeypatch):
+    # The tests must not read the network of the machine that runs them
+    import unbound_net
+    monkeypatch.setattr(unbound_net, "pod_addresses", lambda: [])

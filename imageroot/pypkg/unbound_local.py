@@ -13,6 +13,7 @@ import subprocess
 import sys
 import time
 
+import unbound_net
 import unbound_zones
 
 SERVICE = "unbound-server.service"
@@ -83,6 +84,21 @@ def autofill_enabled():
     return env.get("AUTOFILL_ENABLED", "True") == "True"
 
 
+def own_targets():
+    """Return the (address, port) pairs that lead back to this node. LISTEN_IP comes from
+    state/environment: os.environ is stale in configure-module after a new listen address."""
+    import agent
+    try:
+        env = agent.read_envfile(os.path.join(_state_dir(), "environment"))
+    except FileNotFoundError:
+        env = {}
+    addresses = unbound_net.pod_addresses()
+    if not addresses:
+        print("WARNING: the addresses of the default route interface are unknown, "
+              "the AD realm forwards are checked against LISTEN_IP only", file=sys.stderr)
+    return unbound_net.own_forward_targets(addresses, env.get("LISTEN_IP"))
+
+
 def read_state():
     """Return the lists of dns.json, empty when the file is missing, plus the cluster
     snapshot and the auto-fill switch."""
@@ -146,12 +162,13 @@ def _write_text(path, text):
         fp.write(text)
 
 
-def write_conf(state):
-    """Compile state into local.conf. Return the previous text, None if there was none."""
+def write_conf(state, own=None):
+    """Compile state into local.conf. Return the previous text, None if there was none.
+    own defaults to own_targets()."""
     path = conf_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     old = _read_text(path)
-    _write_text(path, unbound_zones.compile(state))
+    _write_text(path, unbound_zones.compile(state, own_targets() if own is None else own))
     return old
 
 
@@ -239,11 +256,11 @@ def reload():
     return _control("reload")
 
 
-def apply(state):
+def apply(state, own=None):
     """Write local.conf and dns.json, then reload Unbound if it runs. No unit is restarted.
     Return False when the new config is refused or the reload fails, with both files put back."""
     active = is_server_active()
-    old_conf = write_conf(state)
+    old_conf = write_conf(state, own)
     # A bad config would make the reload, or the next start, stop Unbound
     code, out = checkconf(active)
     if code != 0:
@@ -267,8 +284,9 @@ def apply(state):
 def apply_if_changed(state):
     """Apply state only when its compiled text differs from local.conf, else just save dns.json.
     No unit is restarted. Return False when the apply failed."""
-    if unbound_zones.compile(state) != _read_text(conf_path()):
-        return apply(state)
+    own = own_targets()
+    if unbound_zones.compile(state, own) != _read_text(conf_path()):
+        return apply(state, own)
     # An exclusion of a name that is not compiled changes dns.json only
     if _state_text(state) != _read_text(dns_path()):
         write_state(state)

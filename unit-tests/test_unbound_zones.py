@@ -1188,7 +1188,46 @@ def test_realm_compiles_like_a_forward():
     assert out[out.index("forward-zone:"):] == ["forward-zone:", '    name: "ad.example.com."',
                                                  "    forward-addr: 192.0.2.30", "    forward-addr: 192.0.2.31"]
     assert unbound_zones.automatic_forwards(st) == [
-        {"domain": "ad.example.com", "servers": ["192.0.2.30", "192.0.2.31"], "overridden": False}]
+        {"domain": "ad.example.com", "servers": ["192.0.2.30", "192.0.2.31"], "own_servers": [],
+         "overridden": False}]
+
+
+def test_realm_to_an_own_address_is_not_written():
+    st = cluster_state(realms=[realm("ad.example.com", "192.0.2.30")], nodes=[])
+    own = [("192.0.2.30", None)]
+    assert "forward-zone" not in unbound_zones.compile(st, own)
+    assert unbound_zones.automatic_forwards(st, own) == [
+        {"domain": "ad.example.com", "servers": ["192.0.2.30"], "own_servers": ["192.0.2.30"],
+         "overridden": False}]
+
+
+def test_realm_to_the_listen_address_is_refused_on_port_53_only():
+    st = cluster_state(realms=[realm("ad.example.com", "192.0.2.30")], nodes=[])
+    assert "forward-zone" not in unbound_zones.compile(st, [("192.0.2.30", 53)])
+    assert "forward-addr: 192.0.2.30" in unbound_zones.compile(st, [("192.0.2.30", 853)])
+
+
+def test_realm_keeps_the_servers_that_are_not_own():
+    st = cluster_state(realms=[realm("ad.example.com", "192.0.2.30", "192.0.2.31")], nodes=[])
+    out = lines(unbound_zones.compile(st, [("192.0.2.30", None)]))
+    assert out[out.index("forward-zone:"):] == ["forward-zone:", '    name: "ad.example.com."',
+                                                 "    forward-addr: 192.0.2.31"]
+    assert unbound_zones.automatic_forwards(st, [("192.0.2.30", None)])[0]["own_servers"] == ["192.0.2.30"]
+
+
+def test_realm_is_written_on_a_node_where_the_address_is_not_own():
+    st = cluster_state(realms=[realm("ad.example.com", "192.0.2.30")], nodes=[])
+    assert "forward-addr: 192.0.2.30" in unbound_zones.compile(st, [("192.0.2.99", None)])
+    assert "forward-addr: 192.0.2.30" in unbound_zones.compile(st)
+
+
+def test_overridden_realm_with_an_own_server_reports_both():
+    st = cluster_state(realms=[realm("ad.example.com", "192.0.2.30")], nodes=[],
+                       forwards=[forward("ad.example.com", "192.0.2.40")])
+    item = unbound_zones.automatic_forwards(st, [("192.0.2.30", None)])[0]
+    assert item["overridden"] is True and item["own_servers"] == ["192.0.2.30"]
+    text = unbound_zones.compile(st, [("192.0.2.30", None)])
+    assert "192.0.2.40" in text and "192.0.2.30" not in text
 
 
 def test_manual_forward_wins_over_realm():
@@ -1343,6 +1382,12 @@ def test_source_outside_every_domain_is_recursion():
 def test_source_realm_forward():
     st = cluster_state(realms=[realm("ad.example.com", "192.0.2.30")], nodes=[])
     assert source(st, "dc1.ad.example.com") == "forward"
+
+
+def test_source_refused_realm_is_recursion():
+    st = cluster_state(realms=[realm("ad.example.com", "192.0.2.30")], nodes=[])
+    assert unbound_zones.answer_source(st, "dc1.ad.example.com", [("192.0.2.30", None)]) == "recursion"
+    assert unbound_zones.answer_source(st, "dc1.ad.example.com", [("192.0.2.99", None)]) == "forward"
 
 
 def test_source_forward_wins_over_a_longer_transparent_zone():

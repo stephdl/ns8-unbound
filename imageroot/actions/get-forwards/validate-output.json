@@ -26,6 +26,7 @@
                     "servers": [
                         "192.168.1.20"
                     ],
+                    "own_servers": [],
                     "overridden": false
                 }
             ]
@@ -75,6 +76,7 @@
                 "required": [
                     "domain",
                     "servers",
+                    "own_servers",
                     "overridden"
                 ],
                 "properties": {
@@ -90,6 +92,14 @@
                             "type": "string",
                             "format": "ipv4",
                             "title": "IPv4 address of a domain controller"
+                        }
+                    },
+                    "own_servers": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "ipv4",
+                            "title": "DC address that leads back to this server, not written to the Unbound config"
                         }
                     },
                     "overridden": {

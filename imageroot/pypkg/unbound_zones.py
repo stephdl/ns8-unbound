@@ -592,9 +592,10 @@ def cluster_nodes(state):
     return [nodes[node_id] for node_id in sorted(nodes)]
 
 
-def automatic_forwards(state):
+def automatic_forwards(state, own=()):
     """Return the forwards of the AD realms of the snapshot. overridden is true when a manual
-    forward or a local name takes the domain."""
+    forward or a local name takes the domain. own_servers lists the servers that lead back to
+    this node, see validate_forwards for own."""
     state = normalize(state)
     manual = {item["domain"] for item in state["forwards"]}
     result = {}
@@ -605,15 +606,21 @@ def automatic_forwards(state):
         if domain is None or not servers or domain in result:
             continue
         clash = validate_forwards([{"domain": domain, "servers": servers}], state["domains"], records=state["records"])
-        result[domain] = {"domain": domain, "servers": servers, "overridden": domain in manual or bool(clash)}
+        own_servers = [server for server in servers if _server_error(server, own) == "own_address_refused"]
+        result[domain] = {"domain": domain, "servers": servers, "own_servers": own_servers,
+                          "overridden": domain in manual or bool(clash)}
     return [result[domain] for domain in sorted(result)]
 
 
-def merge_realms(state):
-    """Return the manual forwards plus the realm forwards that no manual setting overrides."""
+def merge_realms(state, own=()):
+    """Return the manual forwards plus the realm forwards that no manual setting overrides.
+    A server that leads back to this node is left out, and a realm with no server left is dropped."""
     state = normalize(state)
-    realms = [{"domain": item["domain"], "servers": item["servers"]}
-              for item in automatic_forwards(state) if not item["overridden"]]
+    realms = []
+    for item in automatic_forwards(state, own):
+        servers = [server for server in item["servers"] if server not in item["own_servers"]]
+        if servers and not item["overridden"]:
+            realms.append({"domain": item["domain"], "servers": servers})
     return state["forwards"] + realms
 
 
@@ -681,11 +688,11 @@ def cluster_targets(state):
     return targets
 
 
-def cluster_rows(state):
+def cluster_rows(state, own=()):
     """Return every cluster name with a known address, one row per name and address.
     excluded and overridden tell why compile leaves a row out."""
     state = normalize(state)
-    aliases = _external_aliases(state, merge_realms(state), cluster_targets(state))
+    aliases = _external_aliases(state, merge_realms(state, own), cluster_targets(state))
     rows = _cluster_candidates(state)
     for row in rows:
         # The redirect zone of an external alias answers its CNAME for every name below it
@@ -846,12 +853,12 @@ def _safe(text):
     return text
 
 
-def _build_model(state):
+def _build_model(state, own=()):
     norm = normalize(state)
     model = {
         # The AD realms compile like manual forwards
-        "state": dict(norm, forwards=merge_realms(norm)),
-        "cluster_rows": cluster_rows(norm),
+        "state": dict(norm, forwards=merge_realms(norm, own)),
+        "cluster_rows": cluster_rows(norm, own),
         "cluster_targets": cluster_targets(norm),
         "domains": {},
         "wildcards": set(),
@@ -867,16 +874,17 @@ def _build_model(state):
     return model
 
 
-def compile(state):
-    """Return the text of unbound.d/local.conf for a valid state."""
-    return _emit(_build_model(state))
+def compile(state, own=()):
+    """Return the text of unbound.d/local.conf for a valid state.
+    own lists the (address, port) pairs that lead back to this node, the AD realm forwards skip them."""
+    return _emit(_build_model(state, own))
 
 
-def answer_source(state, name):
+def answer_source(state, name, own=()):
     """Tell where Unbound takes the answer for name: local, cluster, forward or recursion.
     This is an estimate from the compiled state, recursion is the fallback."""
     name = normalize_name(name)
-    model = _build_model(state)
+    model = _build_model(state, own)
     rows = {row for row in model["data"] if row[0] == name}
     if rows:
         if name in model["cluster_owners"] and rows <= model["cluster_data"]:
