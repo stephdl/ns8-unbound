@@ -18,6 +18,8 @@ The output of the command returns the instance name. Example:
 
 The module is installed disabled. No service starts at install.
 
+In private mode, clients on the node itself, such as Samba DC or dig, can query an IPv4 listen address that is on the network interface of the default route. Pasta then shows their queries to Unbound as coming from 169.254.1.2, which the module allows. For any other listen address, such as an IPv6 address or an address on another interface, a query from the node reaches Unbound with the node address as its source. A private address is allowed like any private client, and a public address is refused.
+
 ## Configure
 
 This step is temporary. It only starts the pod and the `unbound-server` container, so the service can be tested. A later slice replaces it with an `enabled` switch.

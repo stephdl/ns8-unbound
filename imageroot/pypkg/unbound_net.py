@@ -21,6 +21,9 @@ PRIVATE_SOURCES = [
     "fe80::/10",
 ]
 
+# Podman 5.3+ gives pasta this --map-guest-addr, and queries from the node itself arrive from it
+PASTA_HOST_SOURCE = "169.254.1.2"
+
 # Unbound serves DoH without TLS here, Traefik holds the certificate
 DOH_PORT = 5380
 DOH_PATH = "/dns-query"
@@ -192,6 +195,7 @@ def network_conf(any_network):
         ]
     else:
         lines += [f"    access-control: {source} allow" for source in PRIVATE_SOURCES]
+        lines.append(f"    access-control: {PASTA_HOST_SOURCE}/32 allow")
     return "\n".join(lines) + "\n"
 
 
