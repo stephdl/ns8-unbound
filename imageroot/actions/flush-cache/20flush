@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import json
+import sys
+import unbound_tools
+import unbound_zones
+
+request = json.load(sys.stdin)
+if "name" in request:
+    target = unbound_zones.normalize_name(request["name"])
+    ok, message = unbound_tools.flush(target)
+else:
+    # flush_zone keeps the statistics and the config, unlike a reload
+    target = "all"
+    ok, message = unbound_tools.flush()
+if not ok:
+    print(f"unbound-control flush of {target} failed: {message}", file=sys.stderr)
+    sys.exit(1)
+
+json.dump({"flushed": target}, fp=sys.stdout)

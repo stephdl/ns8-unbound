@@ -209,6 +209,50 @@
               </div>
             </template>
           </NsInfoCard>
+          <NsInfoCard
+            v-if="isEnabled"
+            light
+            :title="$t('status.statistics_title')"
+            :icon="ChartLine32"
+            :loading="loading.getStatistics || loading.getConfiguration"
+            :isErrorShown="!!error.getStatistics"
+            :errorTitle="$t('error.cannot_retrieve_statistics')"
+            :errorDescription="error.getStatistics"
+            class="min-height-card"
+          >
+            <!-- NsInfoCard checks the slot once, so the wrapper must exist from the first render -->
+            <template slot="content">
+              <div class="card-rows">
+                <template
+                  v-if="
+                    !loading.getStatistics &&
+                    !loading.getConfiguration &&
+                    !error.getStatistics
+                  "
+                >
+                  <div v-if="isStatisticsDown" class="health-summary">
+                    <NsSvg
+                      :svg="healthIcons.error.icon"
+                      :class="healthIcons.error.class"
+                      aria-hidden="true"
+                    />
+                    <span>{{ $t("status.unbound_not_running") }}</span>
+                  </div>
+                  <div
+                    v-for="row in statisticsRows"
+                    :key="row.key"
+                    class="health-row"
+                  >
+                    <span class="health-label">{{ $t(row.label) }}</span>
+                    <span class="health-value">{{ row.text }}</span>
+                  </div>
+                  <p class="statistics-caption">
+                    {{ $t("status.statistics_since") }}
+                  </p>
+                </template>
+              </div>
+            </template>
+          </NsInfoCard>
         </div>
       </cv-column>
     </cv-row>
@@ -430,6 +474,7 @@
 <script>
 import to from "await-to-js";
 import { mapState } from "vuex";
+import ChartLine32 from "@carbon/icons-vue/es/chart--line/32";
 import {
   QueryParamService,
   TaskService,
@@ -473,11 +518,13 @@ export default {
         addresses: [],
       },
       health: null,
+      statistics: null,
       backupRepositories: [],
       backups: [],
       loading: {
         getConfiguration: false,
         getHealth: false,
+        getStatistics: false,
         getStatus: false,
         listBackupRepositories: false,
         listBackups: false,
@@ -485,6 +532,7 @@ export default {
       error: {
         getConfiguration: "",
         getHealth: "",
+        getStatistics: "",
         getStatus: "",
         listBackupRepositories: "",
         listBackups: "",
@@ -493,6 +541,10 @@ export default {
   },
   computed: {
     ...mapState(["instanceName", "instanceLabel", "core", "appName"]),
+    // not in IconService, and a computed keeps Vue from making the icon reactive
+    ChartLine32() {
+      return ChartLine32;
+    },
     isEnabled() {
       return !this.loading.getConfiguration && this.configuration.enabled;
     },
@@ -594,9 +646,113 @@ export default {
       }
       return date.toLocaleString(this.$i18n.locale.replace("_", "-"));
     },
+    // the date of the certificate in the language of the page, or the raw text
+    certificateDate() {
+      const cert = this.health && this.health.certificate;
+      if (!cert || !cert.not_after) {
+        return "-";
+      }
+      const date = new Date(cert.not_after);
+      if (isNaN(date.getTime())) {
+        return cert.not_after;
+      }
+      return date.toLocaleDateString(this.$i18n.locale.replace("_", "-"));
+    },
+    certificateRows() {
+      const cert = this.health && this.health.certificate;
+      if (!cert) {
+        return [];
+      }
+      let state;
+      if (cert.error) {
+        state = {
+          text: this.$t("status.certificate_unreachable"),
+          status: "warning",
+        };
+      } else if (cert.lets_encrypt) {
+        state = {
+          text: this.$t("status.certificate_valid"),
+          status: "success",
+        };
+      } else {
+        state = {
+          text: this.$t("status.certificate_not_valid", { host: cert.host }),
+          status: "warning",
+        };
+      }
+      const rows = [
+        {
+          key: "certificate",
+          label:
+            cert.service === "doh"
+              ? "status.certificate_doh"
+              : "status.certificate",
+          ...state,
+        },
+      ];
+      if (cert.error) {
+        return rows;
+      }
+      const date = this.certificateDate;
+      let expiry = { text: date, status: "none" };
+      if (cert.days_left < 0) {
+        expiry = {
+          text: this.$t("status.certificate_expired", { date }),
+          status: "error",
+        };
+      } else if (cert.expires_soon) {
+        expiry = {
+          text: this.$tc("status.certificate_expires_soon", cert.days_left, {
+            date,
+            num: cert.days_left,
+          }),
+          status: "warning",
+        };
+      }
+      rows.push(
+        {
+          key: "certificate_issuer",
+          label: "status.certificate_issuer",
+          text: cert.issuer || "-",
+          status: "none",
+        },
+        {
+          key: "certificate_expiry",
+          label: "status.certificate_expires",
+          ...expiry,
+        }
+      );
+      return rows;
+    },
+    isStatisticsDown() {
+      return !!this.statistics && !this.statistics.running;
+    },
+    statisticsRows() {
+      const stats = this.statistics || {};
+      const locale = this.$i18n.locale.replace("_", "-");
+      const count = (value) =>
+        value === null || value === undefined
+          ? "-"
+          : value.toLocaleString(locale);
+      const rate =
+        stats.hit_rate === null || stats.hit_rate === undefined
+          ? "-"
+          : this.$t("status.percent", {
+              num: Math.round(stats.hit_rate * 100),
+            });
+      return [
+        { key: "queries", label: "status.queries", text: count(stats.queries) },
+        { key: "hit_rate", label: "status.cache_hit_rate", text: rate },
+        {
+          key: "rate_limited",
+          label: "status.ratelimited",
+          text: count(stats.rate_limited),
+        },
+      ];
+    },
     healthGroups() {
       const health = this.health || {};
-      return [
+      const groups = [
         [
           {
             key: "unbound_server",
@@ -624,6 +780,10 @@ export default {
           },
         ],
       ];
+      if (this.certificateRows.length) {
+        groups.push(this.certificateRows);
+      }
+      return groups;
     },
     // the container is removed when it stops, so null means down while enabled
     isServerDown() {
@@ -718,6 +878,7 @@ export default {
   created() {
     this.getConfiguration();
     this.getHealth();
+    this.getStatistics();
     this.getStatus();
     this.listBackupRepositories();
   },
@@ -837,6 +998,52 @@ export default {
     getHealthCompleted(taskContext, taskResult) {
       this.health = taskResult.output;
       this.loading.getHealth = false;
+    },
+    async getStatistics() {
+      this.loading.getStatistics = true;
+      this.error.getStatistics = "";
+      const taskAction = "get-statistics";
+      const eventId = this.getUuid();
+
+      // register to task error
+      this.core.$root.$once(
+        `${taskAction}-aborted-${eventId}`,
+        this.getStatisticsAborted
+      );
+
+      // register to task completion
+      this.core.$root.$once(
+        `${taskAction}-completed-${eventId}`,
+        this.getStatisticsCompleted
+      );
+
+      const res = await to(
+        this.createModuleTaskForApp(this.instanceName, {
+          action: taskAction,
+          extra: {
+            title: this.$t("action." + taskAction),
+            isNotificationHidden: true,
+            eventId,
+          },
+        })
+      );
+      const err = res[0];
+
+      if (err) {
+        console.error(`error creating task ${taskAction}`, err);
+        this.error.getStatistics = this.getErrorMessage(err);
+        this.loading.getStatistics = false;
+        return;
+      }
+    },
+    getStatisticsAborted(taskResult, taskContext) {
+      console.error(`${taskContext.action} aborted`, taskResult);
+      this.error.getStatistics = this.$t("error.generic_error");
+      this.loading.getStatistics = false;
+    },
+    getStatisticsCompleted(taskContext, taskResult) {
+      this.statistics = taskResult.output;
+      this.loading.getStatistics = false;
     },
     async getStatus() {
       this.loading.getStatus = true;
@@ -1077,6 +1284,12 @@ export default {
 }
 
 .health-value--off {
+  color: $text-02;
+}
+
+.statistics-caption {
+  margin-top: $spacing-05;
+  font-size: 0.75rem;
   color: $text-02;
 }
 

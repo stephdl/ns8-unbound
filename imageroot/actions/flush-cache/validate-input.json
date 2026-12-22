@@ -1,0 +1,35 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "flush-cache input",
+    "$id": "http://schema.nethserver.org/unbound/flush-cache-input.json",
+    "description": "Flush one name from the cache, or the whole cache, without a restart",
+    "examples": [
+        {"name": "example.com"},
+        {"all": true}
+    ],
+    "oneOf": [
+        {
+            "type": "object",
+            "required": ["name"],
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "maxLength": 253,
+                    "description": "Name to drop from the cache, checked like the names of the local records"
+                }
+            }
+        },
+        {
+            "type": "object",
+            "required": ["all"],
+            "additionalProperties": false,
+            "properties": {
+                "all": {
+                    "const": true,
+                    "description": "Empty the whole cache"
+                }
+            }
+        }
+    ]
+}

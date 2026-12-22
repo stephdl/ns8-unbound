@@ -1,0 +1,25 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "lookup input",
+    "$id": "http://schema.nethserver.org/unbound/lookup-input.json",
+    "description": "Ask this Unbound for a name and a record type",
+    "examples": [
+        {"name": "www.iana.org", "type": "A"},
+        {"name": "nas.home.arpa", "type": "AAAA"}
+    ],
+    "type": "object",
+    "required": ["name", "type"],
+    "additionalProperties": false,
+    "properties": {
+        "name": {
+            "type": "string",
+            "maxLength": 253,
+            "description": "Name to look up, checked like the names of the local records"
+        },
+        "type": {
+            "type": "string",
+            "enum": ["A", "AAAA", "CNAME", "MX", "NS", "PTR", "SOA", "SRV", "TXT", "CAA"],
+            "description": "Record type"
+        }
+    }
+}

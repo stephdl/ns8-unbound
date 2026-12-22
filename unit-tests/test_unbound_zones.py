@@ -1282,3 +1282,75 @@ def test_live_cname_to_cluster_name(resolver):
     port = resolver(st)
     assert _addresses(_answer(port, "go.example.net")[1]) == ["192.0.2.10"]
 
+
+
+def source(st, name):
+    return unbound_zones.answer_source(st, name)
+
+
+def test_source_manual_record_is_local():
+    st = state([domain("home.arpa")], [record("nas.home.arpa", "A", "192.168.1.10")])
+    assert source(st, "nas.home.arpa") == "local"
+    assert source(st, "NAS.home.arpa.") == "local"
+
+
+def test_source_cluster_name():
+    st = cluster_state([host("app.example.org", 1)])
+    assert source(st, "app.example.org") == "cluster"
+    assert source(st, "node1.example.org") == "cluster"
+
+
+def test_source_cluster_name_shadowed_by_manual_record_is_local():
+    st = cluster_state([host("app.example.org", 1)], records=[record("app.example.org", "A", "192.0.2.50")])
+    assert source(st, "app.example.org") == "local"
+
+
+def test_source_forward():
+    st = state([domain("home.arpa")], forwards=[forward("corp.example", "192.168.1.1")])
+    assert source(st, "dc1.corp.example") == "forward"
+    assert source(st, "corp.example") == "forward"
+
+
+def test_source_forward_under_wildcard_domain():
+    st = state([wdomain("example", "192.0.2.99")], forwards=[forward("corp.example", "192.168.1.1")])
+    assert source(st, "dc1.corp.example") == "forward"
+    assert source(st, "other.example") == "local"
+
+
+def test_source_closed_domain_miss_is_local():
+    st = state([domain("home.arpa")], [record("nas.home.arpa", "A", "192.168.1.10")])
+    assert source(st, "ghost.home.arpa") == "local"
+
+
+def test_source_record_wildcard_subname_is_local():
+    st = state(records=[wrecord("apps.example.org", "A", "192.0.2.98")])
+    assert source(st, "x.apps.example.org") == "local"
+
+
+def test_source_open_domain_is_recursion():
+    st = state([domain("iana.org", "open")], [record("test.iana.org", "A", "192.0.2.1")])
+    assert source(st, "www.iana.org") == "recursion"
+    assert source(st, "test.iana.org") == "local"
+
+
+def test_source_outside_every_domain_is_recursion():
+    st = state([domain("home.arpa")])
+    assert source(st, "www.example.com") == "recursion"
+    assert source(state(), "www.example.com") == "recursion"
+
+
+def test_source_realm_forward():
+    st = cluster_state(realms=[realm("ad.example.com", "192.0.2.30")], nodes=[])
+    assert source(st, "dc1.ad.example.com") == "forward"
+
+
+def test_source_forward_wins_over_a_longer_transparent_zone():
+    # The record makes a.corp.example a transparent zone, longer than the forward
+    st = state(records=[record("a.corp.example", "A", "192.0.2.1")], forwards=[forward("corp.example", "192.168.1.1")])
+    assert source(st, "b.a.corp.example") == "forward"
+    assert source(st, "a.corp.example") == "local"
+
+
+def test_source_longer_static_zone_wins_over_forward():
+    st = state([domain("lan.corp.example")], forwards=[forward("corp.example", "192.168.1.1")])
+    assert source(st, "x.lan.corp.example") == "local"

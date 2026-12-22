@@ -16,6 +16,7 @@ import sys
 import json
 import subprocess
 from datetime import datetime, timezone
+import unbound_tools
 
 # Root servers asked for the outgoing port 53 probe
 ROOT_SERVERS = ["198.41.0.4", "193.0.14.129"]
@@ -137,6 +138,28 @@ def trust_anchor_updated():
     return datetime.fromtimestamp(mtime, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def certificate():
+    """Return the certificate really served by DoT, or by DoH when only DoH is on, null when neither is on."""
+    host = os.getenv("TRAEFIK_HOST", "")
+    if os.getenv("ENABLED") != "True":
+        return None
+    if os.getenv("DOT_ENABLED") == "True":
+        service, address, port = "dot", os.getenv("LISTEN_IP", ""), 853
+    elif os.getenv("DOH_ENABLED") == "True":
+        # Traefik answers on the loopback and picks the certificate by SNI
+        service, address, port = "doh", "127.0.0.1", 443
+    else:
+        return None
+    result = {"service": service, "host": host, "port": port, "issuer": None, "not_after": None,
+              "days_left": None, "lets_encrypt": False, "expires_soon": False, "error": None}
+    try:
+        result.update(unbound_tools.probe_certificate(address, port, host))
+    except Exception as ex:
+        print(f"certificate probe {address}:{port} failed: {ex}", file=sys.stderr)
+        result["error"] = "unreachable"
+    return result
+
+
 infra_id = infra_container_id()
 server = container_health("unbound-server")
 
@@ -153,5 +176,7 @@ result["dns"] = {
     "outgoing_53": outgoing_53() if running else None,
     "trust_anchor_updated": trust_anchor_updated(),
 }
+
+result["certificate"] = certificate() if running else None
 
 json.dump(result, fp=sys.stdout)

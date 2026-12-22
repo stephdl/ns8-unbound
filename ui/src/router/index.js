@@ -8,6 +8,7 @@ import Status from "../views/Status.vue";
 import Settings from "../views/Settings.vue";
 import LocalNames from "../views/LocalNames.vue";
 import Forwarding from "../views/Forwarding.vue";
+import Tools from "../views/Tools.vue";
 
 Vue.use(VueRouter);
 
@@ -27,6 +28,11 @@ const routes = [
     path: "/forwarding",
     name: "Forwarding",
     component: Forwarding,
+  },
+  {
+    path: "/tools",
+    name: "Tools",
+    component: Tools,
   },
   {
     path: "/settings",

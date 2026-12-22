@@ -9,21 +9,44 @@
             "listen_ip": "192.168.1.10",
             "unbound_server": {"state": "running", "running": true, "health": "healthy"},
             "infra": {"state": "running", "running": true, "health": null},
-            "dns": {"dnssec": "ok", "outgoing_53": "ok", "trust_anchor_updated": "2026-12-01T03:12:45Z"}
+            "dns": {"dnssec": "ok", "outgoing_53": "ok", "trust_anchor_updated": "2026-12-01T03:12:45Z"},
+            "certificate": {
+                "service": "dot", "host": "dns.example.org", "port": 853,
+                "issuer": "C = US, O = Let's Encrypt, CN = R11", "not_after": "2027-02-01T10:00:00Z",
+                "days_left": 40, "lets_encrypt": true, "expires_soon": false, "error": null
+            }
         },
         {
             "enabled": true,
             "listen_ip": "192.168.1.10",
             "unbound_server": {"state": "running", "running": true, "health": "healthy"},
             "infra": {"state": "running", "running": true, "health": null},
-            "dns": {"dnssec": "failure", "outgoing_53": "blocked", "trust_anchor_updated": "2026-12-01T03:12:45Z"}
+            "dns": {"dnssec": "failure", "outgoing_53": "blocked", "trust_anchor_updated": "2026-12-01T03:12:45Z"},
+            "certificate": {
+                "service": "doh", "host": "dns.example.org", "port": 443,
+                "issuer": "CN = TRAEFIK DEFAULT CERT", "not_after": "2026-12-30T10:00:00Z",
+                "days_left": 8, "lets_encrypt": false, "expires_soon": true, "error": null
+            }
         },
         {
             "enabled": false,
             "listen_ip": "",
             "unbound_server": null,
             "infra": null,
-            "dns": {"dnssec": null, "outgoing_53": null, "trust_anchor_updated": null}
+            "dns": {"dnssec": null, "outgoing_53": null, "trust_anchor_updated": null},
+            "certificate": null
+        },
+        {
+            "enabled": true,
+            "listen_ip": "192.168.1.10",
+            "unbound_server": {"state": "running", "running": true, "health": "healthy"},
+            "infra": {"state": "running", "running": true, "health": null},
+            "dns": {"dnssec": "ok", "outgoing_53": "ok", "trust_anchor_updated": null},
+            "certificate": {
+                "service": "dot", "host": "dns.example.org", "port": 853,
+                "issuer": null, "not_after": null,
+                "days_left": null, "lets_encrypt": false, "expires_soon": false, "error": "unreachable"
+            }
         }
     ],
     "type": "object",
@@ -32,7 +55,8 @@
         "listen_ip",
         "unbound_server",
         "infra",
-        "dns"
+        "dns",
+        "certificate"
     ],
     "definitions": {
         "container": {
@@ -70,6 +94,27 @@
         },
         "unbound_server": {"$ref": "#/definitions/container"},
         "infra": {"$ref": "#/definitions/container"},
+        "certificate": {
+            "oneOf": [
+                {"type": "null"},
+                {
+                    "type": "object",
+                    "required": ["service", "host", "port", "issuer", "not_after", "days_left", "lets_encrypt", "expires_soon", "error"],
+                    "properties": {
+                        "service": {"enum": ["dot", "doh"], "description": "Service whose certificate was read, doh only when DoT is off"},
+                        "host": {"type": "string", "description": "Host name sent as SNI"},
+                        "port": {"type": "integer", "description": "853 for DoT, 443 for DoH"},
+                        "issuer": {"type": ["string", "null"], "description": "Issuer of the served certificate as openssl prints it"},
+                        "not_after": {"type": ["string", "null"], "format": "date-time", "description": "Expiry of the served certificate"},
+                        "days_left": {"type": ["integer", "null"], "description": "Whole days before the expiry, negative when expired"},
+                        "lets_encrypt": {"type": "boolean", "description": "True only when the chain and the host name verify and the issuer is Let's Encrypt"},
+                        "expires_soon": {"type": "boolean", "description": "True when days_left is below 14"},
+                        "error": {"enum": ["unreachable", null], "description": "unreachable when the TLS connection or the read failed"}
+                    }
+                }
+            ],
+            "description": "Null unless the module is enabled and running with DoT or DoH on"
+        },
         "dns": {
             "type": "object",
             "required": ["dnssec", "outgoing_53", "trust_anchor_updated"],

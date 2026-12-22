@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+#
+# Read the counters of Unbound since its last reload or restart.
+# Always exit 0: with the server stopped, running is false and the numbers are null.
+#
+
+import json
+import sys
+import unbound_local
+import unbound_tools
+
+result = {"running": False, "queries": None, "cache_hits": None, "cache_misses": None,
+          "hit_rate": None, "rate_limited": None}
+if unbound_local.is_server_active():
+    ok, text = unbound_tools.stats()
+    if ok:
+        result.update(unbound_tools.parse_stats(text))
+        result["running"] = True
+    else:
+        print(f"unbound-control stats_noreset failed: {text}", file=sys.stderr)
+
+json.dump(result, fp=sys.stdout)

@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import json
+import sys
+import unbound_local
+import unbound_tools
+import unbound_zones
+
+request = json.load(sys.stdin)
+name = unbound_zones.normalize_name(request["name"])
+rtype = request["type"]
+
+code, out, err = unbound_tools.drill(name, rtype)
+parsed = unbound_tools.parse_drill(out)
+if code != 0 or parsed["rcode"] is None:
+    print(f"drill {name} {rtype} failed with code {code}: {err or out}", file=sys.stderr)
+    sys.exit(1)
+
+unchecked_rcode = None
+if "ad" not in parsed["flags"] and parsed["rcode"] == "SERVFAIL":
+    # The same query with checking disabled tells a validation failure from a broken upstream.
+    # drill sets a bit with an uppercase mnemonic, a lowercase one unsets it.
+    code, out, err = unbound_tools.drill(name, rtype, ["-o", "CD"])
+    if code == 0:
+        unchecked_rcode = unbound_tools.parse_drill(out)["rcode"]
+dnssec = unbound_tools.dnssec_state(parsed["flags"], parsed["rcode"], unchecked_rcode)
+
+json.dump({
+    "name": name,
+    "type": rtype,
+    "rcode": parsed["rcode"],
+    "answers": parsed["answers"],
+    "dnssec": dnssec,
+    "source": unbound_zones.answer_source(unbound_local.read_state(), name),
+    "query_time_ms": parsed["query_time_ms"],
+}, fp=sys.stdout)
