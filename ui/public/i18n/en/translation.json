@@ -56,7 +56,10 @@
         "dot_port": "DNS over TLS port 853",
         "dot_host_name": "DNS over TLS host name",
         "copy_host_name": "Copy host name",
-        "host_name_copied": "Host name copied"
+        "host_name_copied": "Host name copied",
+        "doh_url": "DNS over HTTPS URL",
+        "copy_doh_url": "Copy URL",
+        "doh_url_copied": "URL copied"
     },
     "settings": {
         "title": "Settings",
@@ -87,9 +90,18 @@
         "dot_requires_lets_encrypt": "DNS over TLS requires a host name and a Let's Encrypt certificate",
         "dot_off_warning_title": "DNS over TLS will be turned off",
         "dot_off_warning": "Without Let's Encrypt there is no certificate, so DNS over TLS is turned off when you save",
+        "doh_enabled": "DNS over HTTPS",
+        "doh_enabled_helper": "Requires Let's Encrypt. Traefik serves DNS over HTTPS on port 443 of the host name. It follows \"Answer queries from any network\": devices outside the private networks can use DNS over HTTPS only when that option is enabled",
+        "doh_requires_lets_encrypt": "DNS over HTTPS requires a host name and a Let's Encrypt certificate",
+        "doh_off_warning_title": "DNS over HTTPS will be turned off",
+        "doh_off_warning": "Without Let's Encrypt there is no certificate, so DNS over HTTPS is turned off when you save",
+        "doh_route_failed": "The web route for DNS over HTTPS could not be created. Check the Traefik logs and try again.",
+        "doh_rate_limit_title": "Shared rate limit",
+        "doh_rate_limit_note": "All DNS over HTTPS clients reach Unbound from the same address, so they share one rate limit of 1000 queries per second while \"Answer queries from any network\" is enabled",
         "port_853_in_use": "Port 853 is already in use on this address",
         "lets_encrypt_failed": "The Let's Encrypt certificate request failed. Check that the host name resolves to this node",
-        "invalid_host": "Enter a valid host name, for example dns.example.org"
+        "invalid_host": "Enter a valid host name, for example dns.example.org",
+        "domain_already_used_in_traefik": "Another application already uses this host name. Choose another one."
     },
     "about": {
         "title": "About"

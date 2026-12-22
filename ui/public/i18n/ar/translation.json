@@ -69,9 +69,18 @@
         "dot_requires_lets_encrypt": "يتطلب DNS over TLS اسم مضيف وشهادة Let's Encrypt",
         "dot_off_warning_title": "سيتم إيقاف DNS over TLS",
         "dot_off_warning": "بدون Let's Encrypt لا توجد شهادة، لذلك يتم إيقاف DNS over TLS عند الحفظ",
+        "doh_enabled": "DNS over HTTPS",
+        "doh_enabled_helper": "يتطلب Let's Encrypt. يقدّم Traefik خدمة DNS over HTTPS على المنفذ 443 لاسم المضيف. يتبع خيار \"الرد على الاستعلامات من أي شبكة\": لا يمكن للأجهزة خارج الشبكات الخاصة استخدام DNS over HTTPS إلا عند تفعيل هذا الخيار",
+        "doh_requires_lets_encrypt": "يتطلب DNS over HTTPS اسم مضيف وشهادة Let's Encrypt",
+        "doh_off_warning_title": "سيتم إيقاف DNS over HTTPS",
+        "doh_off_warning": "بدون Let's Encrypt لا توجد شهادة، لذلك يتم إيقاف DNS over HTTPS عند الحفظ",
+        "doh_route_failed": "تعذّر إنشاء مسار الويب لـ DNS over HTTPS. تحقق من سجلات Traefik وحاول مرة أخرى.",
+        "doh_rate_limit_title": "حد معدل مشترك",
+        "doh_rate_limit_note": "تصل جميع عملاء DNS over HTTPS إلى Unbound من العنوان نفسه، لذلك يتشاركون حدًا واحدًا قدره 1000 استعلام في الثانية طالما كان خيار \"الرد على الاستعلامات من أي شبكة\" مفعّلًا",
         "port_853_in_use": "المنفذ 853 مستخدم بالفعل على هذا العنوان",
         "lets_encrypt_failed": "فشل طلب شهادة Let's Encrypt. تحقق من أن اسم المضيف يشير إلى هذه العقدة",
-        "invalid_host": "أدخل اسم مضيف صالحًا، مثل dns.example.org"
+        "invalid_host": "أدخل اسم مضيف صالحًا، مثل dns.example.org",
+        "domain_already_used_in_traefik": "يستخدم تطبيق آخر اسم المضيف هذا بالفعل. اختر اسمًا آخر."
     },
     "status": {
         "title": "الحالة",
@@ -125,7 +134,10 @@
         "dot_port": "منفذ DNS over TLS 853",
         "dot_host_name": "اسم مضيف DNS over TLS",
         "copy_host_name": "نسخ اسم المضيف",
-        "host_name_copied": "تم نسخ اسم المضيف"
+        "host_name_copied": "تم نسخ اسم المضيف",
+        "doh_url": "عنوان URL لـ DNS over HTTPS",
+        "copy_doh_url": "نسخ عنوان URL",
+        "doh_url_copied": "تم نسخ عنوان URL"
     },
     "local_names": {
         "title": "الأسماء المحلية",

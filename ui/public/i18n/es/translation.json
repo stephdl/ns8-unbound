@@ -41,9 +41,18 @@
         "dot_requires_lets_encrypt": "DNS over TLS requiere un nombre de host y un certificado Let's Encrypt",
         "dot_off_warning_title": "DNS over TLS se desactivará",
         "dot_off_warning": "Sin Let's Encrypt no hay certificado, así que DNS over TLS se desactiva al guardar",
+        "doh_enabled": "DNS over HTTPS",
+        "doh_enabled_helper": "Requiere Let's Encrypt. Traefik sirve DNS over HTTPS en el puerto 443 del nombre de host. Sigue \"Responder a consultas de cualquier red\": los dispositivos fuera de las redes privadas solo pueden usar DNS over HTTPS cuando esa opción está activada",
+        "doh_requires_lets_encrypt": "DNS over HTTPS requiere un nombre de host y un certificado Let's Encrypt",
+        "doh_off_warning_title": "DNS over HTTPS se desactivará",
+        "doh_off_warning": "Sin Let's Encrypt no hay certificado, así que DNS over HTTPS se desactiva al guardar",
+        "doh_route_failed": "No se pudo crear la ruta web para DNS over HTTPS. Revise los registros de Traefik e inténtelo de nuevo.",
+        "doh_rate_limit_title": "Límite de tasa compartido",
+        "doh_rate_limit_note": "Todos los clientes DNS over HTTPS llegan a Unbound desde la misma dirección, así que comparten un único límite de 1000 consultas por segundo mientras \"Responder a consultas de cualquier red\" está activado",
         "port_853_in_use": "El puerto 853 ya está en uso en esta dirección",
         "lets_encrypt_failed": "La solicitud del certificado Let's Encrypt ha fallado. Compruebe que el nombre de host resuelve a este nodo",
-        "invalid_host": "Introduzca un nombre de host válido, por ejemplo dns.example.org"
+        "invalid_host": "Introduzca un nombre de host válido, por ejemplo dns.example.org",
+        "domain_already_used_in_traefik": "Otra aplicación ya usa este nombre de host. Elija otro."
     },
     "common": {
         "required": "Obligatorio",
@@ -102,7 +111,10 @@
         "dot_port": "Puerto DNS over TLS 853",
         "dot_host_name": "Nombre de host DNS over TLS",
         "copy_host_name": "Copiar nombre de host",
-        "host_name_copied": "Nombre de host copiado"
+        "host_name_copied": "Nombre de host copiado",
+        "doh_url": "URL DNS over HTTPS",
+        "copy_doh_url": "Copiar URL",
+        "doh_url_copied": "URL copiada"
     },
     "about": {
         "title": "Acerca de"

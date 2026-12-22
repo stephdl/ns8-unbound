@@ -56,7 +56,10 @@
         "dot_port": "Porta DNS over TLS 853",
         "dot_host_name": "Nome do host DNS over TLS",
         "copy_host_name": "Copiar nome do host",
-        "host_name_copied": "Nome do host copiado"
+        "host_name_copied": "Nome do host copiado",
+        "doh_url": "URL DNS over HTTPS",
+        "copy_doh_url": "Copiar URL",
+        "doh_url_copied": "URL copiada"
     },
     "error": {
         "403": "Operation not authorized",
@@ -123,9 +126,18 @@
         "dot_requires_lets_encrypt": "O DNS over TLS requer um nome do host e um certificado Let's Encrypt",
         "dot_off_warning_title": "O DNS over TLS será desativado",
         "dot_off_warning": "Sem Let's Encrypt não há certificado, então o DNS over TLS é desativado ao salvar",
+        "doh_enabled": "DNS over HTTPS",
+        "doh_enabled_helper": "Requer Let's Encrypt. O Traefik serve o DNS over HTTPS na porta 443 do nome do host. Segue \"Responder a consultas de qualquer rede\": dispositivos fora das redes privadas só podem usar DNS over HTTPS quando essa opção está ativada",
+        "doh_requires_lets_encrypt": "O DNS over HTTPS requer um nome do host e um certificado Let's Encrypt",
+        "doh_off_warning_title": "O DNS over HTTPS será desativado",
+        "doh_off_warning": "Sem Let's Encrypt não há certificado, então o DNS over HTTPS é desativado ao salvar",
+        "doh_route_failed": "Não foi possível criar a rota web para o DNS over HTTPS. Verifique os logs do Traefik e tente novamente.",
+        "doh_rate_limit_title": "Limite de taxa compartilhado",
+        "doh_rate_limit_note": "Todos os clientes DNS over HTTPS chegam ao Unbound pelo mesmo endereço, então compartilham um único limite de 1000 consultas por segundo enquanto \"Responder a consultas de qualquer rede\" está ativado",
         "port_853_in_use": "A porta 853 já está em uso neste endereço",
         "lets_encrypt_failed": "A solicitação do certificado Let's Encrypt falhou. Verifique se o nome do host resolve para este nó",
-        "invalid_host": "Digite um nome do host válido, por exemplo dns.example.org"
+        "invalid_host": "Digite um nome do host válido, por exemplo dns.example.org",
+        "domain_already_used_in_traefik": "Outro aplicativo já usa este nome do host. Escolha outro."
     },
     "local_names": {
         "title": "Nomes locais",

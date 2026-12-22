@@ -129,6 +129,13 @@
                   :showCloseButton="false"
                 />
                 <NsInlineNotification
+                  v-if="savedDohEnabled && !isLetsEncryptEnabled"
+                  kind="warning"
+                  :title="$t('settings.doh_off_warning_title')"
+                  :description="$t('settings.doh_off_warning')"
+                  :showCloseButton="false"
+                />
+                <NsInlineNotification
                   v-if="error.lets_encrypt"
                   kind="error"
                   :title="$t('settings.lets_encrypt')"
@@ -159,6 +166,39 @@
                   kind="error"
                   :title="$t('settings.dot_enabled')"
                   :description="error.dot_enabled"
+                  :showCloseButton="false"
+                />
+              </div>
+              <div ref="doh_enabled" tabindex="-1">
+                <NsToggle
+                  value="dohEnabled"
+                  :label="$t('settings.doh_enabled')"
+                  v-model="isDohEnabled"
+                  :disabled="isFormDisabled || !isLetsEncryptEnabled"
+                  class="mg-bottom"
+                >
+                  <template slot="tooltip">{{
+                    $t("settings.doh_enabled_helper")
+                  }}</template>
+                  <template slot="text-left">{{
+                    core.$t("common.disabled")
+                  }}</template>
+                  <template slot="text-right">{{
+                    core.$t("common.enabled")
+                  }}</template>
+                </NsToggle>
+                <NsInlineNotification
+                  v-if="isDohEnabled && isDnsAnyNetwork"
+                  kind="info"
+                  :title="$t('settings.doh_rate_limit_title')"
+                  :description="$t('settings.doh_rate_limit_note')"
+                  :showCloseButton="false"
+                />
+                <NsInlineNotification
+                  v-if="error.doh_enabled"
+                  kind="error"
+                  :title="$t('settings.doh_enabled')"
+                  :description="error.doh_enabled"
                   :showCloseButton="false"
                 />
               </div>
@@ -223,6 +263,8 @@ export default {
       isLetsEncryptEnabled: false,
       isDotEnabled: false,
       savedDotEnabled: false,
+      isDohEnabled: false,
+      savedDohEnabled: false,
       savedListenIp: "",
       addresses: [],
       loading: {
@@ -238,6 +280,7 @@ export default {
         host: "",
         lets_encrypt: "",
         dot_enabled: "",
+        doh_enabled: "",
       },
     };
   },
@@ -278,10 +321,14 @@ export default {
       this.error.lets_encrypt = "";
       if (!value) {
         this.isDotEnabled = false;
+        this.isDohEnabled = false;
       }
     },
     isDotEnabled() {
       this.error.dot_enabled = "";
+    },
+    isDohEnabled() {
+      this.error.doh_enabled = "";
     },
   },
   beforeRouteEnter(to, from, next) {
@@ -352,6 +399,8 @@ export default {
       this.isLetsEncryptEnabled = !!config.lets_encrypt;
       this.isDotEnabled = !!config.dot_enabled;
       this.savedDotEnabled = !!config.dot_enabled;
+      this.isDohEnabled = !!config.doh_enabled;
+      this.savedDohEnabled = !!config.doh_enabled;
       this.savedListenIp = config.listen_ip;
     },
     validateConfigureModule() {
@@ -375,7 +424,10 @@ export default {
         if (field !== "(root)") {
           // the schema reports a bad host name by validator name, not by key
           const errorKey =
-            field === "host" ? "invalid_host" : validationError.error;
+            field === "host" &&
+            validationError.error !== "domain_already_used_in_traefik"
+              ? "invalid_host"
+              : validationError.error;
           this.error[field] = this.$t("settings." + errorKey);
 
           if (!focusAlreadySet) {
@@ -423,6 +475,7 @@ export default {
             host: this.host,
             lets_encrypt: this.isLetsEncryptEnabled,
             dot_enabled: this.isDotEnabled,
+            doh_enabled: this.isDohEnabled,
           },
           extra: {
             title: this.$t("settings.configure_instance", {

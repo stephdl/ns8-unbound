@@ -193,6 +193,19 @@
                     >{{ configuration.host }}</NsCodeSnippet
                   >
                 </template>
+                <template v-if="configuration.doh_enabled">
+                  <div class="devices-label mg-top">
+                    {{ $t("status.doh_url") }}
+                  </div>
+                  <NsCodeSnippet
+                    :copyTooltip="$t('status.copy_doh_url')"
+                    :copyFeedback="$t('status.doh_url_copied')"
+                    :feedbackAriaLabel="$t('status.doh_url_copied')"
+                    :wrapText="true"
+                    hideExpandButton
+                    >{{ dohUrl }}</NsCodeSnippet
+                  >
+                </template>
               </div>
             </template>
           </NsInfoCard>
@@ -456,6 +469,7 @@ export default {
         listen_ip: "",
         host: "",
         dot_enabled: false,
+        doh_enabled: false,
         addresses: [],
       },
       health: null,
@@ -481,6 +495,9 @@ export default {
     ...mapState(["instanceName", "instanceLabel", "core", "appName"]),
     isEnabled() {
       return !this.loading.getConfiguration && this.configuration.enabled;
+    },
+    dohUrl() {
+      return `https://${this.configuration.host}/dns-query`;
     },
     healthIcons() {
       return {
