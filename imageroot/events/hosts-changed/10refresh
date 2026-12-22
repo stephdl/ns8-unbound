@@ -7,5 +7,6 @@
 
 exec 1>&2 # Redirect any output to the journal (stderr)
 
-# The script never fails, timeout bounds a node that does not answer
-timeout 300 "${AGENT_INSTALL_DIR}/bin/refresh-cluster-names" || :
+# The script never fails, timeout bounds a node that does not answer.
+# Traefik sends the event before its API lists a new route: a second refresh catches it.
+timeout 300 "${AGENT_INSTALL_DIR}/bin/refresh-cluster-names" --settle 10 || :

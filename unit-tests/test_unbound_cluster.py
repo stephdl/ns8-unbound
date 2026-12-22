@@ -370,3 +370,25 @@ def test_refresh_builds_without_the_lock(statedir, monkeypatch):
     assert _refresh(monkeypatch, probe, [])
     assert free and all(free)
 
+
+
+def test_refresh_settled_catches_a_route_traefik_loads_late(statedir, monkeypatch):
+    # The first list-routes runs before Traefik lists the new route, as on hosts-changed
+    early = results({("module/traefik2", "list-routes"): ok([])})
+    late = results({("module/traefik2", "list-routes"): ok([route("new1", "new.example.org")])})
+    runners = [fake_runner(early), fake_runner(late)]
+    calls = []
+
+    def runner(tasks):
+        # list-nodes, then the routes: two calls per refresh
+        calls.append(tasks)
+        return runners[0 if len(calls) <= 2 else 1](tasks)
+
+    applies = []
+    monkeypatch.setattr(unbound_local, "apply", lambda state: applies.append(state) or True)
+    sleeps = []
+    assert unbound_cluster.refresh_settled(10, run_task=runner, rdb=TRAEFIKS, sleep=sleeps.append)
+    assert sleeps == [10]
+    assert len(calls) == 4
+    assert "new.example.org" not in unbound_zones.compile(applies[0])
+    assert "new.example.org" in unbound_zones.compile(applies[-1])

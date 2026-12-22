@@ -236,3 +236,13 @@ def refresh(skip_module=None, run_task=None, rdb=None):
         # Also on a failed build: an override or a dns.json change may still have to be applied
         applied = unbound_local.apply_if_changed(unbound_local.read_state())
     return snapshot is not None and applied
+
+
+def refresh_settled(settle, skip_module=None, run_task=None, rdb=None, sleep=time.sleep):
+    """Refresh now, then again after settle seconds. Return the result of the second one.
+    Traefik publishes hosts-changed before it loads the route file, so list-routes may miss
+    the new route on the first refresh."""
+    refresh(skip_module, run_task, rdb)
+    sleep(settle)
+    return refresh(skip_module, run_task, rdb)
+

@@ -568,7 +568,8 @@ Save cluster names
     Should Be Equal As Integers    ${rc}  0    msg=${output}${error}
 
 Refresh cluster names
-    ${output}  ${error}  ${rc} =    Execute Command    runagent -m ${module_id} refresh-cluster-names
+    [Arguments]    @{args}
+    ${output}  ${error}  ${rc} =    Execute Command    runagent -m ${module_id} refresh-cluster-names @{args}
     ...    return_rc=True  return_stderr=True
     # The script never fails, a warning tells a refresh that kept the last names
     Should Be Equal As Integers    ${rc}  0    msg=${error}
@@ -594,6 +595,19 @@ Journal shows a refresh since
     [Arguments]    ${since}
     ${count} =    Execute Command    journalctl --since @${since} --no-pager | grep -c 'cluster names refreshed'
     Should Be True    int($count) > 0    msg=no refresh in the journal since ${since}
+
+Journal shows a completed handler since
+    [Arguments]    ${since}    ${event}
+    ${count} =    Execute Command
+    ...    journalctl --since @${since} --no-pager | grep 'agent@${module_id}' | grep -c 'Handler of ${event} exited with status "completed"'
+    Should Be True    int($count) > 0    msg=no completed handler of ${event} since ${since}
+
+Node main address
+    ${names} =    Read cluster names
+    ${node} =    Node of the module
+    ${node_row} =    Evaluate    [n for n in filter(lambda n, i=int($node): n['node_id'] == i, $names['nodes'])]
+    Length Should Be    ${node_row}    1
+    RETURN    ${node_row}[0]
 
 Add the test route
     ${traefik} =    Default Traefik
@@ -999,10 +1013,19 @@ Check if a Traefik route adds its name without a restart
     Should Be True    ${rrset_after} >= ${rrset_before}    msg=rrset.cache.count ${rrset_before} then ${rrset_after}
 
 Check if module-removed leaves out the routes of the removed module
+    # A real module-removed of the route instance would make Traefik delete the route too,
+    # so the skip is checked with the script, while the route still exists in Traefik
+    Local conf has the name    ${ROUTE_HOST}
+    Refresh cluster names    --skip-module    ${ROUTE_INSTANCE}
+    Local conf lacks the name    ${ROUTE_HOST}
+    Refresh cluster names
+    Local conf has the name    ${ROUTE_HOST}
+    # The event runs the handler: a module with no route leaves the names as they are
     ${node} =    Node of the module
-    Execute Command    redis-cli publish cluster/event/module-removed '{"module":"${ROUTE_INSTANCE}","node":${node}}'
-    # The route still exists in Traefik
-    Wait Until Keyword Succeeds    60s    2s    Local conf lacks the name    ${ROUTE_HOST}
+    ${since} =    Execute Command    date +%s
+    Execute Command    redis-cli publish cluster/event/module-removed '{"module":"robotgone1","node":${node}}'
+    Wait Until Keyword Succeeds    60s    2s    Journal shows a completed handler since    ${since.strip()}    cluster/event/module-removed
+    Local conf has the name    ${ROUTE_HOST}
     [Teardown]    Run Keywords    Refresh cluster names    AND    Local conf has the name    ${ROUTE_HOST}
 
 Check if fqdn-changed refreshes the names
@@ -1053,23 +1076,26 @@ Check if a failed list-nodes keeps cluster-names.json
     Should Be Equal    ${after}    ${before}
     [Teardown]    Grant list actions on the cluster back
 
-Check if a node at 127.0.0.1 is unknown
+Check if a node without metrics keeps its last address
     # Set first, the teardown reads them even after a skip
     @{units} =    Create List
     ${metrics} =    Execute Command    redis-cli get cluster/default_instance/metrics
     ${metrics} =    Set Variable    ${metrics.strip()}
     Skip If    not $metrics    No metrics instance: list-nodes cannot report 127.0.0.1 on purpose
+    ${before} =    Node main address
+    Skip If    not $before['known']    The metrics have no address of the node yet
     ${units} =    Prometheus units    ${metrics}
     Skip If    not $units    No Prometheus unit in ${metrics}
     Execute Command    runagent -m ${metrics} systemctl --user stop @{units}
+    # list-nodes now gives 127.0.0.1 and no FQDN: the last FQDN and address of the node are kept
     Refresh cluster names
-    ${names} =    Read cluster names
-    ${node} =    Node of the module
-    ${known} =    Evaluate    [n['known'] for n in filter(lambda n, i=int($node): n['node_id'] == i, $names['nodes'])]
-    Should Be Equal    ${known}    ${{ [False] }}
+    ${after} =    Node main address
+    Should Be Equal    ${after}[known]    ${TRUE}
+    Should Be Equal    ${after}[main_ip]    ${before}[main_ip]
+    Should Be Equal    ${after}[fqdn]    ${before}[fqdn]
     ${output}  ${error}  ${rc} =    Set cluster names    {"exclusions":[],"node_overrides":[]}
     Should Be Equal As Integers    ${rc}  0    msg=${output}${error}
-    Local conf lacks the name    ${ROUTE_HOST}
+    Local conf has the name    ${ROUTE_HOST}    ${before}[main_ip]
     [Teardown]    Start Prometheus again    ${metrics}    @{units}
 
 Check if get-forwards has no automatic forward without Samba

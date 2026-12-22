@@ -14,11 +14,17 @@ import unbound_cluster
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--skip-module", help="leave out the routes and the DC of this removed module")
+parser.add_argument("--settle", type=int, default=0, metavar="SECONDS",
+                    help="refresh again after SECONDS, once Traefik has loaded a new route")
 args = parser.parse_args()
 
 try:
     # refresh() takes the lock only to write and apply
-    if unbound_cluster.refresh(skip_module=args.skip_module):
+    if args.settle > 0:
+        done = unbound_cluster.refresh_settled(args.settle, skip_module=args.skip_module)
+    else:
+        done = unbound_cluster.refresh(skip_module=args.skip_module)
+    if done:
         print("cluster names refreshed", file=sys.stderr)
     else:
         print("WARNING: cluster names refresh incomplete, the last names are kept", file=sys.stderr)
