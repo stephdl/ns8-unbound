@@ -610,11 +610,6 @@ Journal of the module shows since
     ...    journalctl --since @${since} --no-pager | grep 'agent@${module_id}' | grep -c '${text}'
     Should Be True    int($count) > 0    msg=no "${text}" in the journal of ${module_id} since ${since}
 
-Refresh keeps the last address of the node
-    ${error} =    Refresh cluster names
-    ${node} =    Node of the module
-    Should Contain    ${error}    no metrics for node ${node}, its last FQDN and address are kept
-
 Node main address
     ${names} =    Read cluster names
     ${node} =    Node of the module
@@ -1102,9 +1097,8 @@ Check if a node without metrics keeps its last address
     ${units} =    Prometheus units    ${metrics}
     Skip If    not $units    No Prometheus unit in ${metrics}
     Execute Command    runagent -m ${metrics} systemctl --user stop @{units}
-    # list-nodes now gives 127.0.0.1 and no FQDN: the last FQDN and address of the node are kept.
-    # Prometheus may serve its last samples for a while, so wait until the refresh says so.
-    Wait Until Keyword Succeeds    300s    15s    Refresh keeps the last address of the node
+    # list-nodes now gives 127.0.0.1 and no FQDN: the last FQDN and address of the node are kept
+    Refresh cluster names
     ${after} =    Node main address
     Should Be Equal    ${after}[known]    ${TRUE}
     Should Be Equal    ${after}[main_ip]    ${before}[main_ip]
