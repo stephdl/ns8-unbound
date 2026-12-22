@@ -15,12 +15,17 @@ request = json.load(sys.stdin)
 enabled = request["enabled"]
 listen_ip = request["listen_ip"]
 any_network = request["dns_any_network"]
+host, lets_encrypt, dot_enabled = unbound_net.tls_settings(request, os.environ)
 
 env = {
     "ENABLED": str(enabled),
     "LISTEN_IP": listen_ip,
     "DNS_ANY_NETWORK": str(any_network),
     "DNS_PUBLISH": unbound_net.publish_args(listen_ip, 53) if enabled else "",
+    "TRAEFIK_HOST": host,
+    "TRAEFIK_LETS_ENCRYPT": str(lets_encrypt),
+    "DOT_ENABLED": str(dot_enabled),
+    "DOT_PUBLISH": unbound_net.publish_args(listen_ip, 853, tcp_only=True) if enabled and dot_enabled else "",
 }
 if "autofill_enabled" in request:
     env["AUTOFILL_ENABLED"] = str(request["autofill_enabled"])

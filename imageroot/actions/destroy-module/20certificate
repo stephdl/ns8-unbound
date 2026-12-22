@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Best effort: a failure here must not stop the removal
+
+import os
+import sys
+import agent
+
+host = os.getenv("TRAEFIK_HOST", "")
+if os.getenv("TRAEFIK_LETS_ENCRYPT") != "True" or not host:
+    sys.exit(0)
+
+# Removing the request also takes the certificate resolver away from the routes of that name
+try:
+    in_use = agent.http_route_in_use(domain=host)
+except Exception as ex:
+    # Unknown is treated as in use: the request stays rather than break a route
+    print(agent.SD_WARNING + f"route check of {host} failed: {ex!r}", file=sys.stderr)
+    in_use = True
+if in_use:
+    print(f"Let's Encrypt request of {host} kept, a Traefik route uses the name", file=sys.stderr)
+    sys.exit(0)
+
+try:
+    response = agent.set_certificate({"fqdn": host, "lets_encrypt": False}, error_passthrough=False)
+    removed = response['exit_code'] == 0
+except Exception:
+    removed = False
+if not removed:
+    print(agent.SD_WARNING + f"cannot remove the Let's Encrypt request of {host}", file=sys.stderr)

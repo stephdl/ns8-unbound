@@ -1,6 +1,6 @@
 *** Settings ***
 Library    SSHLibrary
-Suite Teardown    Remove the fake upstream
+Suite Teardown    Run Keywords    Remove the fake upstream    AND    Remove the test certificate
 
 *** Variables ***
 ${ADMIN_USER}    admin
@@ -10,6 +10,10 @@ ${port53_baseline}    ${EMPTY}
 ${ip}    ${EMPTY}
 ${ip_family}    ipv4
 ${clone_id}    ${EMPTY}
+# DoT test name: the CI VM has no public name, so Traefik serves a self-signed certificate for it
+${DOT_HOST}    dot.unbound.test
+${dot_cert}    ${EMPTY}
+${dot_traefik}    ${EMPTY}
 # The networks a default configuration lets query port 53. The firewall takes only the family of the address.
 @{PRIVATE_NETWORKS}    10.0.0.0/8    172.16.0.0/12    192.168.0.0/16    100.64.0.0/10    fc00::/7    fe80::/10
 # A query for iana.org A with the RD and AD bits: a validating resolver sets AD in a signed answer
@@ -660,6 +664,151 @@ Node address is known
     ${known} =    Evaluate    [n['known'] for n in filter(lambda n, i=int($node): n['node_id'] == i, $names['nodes'])]
     Should Be Equal    ${known}    ${{ [True] }}
 
+Configure DoT
+    [Arguments]    ${fields}
+    # Validation errors may come on either stream
+    ${output}  ${error}  ${rc} =    Execute Command
+    ...    api-cli run module/${module_id}/configure-module --data '{"enabled":true,"listen_ip":"${ip}","dns_any_network":false,${fields}}'
+    ...    return_rc=True  return_stderr=True
+    RETURN    ${output}${error}    ${rc}
+
+DoT is refused with
+    [Arguments]    ${fields}    ${error}
+    ${output}  ${rc} =    Configure DoT    ${fields}
+    Should Not Be Equal As Integers    ${rc}  0
+    Should Contain    ${output}    ${error}
+
+Module environment value
+    [Arguments]    ${name}
+    ${value} =    Execute Command    runagent -m ${module_id} printenv ${name}
+    RETURN    ${value.strip()}
+
+DoT is saved as
+    [Arguments]    ${dot_enabled}    ${lets_encrypt}
+    ${value} =    Module environment value    DOT_ENABLED
+    Should Be Equal    ${value}    ${dot_enabled}
+    ${value} =    Module environment value    TRAEFIK_LETS_ENCRYPT
+    Should Be Equal    ${value}    ${lets_encrypt}
+
+Set the DoT environment
+    # Let's Encrypt is bypassed: the saved values stand for a granted request, and the
+    # certificate comes from the upload. configure-module asks Traefik only when they change.
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} python3 -c 'import agent; agent.mset_env({"TRAEFIK_HOST": "${DOT_HOST}", "TRAEFIK_LETS_ENCRYPT": "True", "DOT_ENABLED": "True"})'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+
+Port 853 state of the address
+    ${config} =    Read configuration
+    ${states} =    Evaluate    [a['port_853'] for a in filter(lambda a, ip=$ip: a['address'] == ip, $config['addresses'])]
+    Length Should Be    ${states}    1
+    RETURN    ${states}[0]
+
+Port 853 sockets
+    ${output} =    Execute Command    ss -Hlnt | awk '$4 ~ /:853$/ {print $4}' | sort -u
+    RETURN    ${output.strip()}
+
+Port 853 is listening on the address
+    ${sockets} =    Port 853 sockets
+    Should Contain    ${sockets.splitlines()}    ${ip}:853
+
+Port 853 is free on the address
+    ${sockets} =    Port 853 sockets
+    Should Not Contain    ${sockets.splitlines()}    ${ip}:853
+
+Start a 853 listener on the address
+    # TCP only, like DoT
+    ${pid} =    Execute Command
+    ...    nohup python3 -c 'import socket,time; t=socket.socket(); t.bind(("${ip}",853)); t.listen(); time.sleep(600)' >/dev/null 2>&1 & echo $!
+    Wait Until Keyword Succeeds    30s    2s    Port 853 is listening on the address
+    RETURN    ${pid.strip()}
+
+Stop the 853 listener
+    [Arguments]    ${pid}
+    Execute Command    kill ${pid}
+    Wait Until Keyword Succeeds    30s    2s    Port 853 is free on the address
+
+Allow self-signed uploads to Traefik
+    ${traefik} =    Default Traefik
+    ${rc} =    Execute Command
+    ...    runagent -m ${traefik} python3 -c 'import agent; agent.set_env("UPLOAD_CERTIFICATE_VERIFY_TYPE", "selfsign")'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Set Suite Variable    ${dot_traefik}    ${traefik}
+
+Upload a test certificate
+    # A new key each time, so each upload has a new serial and fires certificate-changed
+    ${dir} =    Execute Command    mktemp -d
+    ${dir} =    Set Variable    ${dir.strip()}
+    ${output}  ${rc} =    Execute Command
+    ...    openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=${DOT_HOST} -addext subjectAltName=DNS:${DOT_HOST} -keyout ${dir}/server.key -out ${dir}/server.pem 2>&1
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${pem} =    Execute Command    cat ${dir}/server.pem
+    ${serial} =    Execute Command    openssl x509 -noout -serial -in ${dir}/server.pem
+    ${data} =    Execute Command
+    ...    printf '{"certFile":"%s","keyFile":"%s"}' "$(base64 -w0 ${dir}/server.pem)" "$(base64 -w0 ${dir}/server.key)"
+    Execute Command    rm -rf ${dir}
+    ${output}  ${rc} =    Execute Command    api-cli run module/${dot_traefik}/upload-certificate --data '${data}'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    Set Suite Variable    ${dot_cert}    ${pem}
+    RETURN    ${serial.strip()}
+
+Remove the test certificate
+    IF    $dot_traefik
+        Execute Command
+        ...    api-cli run module/${dot_traefik}/delete-certificate --data '{"type":"custom","path":"custom_certificates/${DOT_HOST}.crt"}'
+        Execute Command    runagent -m ${dot_traefik} python3 -c 'import agent; agent.unset_env("UPLOAD_CERTIFICATE_VERIFY_TYPE")'
+    END
+
+Served DoT serial
+    # Options before the address: the command line is read by the node shell
+    ${output} =    Execute Command
+    ...    openssl s_client -connect ${ip}:853 -servername ${DOT_HOST} </dev/null 2>/dev/null | openssl x509 -noout -serial
+    RETURN    ${output.strip()}
+
+DoT serves the serial
+    [Arguments]    ${serial}
+    ${served} =    Served DoT serial
+    Should Be Equal    ${served}    ${serial}
+
+DoT answers with the AD flag
+    # Sent by the Robot process over TLS, the test certificate is the only trusted CA
+    ${query} =    Evaluate    ${AD_QUERY}
+    ${ctx} =    Evaluate    ssl.create_default_context(cadata=$dot_cert)    modules=ssl
+    ${tls} =    Evaluate
+    ...    $ctx.wrap_socket(socket.create_connection(($ip, 853), timeout=10), server_hostname=$DOT_HOST)
+    ...    modules=socket
+    TRY
+        Evaluate    $tls.sendall(len($query).to_bytes(2, 'big') + $query)
+        ${answer} =    Evaluate    $tls.recv(65535)[2:]
+    FINALLY
+        Evaluate    $tls.close()
+    END
+    Should Be Equal As Integers    ${{ $answer[3] & 0x0f }}    0    msg=rcode is not NOERROR
+    Should Be True    $answer[3] & 0x20    msg=the answer has no AD flag
+
+DoT rich rules of the address
+    ${output}  ${rc} =    Execute Command    firewall-cmd --list-rich-rules
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    ${rules} =    Evaluate
+    ...    sorted(filter(lambda l, d='destination address="' + $ip + '"': 'port="853"' in l and d in l, map(str.strip, $output.splitlines())))
+    RETURN    ${rules}
+
+Port 853 is limited to private networks
+    ${expected} =    Evaluate
+    ...    sorted(itertools.starmap('rule family="{0}" source address="{1}" destination address="{2}" port port="853" protocol="tcp" accept'.format, itertools.product([$ip_family], filter(lambda n, v6=$ip_family == 'ipv6': (':' in n) == v6, $PRIVATE_NETWORKS), [$ip])))
+    ...    modules=itertools
+    ${rules} =    DoT rich rules of the address
+    Should Be Equal    ${rules}    ${expected}
+
+Port 853 is open to any network
+    ${expected} =    Create List    rule family="${ip_family}" destination address="${ip}" port port="853" protocol="tcp" accept
+    ${rules} =    DoT rich rules of the address
+    Should Be Equal    ${rules}    ${expected}
+
 *** Test Cases ***
 Check if unbound is installed correctly
     ${baseline} =    Port 53 sockets
@@ -688,14 +837,17 @@ Check if the module has the cluster grants
     ${label} =    Execute Command
     ...    podman image inspect --format '{{index .Labels "org.nethserver.authorizations"}}' ${IMAGE_URL}
     ${grants} =    Evaluate    $label.split()
-    FOR    ${grant}    IN    cluster:reader    traefik@any:reader    samba@any:reader
+    # One Traefik grant: the core keeps a single role per agent, so a reader grant on any Traefik
+    # next to fulladm on the node one would replace it in no fixed order. fulladm holds list-routes.
+    FOR    ${grant}    IN    cluster:reader    traefik@any:fulladm    samba@any:reader
         Should Contain    ${grants}    ${grant}
     END
+    Should Not Contain    ${grants}    traefik@any:reader
     ${traefik} =    Default Traefik
     ${role} =    Execute Command    redis-cli hget roles/module/${module_id} cluster
     Should Be Equal    ${role.strip()}    reader
     ${role} =    Execute Command    redis-cli hget roles/module/${module_id} module/${traefik}
-    Should Be Equal    ${role.strip()}    reader
+    Should Be Equal    ${role.strip()}    fulladm
 
 Check if auto-fill is on after install
     ${config} =    Read configuration
@@ -1163,9 +1315,92 @@ Check if Unbound sees the real client address
     Wait Until Keyword Succeeds    30s    5s    Unbound logged the query of    ${client}
     [Teardown]    Run Keywords    Remove the query log    AND    Enable on the address    false
 
+Check if DoT is refused without Let's Encrypt
+    DoT is refused with    "host":"${DOT_HOST}","lets_encrypt":false,"dot_enabled":true    dot_requires_lets_encrypt
+    # Let's Encrypt without a host name is refused on the host field
+    DoT is refused with    "host":"","lets_encrypt":true    invalid_host
+    DoT is saved as    False    False
+
+Check if a busy 853 is refused
+    ${pid} =    Start a 853 listener on the address
+    ${state} =    Port 853 state of the address
+    Should Be Equal    ${state}    in_use
+    # Checked before the certificate request, so Let's Encrypt is not reached
+    DoT is refused with    "host":"${DOT_HOST}","lets_encrypt":true,"dot_enabled":true    port_853_in_use
+    DoT is saved as    False    False
+    [Teardown]    Stop the 853 listener    ${pid}
+
+Check if a failed Let's Encrypt request is refused
+    # The test name has no public suffix, so Let's Encrypt refuses it
+    DoT is refused with    "host":"${DOT_HOST}","lets_encrypt":true,"dot_enabled":true    lets_encrypt_failed
+    DoT is saved as    False    False
+    ${host} =    Module environment value    TRAEFIK_HOST
+    Should Be Empty    ${host}
+    Services are active
+    Port 53 is listening on the address
+
+Check if DoT serves a test certificate
+    Allow self-signed uploads to Traefik
+    ${serial} =    Upload a test certificate
+    Set the DoT environment
+    # Any network, so the runner reaches 853. The DoT fields are left out, so the saved ones are kept.
+    Enable on the address    true
+    DoT is saved as    True    True
+    Wait Until Keyword Succeeds    60s    2s    Port 853 is listening on the address
+    Wait Until Keyword Succeeds    60s    5s    DoT answers with the AD flag
+    DoT serves the serial    ${serial}
+    ${ports} =    Pod port bindings
+    Should Be Equal    ${{ sorted($ports) }}    ${{ ['53/tcp', '53/udp', '853/tcp'] }}
+    ${bindings} =    Evaluate    sorted((b['HostIp'], b['HostPort']) for b in $ports['853/tcp'])
+    Should Be Equal    ${bindings}    ${{ [($ip, '853')] }}
+    ${sockets} =    Port 853 sockets
+    Should Be Equal    ${sockets}    ${ip}:853
+    ${state} =    Port 853 state of the address
+    Should Be Equal    ${state}    in_use_by_module
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[host]    ${DOT_HOST}
+    Should Be Equal    ${config}[lets_encrypt]    ${TRUE}
+    Should Be Equal    ${config}[dot_enabled]    ${TRUE}
+
+Check if the 853 rule follows allowed networks
+    Port 853 is open to any network
+    Enable on the address    false
+    Port 853 is limited to private networks
+    Port 53 is limited to private networks
+
+Check if a new certificate is put in use
+    FOR    ${name}    IN    iana.org    nlnetlabs.nl    example.com
+        Wait Until Keyword Succeeds    60s    5s    Query answers from the Internet    ${name} A    A
+    END
+    ${msg_before}  ${rrset_before} =    Unbound cache counts
+    ${instance_before} =    Unbound server instance
+    ${serial} =    Upload a test certificate
+    Wait Until Keyword Succeeds    60s    2s    DoT serves the serial    ${serial}
+    # reload_keep_cache loads the new files on Unbound 1.26.3, without a restart
+    ${msg_after}  ${rrset_after} =    Unbound cache counts
+    Should Be True    ${msg_after} > 0 and ${msg_after} >= ${msg_before}    msg=msg.cache.count ${msg_before} then ${msg_after}
+    ${instance_after} =    Unbound server instance
+    Should Be Equal    ${instance_after}    ${instance_before}    msg=unbound-server was restarted
+
+Check if Let's Encrypt off turns DoT off
+    ${output}  ${rc} =    Configure DoT    "lets_encrypt":false
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    DoT is saved as    False    False
+    ${host} =    Module environment value    TRAEFIK_HOST
+    Should Be Equal    ${host}    ${DOT_HOST}
+    Wait Until Keyword Succeeds    30s    2s    Port 853 is free on the address
+    ${rules} =    DoT rich rules of the address
+    Should Be Empty    ${rules}
+    ${state} =    Port 853 state of the address
+    Should Be Equal    ${state}    free
+    ${ports} =    Pod port bindings
+    Should Be Equal    ${{ sorted($ports) }}    ${{ ['53/tcp', '53/udp'] }}
+
 Check if restore brings back the scalars, the local names and the forwards
     # any network on, so the restore proves the value is kept and not reset
     Enable on the address    true
+    # DoT saved on, so the restore proves it comes back off
+    Set the DoT environment
     Save local names    ${LOCAL_NAMES}
     Save forwards    ${FORWARDS}
     Save cluster names    ["${ROUTE_HOST}"]    false
@@ -1181,6 +1416,9 @@ Check if restore brings back the scalars, the local names and the forwards
     Should Be Equal    ${config}[listen_ip]    ${ip}
     Should Be Equal    ${config}[dns_any_network]    ${TRUE}
     Should Be Equal    ${config}[listen_ip_unavailable]    ${FALSE}
+    Should Be Equal    ${config}[host]    ${DOT_HOST}
+    Should Be Equal    ${config}[lets_encrypt]    ${FALSE}
+    Should Be Equal    ${config}[dot_enabled]    ${FALSE}
     Wait Until Keyword Succeeds    60s    2s    Services are active
     Local names are    ${LOCAL_NAMES}
     Forwards are    ${FORWARDS}
@@ -1240,6 +1478,8 @@ Check if disabling frees port 53
     ${now} =    Port 53 sockets
     Should Be Equal    ${now}    ${port53_baseline}
     ${rules} =    DNS rich rules of the address
+    Should Be Empty    ${rules}
+    ${rules} =    DoT rich rules of the address
     Should Be Empty    ${rules}
 
 Check if unbound is removed correctly

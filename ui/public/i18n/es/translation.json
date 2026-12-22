@@ -31,7 +31,19 @@
         "listen_ip_unavailable": "La dirección {address} no está configurada en este nodo, por lo que el resolvedor está deshabilitado. Elige una nueva dirección y vuelve a habilitar el resolvedor.",
         "port_53_in_use": "El puerto 53 ya está en uso en esta dirección",
         "listen_ip_unknown": "Esta dirección no está configurada en este nodo",
-        "listen_ip_required": "Elige una dirección"
+        "listen_ip_required": "Elige una dirección",
+        "host": "Nombre de host",
+        "host_helper": "Nombre público de este servidor, usado para el certificado de DNS over TLS",
+        "lets_encrypt": "Solicitar certificado Let's Encrypt",
+        "lets_encrypt_helper": "El nombre de host debe resolver a este nodo desde Internet y el puerto 80 debe ser accesible",
+        "dot_enabled": "DNS over TLS (puerto 853)",
+        "dot_enabled_helper": "Requiere Let's Encrypt. El puerto 853 sigue \"Responder a consultas de cualquier red\": los dispositivos fuera de las redes privadas solo pueden usar DNS over TLS cuando esa opción está activada",
+        "dot_requires_lets_encrypt": "DNS over TLS requiere un nombre de host y un certificado Let's Encrypt",
+        "dot_off_warning_title": "DNS over TLS se desactivará",
+        "dot_off_warning": "Sin Let's Encrypt no hay certificado, así que DNS over TLS se desactiva al guardar",
+        "port_853_in_use": "El puerto 853 ya está en uso en esta dirección",
+        "lets_encrypt_failed": "La solicitud del certificado Let's Encrypt ha fallado. Compruebe que el nombre de host resuelve a este nodo",
+        "invalid_host": "Introduzca un nombre de host válido, por ejemplo dns.example.org"
     },
     "common": {
         "required": "Obligatorio",
@@ -86,7 +98,11 @@
         "dns_server_address": "Dirección del servidor DNS",
         "copy_address": "Copiar dirección",
         "address_copied": "Dirección copiada",
-        "unbound_not_running": "Unbound no se está ejecutando"
+        "unbound_not_running": "Unbound no se está ejecutando",
+        "dot_port": "Puerto DNS over TLS 853",
+        "dot_host_name": "Nombre de host DNS over TLS",
+        "copy_host_name": "Copiar nombre de host",
+        "host_name_copied": "Nombre de host copiado"
     },
     "about": {
         "title": "Acerca de"

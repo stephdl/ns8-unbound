@@ -11,6 +11,14 @@
             "autofill_enabled": true
         },
         {
+            "enabled": true,
+            "listen_ip": "192.168.1.10",
+            "dns_any_network": false,
+            "host": "dns.example.org",
+            "lets_encrypt": true,
+            "dot_enabled": true
+        },
+        {
             "enabled": false,
             "listen_ip": "",
             "dns_any_network": false
@@ -46,6 +54,27 @@
         "autofill_enabled": {
             "type": "boolean",
             "title": "Answer the names of the cluster nodes and Traefik routes. When missing, the current value is kept"
+        },
+        "host": {
+            "type": "string",
+            "title": "Host name of the DoT certificate. When missing, the current value is kept",
+            "anyOf": [
+                {
+                    "maxLength": 0
+                },
+                {
+                    "format": "hostname",
+                    "pattern": "\\."
+                }
+            ]
+        },
+        "lets_encrypt": {
+            "type": "boolean",
+            "title": "Request a Let's Encrypt certificate for host. When missing, the current value is kept"
+        },
+        "dot_enabled": {
+            "type": "boolean",
+            "title": "Serve DNS over TLS on listen_ip port 853. Requires lets_encrypt and host. When missing, the current value is kept, or DoT goes off if lets_encrypt is false"
         }
     },
     "if": {

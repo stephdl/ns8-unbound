@@ -14,22 +14,36 @@ import unbound_net
 agent.set_weight(os.path.basename(__file__), 0)
 
 request = json.load(sys.stdin)
-if not request["enabled"]:
-    sys.exit(0)
-
 listen_ip = request["listen_ip"]
+host, lets_encrypt, dot_enabled = unbound_net.tls_settings(request, os.environ)
 
 
-def fail(error):
+def fail(field, value, error):
     agent.set_status('validation-failed')
-    json.dump([{'field': 'listen_ip', 'parameter': 'listen_ip', 'value': listen_ip, 'error': error}], fp=sys.stdout)
+    json.dump([{'field': field, 'parameter': field, 'value': value, 'error': error}], fp=sys.stdout)
     sys.exit(3)
 
 
+# Let's Encrypt needs a name to request
+if lets_encrypt and not host:
+    fail('host', host, 'invalid_host')
+
+# DoT clients refuse the self-signed fallback of get-certificate
+if dot_enabled and (not lets_encrypt or not host):
+    fail('dot_enabled', dot_enabled, 'dot_requires_lets_encrypt')
+
+if not request["enabled"]:
+    sys.exit(0)
+
 # Only IPv4 for now, the helpers take any family
 if listen_ip not in [item["address"] for item in unbound_net.node_addresses(4)]:
-    fail('listen_ip_unknown')
+    fail('listen_ip', listen_ip, 'listen_ip_unknown')
 
 own = unbound_net.owned_by_module(listen_ip, os.environ)
 if unbound_net.port_state(listen_ip, 53, own) == unbound_net.IN_USE:
-    fail('port_53_in_use')
+    fail('listen_ip', listen_ip, 'port_53_in_use')
+
+# DoT is TCP only, a UDP socket on 853 does not block it
+own_dot = unbound_net.owned_by_module_dot(listen_ip, os.environ)
+if dot_enabled and unbound_net.port_state(listen_ip, 853, own_dot, tcp_only=True) == unbound_net.IN_USE:
+    fail('dot_enabled', dot_enabled, 'port_853_in_use')

@@ -1,0 +1,20 @@
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Fetch the certificate of TRAEFIK_HOST for DNS over TLS.
+# A separate unit avoids repeated get-certificate calls if unbound-server crash loops.
+
+[Unit]
+Description=Get TLS certificate from Traefik
+
+[Service]
+Type=oneshot
+EnvironmentFile=%S/state/environment
+WorkingDirectory=%S/state
+SyslogIdentifier=%N
+# Skipped, not failed, so unbound-server starts anyway
+ExecCondition=/bin/sh -c 'test "$DOT_ENABLED" = True -a -n "$TRAEFIK_HOST"'
+ExecStart=-mkdir -p -m 0700 tls-certs
+ExecStart=-runagent get-certificate --cert-file=tls-certs/server.pem --key-file=tls-certs/server.key $TRAEFIK_HOST

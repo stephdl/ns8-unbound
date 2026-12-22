@@ -1,0 +1,54 @@
+#!/bin/sh
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Write /run/unbound-dot/dot.conf for DNS over TLS on port 853.
+# Run by entrypoint.sh at start and by the certificate-changed handler before a reload.
+# Without DOT_ENABLED=True or a certificate the file is empty, so port 53 never depends on DoT.
+
+src=/etc/unbound/tls
+dst=/run/unbound-tls
+conf=/run/unbound-dot/dot.conf
+
+mkdir -p /run/unbound-dot
+
+write_empty() {
+    : > "${conf}.new" && mv -f "${conf}.new" "${conf}"
+}
+
+if [ "${DOT_ENABLED}" != "True" ]; then
+    write_empty
+    exit 0
+fi
+
+if [ ! -s "${src}/server.pem" ] || [ ! -s "${src}/server.key" ]; then
+    echo "WARNING: DoT is enabled but the certificate is missing, port 853 is not served" >&2
+    write_empty
+    exit 0
+fi
+
+# get-certificate writes a 0600 key owned by root of the container, the unbound user reads it after a reload
+mkdir -p "${dst}"
+if ! { cp "${src}/server.pem" "${dst}/server.pem.new" \
+        && cp "${src}/server.key" "${dst}/server.key.new" \
+        && chmod 0700 "${dst}" && chmod 0600 "${dst}/server.pem.new" "${dst}/server.key.new" \
+        && chown unbound:unbound "${dst}" "${dst}/server.pem.new" "${dst}/server.key.new" \
+        && mv -f "${dst}/server.pem.new" "${dst}/server.pem" \
+        && mv -f "${dst}/server.key.new" "${dst}/server.key"; }; then
+    echo "WARNING: cannot copy the certificate, port 853 is not served" >&2
+    write_empty
+    exit 1
+fi
+
+cat > "${conf}.new" <<CONF
+# Written by install-tls, do not edit
+server:
+    interface: 0.0.0.0@853
+    tls-port: 853
+    tls-service-key: "${dst}/server.key"
+    tls-service-pem: "${dst}/server.pem"
+CONF
+mv -f "${conf}.new" "${conf}"

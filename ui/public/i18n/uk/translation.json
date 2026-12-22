@@ -52,7 +52,11 @@
         "dns_server_address": "Адреса DNS-сервера",
         "copy_address": "Копіювати адресу",
         "address_copied": "Адресу скопійовано",
-        "unbound_not_running": "Unbound не працює"
+        "unbound_not_running": "Unbound не працює",
+        "dot_port": "Порт DNS over TLS 853",
+        "dot_host_name": "Ім'я хоста DNS over TLS",
+        "copy_host_name": "Копіювати ім'я хоста",
+        "host_name_copied": "Ім'я хоста скопійовано"
     },
     "settings": {
         "title": "Налаштування",
@@ -73,7 +77,19 @@
         "listen_ip_unavailable": "Адреса {address} не налаштована на цьому вузлі, тому резолвер вимкнено. Виберіть нову адресу та знову увімкніть резолвер.",
         "port_53_in_use": "Порт 53 уже зайнятий на цій адресі",
         "listen_ip_unknown": "Ця адреса не налаштована на цьому вузлі",
-        "listen_ip_required": "Виберіть адресу"
+        "listen_ip_required": "Виберіть адресу",
+        "host": "Ім'я хоста",
+        "host_helper": "Публічне ім'я цього сервера, використовується для сертифіката DNS over TLS",
+        "lets_encrypt": "Запитати сертифікат Let's Encrypt",
+        "lets_encrypt_helper": "Ім'я хоста має розпізнаватися з інтернету на цей вузол, а порт 80 має бути доступним",
+        "dot_enabled": "DNS over TLS (порт 853)",
+        "dot_enabled_helper": "Потрібен Let's Encrypt. Порт 853 слідує опції \"Відповідати на запити з будь-якої мережі\": пристрої поза приватними мережами можуть використовувати DNS over TLS лише коли цю опцію ввімкнено",
+        "dot_requires_lets_encrypt": "Для DNS over TLS потрібні ім'я хоста та сертифікат Let's Encrypt",
+        "dot_off_warning_title": "DNS over TLS буде вимкнено",
+        "dot_off_warning": "Без Let's Encrypt немає сертифіката, тому DNS over TLS буде вимкнено під час збереження",
+        "port_853_in_use": "Порт 853 вже використовується на цій адресі",
+        "lets_encrypt_failed": "Не вдалося отримати сертифікат Let's Encrypt. Перевірте, що ім'я хоста розпізнається на цей вузол",
+        "invalid_host": "Введіть дійсне ім'я хоста, наприклад dns.example.org"
     },
     "about": {
         "title": "Про застосунок"

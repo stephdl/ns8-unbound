@@ -59,7 +59,7 @@ buildah config --entrypoint=/ \
     --label="org.nethserver.max-per-node=1" \
     --label="org.nethserver.tcp-ports-demand=1" \
     --label="org.nethserver.rootfull=0" \
-    --label="org.nethserver.authorizations=node:fwadm cluster:reader traefik@any:reader samba@any:reader" \
+    --label="org.nethserver.authorizations=node:fwadm cluster:reader traefik@any:fulladm samba@any:reader" \
     --label="org.nethserver.min-core=3.16.0" \
     --label="org.nethserver.images=${repobase}/unbound-server:${IMAGETAG:-latest}" \
     "${container}"
@@ -76,6 +76,9 @@ container=$(buildah from "docker.io/library/alpine:${alpine_version}")
 buildah run "${container}" sh -c "apk add --no-cache unbound~${unbound_version} drill"
 buildah add "${container}" unbound/unbound.conf /etc/unbound/unbound.conf
 buildah add --chmod 0755 "${container}" unbound/entrypoint.sh /usr/local/bin/entrypoint.sh
+buildah add --chmod 0755 "${container}" unbound/install-tls /usr/local/bin/install-tls
+# unbound-checkconf in a one-shot container refuses an include directory that does not exist
+buildah run "${container}" sh -c "mkdir -p /run/unbound-dot && : > /run/unbound-dot/dot.conf"
 buildah config --entrypoint='["/usr/local/bin/entrypoint.sh"]' --cmd='[]' "${container}"
 buildah commit "${container}" "${repobase}/unbound-server"
 images+=("${repobase}/unbound-server")

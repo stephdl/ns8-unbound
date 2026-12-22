@@ -59,7 +59,19 @@
         "listen_ip_unavailable": "العنوان {address} غير مُعدّ على هذه العقدة، لذلك المحلل معطل. اختر عنوانًا جديدًا وفعّل المحلل مرة أخرى.",
         "port_53_in_use": "المنفذ 53 مستخدم بالفعل على هذا العنوان",
         "listen_ip_unknown": "هذا العنوان غير مُعدّ على هذه العقدة",
-        "listen_ip_required": "اختر عنوانًا"
+        "listen_ip_required": "اختر عنوانًا",
+        "host": "اسم المضيف",
+        "host_helper": "الاسم العام لهذا الخادم، يُستخدم لشهادة DNS over TLS",
+        "lets_encrypt": "طلب شهادة Let's Encrypt",
+        "lets_encrypt_helper": "يجب أن يشير اسم المضيف إلى هذه العقدة من الإنترنت، ويجب أن يكون المنفذ 80 متاحًا",
+        "dot_enabled": "DNS over TLS (المنفذ 853)",
+        "dot_enabled_helper": "يتطلب Let's Encrypt. يتبع المنفذ 853 خيار \"الرد على الاستعلامات من أي شبكة\": لا يمكن للأجهزة خارج الشبكات الخاصة استخدام DNS over TLS إلا عند تفعيل هذا الخيار",
+        "dot_requires_lets_encrypt": "يتطلب DNS over TLS اسم مضيف وشهادة Let's Encrypt",
+        "dot_off_warning_title": "سيتم إيقاف DNS over TLS",
+        "dot_off_warning": "بدون Let's Encrypt لا توجد شهادة، لذلك يتم إيقاف DNS over TLS عند الحفظ",
+        "port_853_in_use": "المنفذ 853 مستخدم بالفعل على هذا العنوان",
+        "lets_encrypt_failed": "فشل طلب شهادة Let's Encrypt. تحقق من أن اسم المضيف يشير إلى هذه العقدة",
+        "invalid_host": "أدخل اسم مضيف صالحًا، مثل dns.example.org"
     },
     "status": {
         "title": "الحالة",
@@ -109,7 +121,11 @@
         "dns_server_address": "عنوان خادم DNS",
         "copy_address": "نسخ العنوان",
         "address_copied": "تم نسخ العنوان",
-        "unbound_not_running": "Unbound غير قيد التشغيل"
+        "unbound_not_running": "Unbound غير قيد التشغيل",
+        "dot_port": "منفذ DNS over TLS 853",
+        "dot_host_name": "اسم مضيف DNS over TLS",
+        "copy_host_name": "نسخ اسم المضيف",
+        "host_name_copied": "تم نسخ اسم المضيف"
     },
     "local_names": {
         "title": "الأسماء المحلية",

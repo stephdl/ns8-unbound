@@ -103,19 +103,42 @@ def owned_by_module(address, env):
             and is_module_service_active())
 
 
-def port_state(address, port, own):
-    """Return free, in_use or in_use_by_module for address:port, on TCP and UDP.
+def owned_by_module_dot(address, env):
+    """True when the module serves DoT on this address and its pod runs."""
+    return env.get("DOT_ENABLED") == "True" and owned_by_module(address, env)
+
+
+def port_state(address, port, own, tcp_only=False):
+    """Return free, in_use or in_use_by_module for address:port, on TCP and UDP or on TCP only.
     Only EADDRINUSE means busy, any other bind error is raised."""
-    busy = _is_bound(address, port, socket.SOCK_STREAM) or _is_bound(address, port, socket.SOCK_DGRAM)
+    busy = _is_bound(address, port, socket.SOCK_STREAM)
+    if not busy and not tcp_only:
+        busy = _is_bound(address, port, socket.SOCK_DGRAM)
     if not busy:
         return FREE
     return IN_USE_BY_MODULE if own else IN_USE
 
 
-def publish_args(address, port):
-    """Return the podman --publish arguments of address:port on UDP and TCP."""
+def publish_args(address, port, tcp_only=False):
+    """Return the podman --publish arguments of address:port on UDP and TCP, or on TCP only."""
     host = f"[{address}]" if ipaddress.ip_address(address).version == 6 else address
-    return f"-p {host}:{port}:{port}/udp -p {host}:{port}:{port}/tcp"
+    tcp = f"-p {host}:{port}:{port}/tcp"
+    return tcp if tcp_only else f"-p {host}:{port}:{port}/udp {tcp}"
+
+
+def tls_settings(request, env):
+    """Return (host, lets_encrypt, dot_enabled) of a configure-module request.
+    A missing field keeps the saved value. Let's Encrypt turned off without
+    dot_enabled turns DoT off."""
+    host = request.get("host", env.get("TRAEFIK_HOST", ""))
+    lets_encrypt = request.get("lets_encrypt", env.get("TRAEFIK_LETS_ENCRYPT") == "True")
+    if "dot_enabled" in request:
+        dot_enabled = request["dot_enabled"]
+    elif request.get("lets_encrypt") is False:
+        dot_enabled = False
+    else:
+        dot_enabled = env.get("DOT_ENABLED") == "True"
+    return host, lets_encrypt, dot_enabled
 
 
 def network_conf(any_network):

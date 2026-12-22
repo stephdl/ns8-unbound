@@ -23,4 +23,7 @@ if [ "${status}" -gt 1 ] || printf '%s' "${output}" | grep -qiE 'fail|error'; th
 fi
 chown unbound:unbound "${anchor}"
 
+# A failure leaves an empty dot.conf: Unbound starts without DoT
+install-tls || echo "WARNING: install-tls failed, DoT is off until the next start" >&2
+
 exec unbound -d -c /etc/unbound/unbound.conf
