@@ -8,7 +8,7 @@
       <cv-row class="toolbar">
         <cv-column>
           <NsButton
-            kind="secondary"
+            kind="primary"
             :icon="Add20"
             :disabled="isLoading || !!loadError || isSaving"
             @click="showCreateModal"
