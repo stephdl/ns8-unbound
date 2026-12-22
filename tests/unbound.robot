@@ -271,6 +271,30 @@ Health is fully checked
     Should Not Be Equal    ${health}[dns][trust_anchor_updated]    ${NONE}
     Should Be Equal    ${health}[listen_ip]    ${ip}
 
+Health reports a DNSSEC failure
+    ${health} =    Read health
+    Should Be Equal    ${health}[dns][dnssec]    failure
+    # The probe of outgoing 53 does not depend on the trust anchor
+    Should Be Equal    ${health}[dns][outgoing_53]    ok
+
+Break the trust anchor
+    # A root DS with a wrong digest: Unbound cannot validate the root DNSKEY, so every signed name fails
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec --user 0 unbound-server sh -c 'cp -p /var/lib/unbound/root.key /var/lib/unbound/root.key.robot && echo ". IN DS 20326 8 2 0000000000000000000000000000000000000000000000000000000000000000" > /var/lib/unbound/root.key && unbound-control reload'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+
+Restore the trust anchor
+    # cp onto the file keeps its owner, and a missing copy leaves root.key alone
+    Execute Command
+    ...    runagent -m ${module_id} podman exec --user 0 unbound-server sh -c 'cp -p /var/lib/unbound/root.key.robot /var/lib/unbound/root.key && rm -f /var/lib/unbound/root.key.robot && unbound-control reload'
+
+Health has a certificate
+    ${health} =    Read health
+    Should Not Be Equal    ${health}[certificate]    ${NONE}
+    Should Be Equal    ${health}[certificate][error]    ${NONE}
+    RETURN    ${health}[certificate]
+
 Outgoing 53 is
     [Arguments]    ${expected}
     ${health} =    Read health
@@ -451,6 +475,66 @@ Unbound cache holds
     Should Be Equal As Integers    ${rc}  0
     ${found} =    Evaluate    list(filter(lambda l, n=$name + '.': l.startswith(n), $output.splitlines()))
     Should Not Be Empty    ${found}    msg=${name} is not in the cache
+
+Run action
+    [Arguments]    ${action}    ${data}={}
+    # The output must match the schema the module ships, checked with the agent Python
+    ${output}  ${error}  ${rc} =    Execute Command
+    ...    api-cli run module/${module_id}/${action} --data '${data}' | /usr/local/agent/pyenv/bin/python3 -c 'import json,sys,jsonschema; d=json.load(sys.stdin); jsonschema.validate(d, json.load(open("/home/${module_id}/.config/actions/${action}/validate-output.json"))); print(json.dumps(d))'
+    ...    return_rc=True  return_stderr=True
+    Should Be Equal As Integers    ${rc}  0    msg=${error}
+    ${result} =    Evaluate    json.loads($output)    modules=json
+    RETURN    ${result}
+
+Action is refused with
+    [Arguments]    ${action}    ${data}    ${field}    ${error}
+    ${output}  ${stderr}  ${rc} =    Execute Command
+    ...    api-cli run module/${module_id}/${action} --data '${data}'
+    ...    return_rc=True  return_stderr=True
+    # The agent exits 3 on validation-failed, with the error list on stdout
+    Should Be Equal As Integers    ${rc}  3    msg=${output}${stderr}
+    ${errors} =    Evaluate    json.loads($output)    modules=json
+    ${found} =    Evaluate    list(filter(lambda e, f=$field, x=$error: e['field'] == f and e['error'] == x, $errors))
+    Should Not Be Empty    ${found}    msg=no ${field} ${error} in ${output}
+
+Lookup
+    [Arguments]    ${name}    ${type}
+    ${result} =    Run action    lookup    {"name":"${name}","type":"${type}"}
+    RETURN    ${result}
+
+Lookup tells
+    [Arguments]    ${name}    ${type}    ${source}    ${dnssec}
+    ${result} =    Lookup    ${name}    ${type}
+    Should Be Equal    ${result}[source]    ${source}
+    Should Be Equal    ${result}[dnssec]    ${dnssec}
+    Should Be True    isinstance($result['query_time_ms'], int)    msg=${result}
+    RETURN    ${result}
+
+Lookup answers
+    [Arguments]    ${name}    ${type}    ${source}    ${dnssec}    ${value}
+    ${result} =    Lookup tells    ${name}    ${type}    ${source}    ${dnssec}
+    Should Be Equal    ${result}[rcode]    NOERROR
+    ${values} =    Evaluate    list(map(lambda a: a['value'], $result['answers']))
+    Should Contain    ${values}    ${value}
+
+Unbound stat
+    [Arguments]    ${key}
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec unbound-server unbound-control stats_noreset
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${stats} =    Evaluate    dict(l.split('=', 1) for l in $output.splitlines() if '=' in l)
+    RETURN    ${{ int($stats[$key]) }}
+
+Unbound cache lacks
+    [Arguments]    ${name}
+    # Only the A rows: a flush keeps the DNSSEC key rows of the name
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec unbound-server unbound-control dump_cache
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    ${found} =    Evaluate    list(filter(lambda l, n=$name + '.': l.split()[:1] == [n] and l.split()[3:4] == ['A'] or l.startswith('msg ' + n + ' IN A '), $output.splitlines()))
+    Should Be Empty    ${found}    msg=${name} is still in the cache
 
 Unbound server instance
     ${started} =    Execute Command
@@ -1007,6 +1091,10 @@ Take screenshots
     Wait For Elements State    iframe >>> text="Fill names from the cluster"    visible    timeout=10s
     Sleep    5s
     Take Screenshot    filename=${OUTPUT DIR}/browser/screenshot/6._Cluster_nodes.png
+    Go To    https://${NODE_ADDR}/cluster-admin/#/apps/${module_id}?page=tools
+    Wait For Elements State    iframe >>> h2 >> text="Tools"    visible    timeout=10s
+    Wait For Elements State    iframe >>> text="Flush the cache"    visible    timeout=10s
+    Take Screenshot    filename=${OUTPUT DIR}/browser/screenshot/7._Tools.png
     Close Browser
 
 Check if get-configuration lists the node addresses
@@ -1094,6 +1182,20 @@ Check if set-forwards refuses invalid input
     ...    {"forwards":[{"domain":"lan.local","servers":["198.51.100.53"]}]}
     ...    forwards.0.domain    local_domain_refused
 
+Check if lookup refuses invalid names
+    Action is refused with    lookup    {"name":"bad_name!","type":"A"}    name    invalid_name
+    Action is refused with    lookup    {"name":"printer.local","type":"A"}    name    local_domain_refused
+    Action is refused with    flush-cache    {"name":"bad_name!"}    name    invalid_name
+    Action is refused with    flush-cache    {"name":"printer.local"}    name    local_domain_refused
+    # The module is disabled here, so a valid name finds no server
+    Action is refused with    lookup    {"name":"www.iana.org","type":"A"}    name    server_not_running
+    Action is refused with    flush-cache    {"all":true}    all    server_not_running
+    # The schema refuses a type outside its list
+    ${output}  ${stderr}  ${rc} =    Execute Command
+    ...    api-cli run module/${module_id}/lookup --data '{"name":"www.iana.org","type":"ANY"}'
+    ...    return_rc=True  return_stderr=True
+    Should Not Be Equal As Integers    ${rc}  0
+
 Check if forwards are saved while disabled
     ${config} =    Read configuration
     Should Be Equal    ${config}[enabled]    ${FALSE}
@@ -1123,6 +1225,9 @@ Check if a free address is accepted
 
 Check if get-health reports a healthy resolver
     Wait Until Keyword Succeeds    90s    5s    Health is fully checked
+    # DoT and DoH are off, so there is no certificate to read
+    ${health} =    Read health
+    Should Be Equal    ${health}[certificate]    ${NONE}
 
 Check if get-health reports blocked outgoing 53
     Block outgoing 53 of the module user
@@ -1130,6 +1235,13 @@ Check if get-health reports blocked outgoing 53
     Wait Until Keyword Succeeds    60s    5s    Outgoing 53 is    blocked
     [Teardown]    Run Keywords    Unblock outgoing 53
     ...    AND    Wait Until Keyword Succeeds    90s    5s    Outgoing 53 is    ok
+
+Check if get-health reports a DNSSEC failure with a broken trust anchor
+    Break the trust anchor
+    # The answers of the signed names are cached for a while, the reload dropped them
+    Wait Until Keyword Succeeds    90s    5s    Health reports a DNSSEC failure
+    [Teardown]    Run Keywords    Restore the trust anchor
+    ...    AND    Wait Until Keyword Succeeds    120s    5s    Health is fully checked
 
 Unbound server keeps root.key across a restart
     Wait Until Keyword Succeeds    60s    2s    Unbound server is active
@@ -1163,9 +1275,24 @@ Check if a closed domain answers its records
     Query answers    nas.home.arpa AAAA    AAAA    fd00::10
     Query gives NXDOMAIN    zz.home.arpa A
 
+Check if lookup tells a local record
+    Wait Until Keyword Succeeds    30s    2s    Lookup answers    nas.home.arpa    A    local    insecure    192.168.1.10
+    Lookup answers    NAS.home.arpa.    AAAA    local    insecure    fd00::10
+    # A name of a closed domain with no record
+    ${result} =    Lookup tells    zz.home.arpa    A    local    insecure
+    Should Be Equal    ${result}[rcode]    NXDOMAIN
+
 Check if an open domain falls through to the Internet
     Query answers    test.iana.org A    A    192.0.2.10
     Wait Until Keyword Succeeds    60s    5s    Query answers from the Internet    www.iana.org A    A
+
+Check if lookup tells recursion and DNSSEC states
+    ${result} =    Wait Until Keyword Succeeds    60s    5s    Lookup tells    www.iana.org    A    recursion    secure
+    Should Be Equal    ${result}[rcode]    NOERROR
+    Should Not Be Empty    ${result}[answers]
+    ${result} =    Wait Until Keyword Succeeds    60s    5s    Lookup tells    dnssec-failed.org    A    recursion    bogus
+    Should Be Equal    ${result}[rcode]    SERVFAIL
+    Should Be Empty    ${result}[answers]
 
 Check if a PTR answers for a private record address
     Query answers    -x 192.168.1.10    PTR    nas.home.arpa.
@@ -1188,11 +1315,49 @@ Check if an edit keeps the cache
     ${instance_after} =    Unbound server instance
     Should Be Equal    ${instance_after}    ${instance_before}    msg=unbound-server was restarted
 
+Check if flush of one name keeps the others
+    FOR    ${name}    IN    example.com    nlnetlabs.nl
+        Wait Until Keyword Succeeds    60s    5s    Query answers from the Internet    ${name} A    A
+    END
+    Unbound cache holds    example.com
+    Unbound cache holds    nlnetlabs.nl
+    ${result} =    Run action    flush-cache    {"name":"Example.COM."}
+    Should Be Equal    ${result}[flushed]    example.com
+    Unbound cache lacks    example.com
+    Unbound cache holds    nlnetlabs.nl
+
+Check if flush all empties the cache without a restart
+    ${queries_before} =    Unbound stat    total.num.queries
+    ${instance_before} =    Unbound server instance
+    ${result} =    Run action    flush-cache    {"all":true}
+    Should Be Equal    ${result}[flushed]    all
+    Unbound cache lacks    example.com
+    Unbound cache lacks    nlnetlabs.nl
+    ${instance_after} =    Unbound server instance
+    Should Be Equal    ${instance_after}    ${instance_before}    msg=unbound-server was restarted
+    # The statistics are not reset, a reload would do it
+    ${queries_after} =    Unbound stat    total.num.queries
+    Should Be True    ${queries_after} >= ${queries_before}    msg=total.num.queries ${queries_before} then ${queries_after}
+
+Check if get-statistics counts queries
+    ${stats} =    Run action    get-statistics
+    Should Be Equal    ${stats}[running]    ${TRUE}
+    Should Be True    $stats['queries'] > 0    msg=${stats}
+    Should Be True    $stats['hit_rate'] is not None and 0 <= $stats['hit_rate'] <= 1    msg=${stats}
+    Should Be True    $stats['rate_limited'] >= 0    msg=${stats}
+    # A reload resets the counters
+    Reload Unbound
+    ${after} =    Run action    get-statistics
+    Should Be True    $after['queries'] < $stats['queries']    msg=${stats} then ${after}
+
 Check if a forwarded private domain answers despite DNSSEC
     [Setup]    Start the fake upstream
     Wait Until Keyword Succeeds    30s    2s    Query answers    pub.corp.example A    A    198.51.100.10
     # Without domain-insecure the validator finds that example. does not exist
     Query gives the rcode    pub.ctl1.example A    SERVFAIL
+
+Check if lookup tells a forward
+    Wait Until Keyword Succeeds    30s    2s    Lookup answers    dc1.corp.example    A    forward    insecure    192.168.1.30
 
 Check if a forwarded domain keeps its private answers
     Query answers    dc1.corp.example A    A    192.168.1.30
@@ -1272,6 +1437,9 @@ Check if a Traefik route adds its name without a restart
     ${msg_after}  ${rrset_after} =    Unbound cache counts
     Should Be True    ${msg_after} >= ${msg_before}    msg=msg.cache.count ${msg_before} then ${msg_after}
     Should Be True    ${rrset_after} >= ${rrset_before}    msg=rrset.cache.count ${rrset_before} then ${rrset_after}
+
+Check if lookup tells a cluster name
+    Wait Until Keyword Succeeds    30s    2s    Lookup answers    ${ROUTE_HOST}    A    cluster    insecure    ${OVERRIDE_IP}
 
 Check if module-removed leaves out the routes of the removed module
     # A real module-removed of the route instance would make Traefik delete the route too,
@@ -1487,6 +1655,17 @@ Check if DoT serves a test certificate
     Should Be Equal    ${config}[lets_encrypt]    ${TRUE}
     Should Be Equal    ${config}[dot_enabled]    ${TRUE}
 
+Check if get-health reports the served DoT certificate
+    ${certificate} =    Wait Until Keyword Succeeds    60s    5s    Health has a certificate
+    Should Be Equal    ${certificate}[service]    dot
+    Should Be Equal    ${certificate}[host]    ${DOT_HOST}
+    Should Be Equal As Integers    ${certificate}[port]    853
+    Should Contain    ${certificate}[issuer]    CN = ${DOT_HOST}
+    # Self-signed, and valid for 2 days only
+    Should Be Equal    ${certificate}[lets_encrypt]    ${FALSE}
+    Should Be Equal    ${certificate}[expires_soon]    ${TRUE}
+    Should Be True    0 <= $certificate['days_left'] <= 2    msg=${certificate}
+
 Check if DoH answers through Traefik
     # Any network, as the DoT case left it, so the node loopback passes the route
     ${output}  ${rc} =    Configure DoT    "doh_enabled":true    true
@@ -1504,6 +1683,18 @@ Check if DoH answers through Traefik
     Wait Until Keyword Succeeds    60s    5s    DoT answers with the AD flag
     ${config} =    Read configuration
     Should Be Equal    ${config}[doh_enabled]    ${TRUE}
+
+Check if get-health reports the DoH certificate when only DoH is on
+    ${output}  ${rc} =    Configure DoT    "dot_enabled":false,"doh_enabled":true    true
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${certificate} =    Wait Until Keyword Succeeds    60s    5s    Health has a certificate
+    Should Be Equal    ${certificate}[service]    doh
+    Should Be Equal    ${certificate}[host]    ${DOT_HOST}
+    Should Be Equal As Integers    ${certificate}[port]    443
+    Should Contain    ${certificate}[issuer]    CN = ${DOT_HOST}
+    Should Be Equal    ${certificate}[lets_encrypt]    ${FALSE}
+    [Teardown]    Run Keywords    Configure DoT    "dot_enabled":true,"doh_enabled":true    true
+    ...    AND    Wait Until Keyword Succeeds    60s    5s    DoT answers with the AD flag
 
 Check if Traefik reaches Unbound from the expected address
     ${rc} =    Execute Command
