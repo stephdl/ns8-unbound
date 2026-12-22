@@ -33,7 +33,7 @@
         "listen_ip_unknown": "Helbide hau ez dago nodo honetan konfiguratuta",
         "listen_ip_required": "Aukeratu helbide bat",
         "host": "Ostalari-izena",
-        "host_helper": "Zerbitzari honen izen publikoa, DNS over TLS ziurtagirirako erabiltzen dena",
+        "host_helper": "Zerbitzari honen izen publikoa, DNS over TLS eta DNS over HTTPS ziurtagirirako erabiltzen dena",
         "lets_encrypt": "Eskatu Let's Encrypt ziurtagiria",
         "lets_encrypt_helper": "Ostalari-izenak Internetetik nodo honetara ebatzi behar du, eta 80 portua eskuragarri egon behar du",
         "dot_enabled": "DNS over TLS (853 portua)",

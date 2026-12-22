@@ -82,7 +82,7 @@
         "listen_ip_unknown": "Ця адреса не налаштована на цьому вузлі",
         "listen_ip_required": "Виберіть адресу",
         "host": "Ім'я хоста",
-        "host_helper": "Публічне ім'я цього сервера, використовується для сертифіката DNS over TLS",
+        "host_helper": "Публічне ім'я цього сервера, використовується для сертифіката DNS over TLS і DNS over HTTPS",
         "lets_encrypt": "Запитати сертифікат Let's Encrypt",
         "lets_encrypt_helper": "Ім'я хоста має розпізнаватися з інтернету на цей вузол, а порт 80 має бути доступним",
         "dot_enabled": "DNS over TLS (порт 853)",

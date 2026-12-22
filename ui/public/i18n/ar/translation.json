@@ -61,7 +61,7 @@
         "listen_ip_unknown": "هذا العنوان غير مُعدّ على هذه العقدة",
         "listen_ip_required": "اختر عنوانًا",
         "host": "اسم المضيف",
-        "host_helper": "الاسم العام لهذا الخادم، يُستخدم لشهادة DNS over TLS",
+        "host_helper": "الاسم العام لهذا الخادم، يُستخدم لشهادة DNS over TLS وDNS over HTTPS",
         "lets_encrypt": "طلب شهادة Let's Encrypt",
         "lets_encrypt_helper": "يجب أن يشير اسم المضيف إلى هذه العقدة من الإنترنت، ويجب أن يكون المنفذ 80 متاحًا",
         "dot_enabled": "DNS over TLS (المنفذ 853)",

@@ -82,7 +82,7 @@
         "listen_ip_unknown": "Questo indirizzo non è configurato su questo nodo",
         "listen_ip_required": "Scegli un indirizzo",
         "host": "Nome host",
-        "host_helper": "Nome pubblico di questo server, usato per il certificato DNS over TLS",
+        "host_helper": "Nome pubblico di questo server, usato per il certificato DNS over TLS e DNS over HTTPS",
         "lets_encrypt": "Richiedi certificato Let's Encrypt",
         "lets_encrypt_helper": "Il nome host deve risolvere verso questo nodo da Internet e la porta 80 deve essere raggiungibile",
         "dot_enabled": "DNS over TLS (porta 853)",

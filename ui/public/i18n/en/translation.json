@@ -82,7 +82,7 @@
         "listen_ip_unknown": "This address is not configured on this node",
         "listen_ip_required": "Choose an address",
         "host": "Host name",
-        "host_helper": "Public name of this server, used for the DNS over TLS certificate",
+        "host_helper": "Public name of this server, used for the DNS over TLS and DNS over HTTPS certificate",
         "lets_encrypt": "Request Let's Encrypt certificate",
         "lets_encrypt_helper": "The host name must resolve to this node from the Internet, and port 80 must be reachable",
         "dot_enabled": "DNS over TLS (port 853)",

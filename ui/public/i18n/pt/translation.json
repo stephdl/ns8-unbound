@@ -33,7 +33,7 @@
         "listen_ip_unknown": "Este endereço não está configurado neste nó",
         "listen_ip_required": "Escolha um endereço",
         "host": "Nome do anfitrião",
-        "host_helper": "Nome público deste servidor, usado para o certificado de DNS over TLS",
+        "host_helper": "Nome público deste servidor, usado para o certificado de DNS over TLS e DNS over HTTPS",
         "lets_encrypt": "Pedir certificado Let's Encrypt",
         "lets_encrypt_helper": "O nome do anfitrião deve resolver para este nó a partir da Internet e a porta 80 deve estar acessível",
         "dot_enabled": "DNS over TLS (porta 853)",

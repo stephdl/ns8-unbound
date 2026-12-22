@@ -33,7 +33,7 @@
         "listen_ip_unknown": "Diese Adresse ist auf diesem Knoten nicht konfiguriert",
         "listen_ip_required": "Adresse auswählen",
         "host": "Hostname",
-        "host_helper": "Öffentlicher Name dieses Servers, verwendet für das DNS-over-TLS-Zertifikat",
+        "host_helper": "Öffentlicher Name dieses Servers, verwendet für das Zertifikat von DNS over TLS und DNS over HTTPS",
         "lets_encrypt": "Let's-Encrypt-Zertifikat anfordern",
         "lets_encrypt_helper": "Der Hostname muss aus dem Internet auf diesen Knoten auflösen, und Port 80 muss erreichbar sein",
         "dot_enabled": "DNS over TLS (Port 853)",
