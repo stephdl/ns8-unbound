@@ -70,6 +70,9 @@
                 <cv-data-table-cell class="break-word">{{
                   row.value
                 }}</cv-data-table-cell>
+                <cv-data-table-cell>{{
+                  subdomainsLabel(row)
+                }}</cv-data-table-cell>
                 <cv-data-table-cell>{{ ptrLabel(row) }}</cv-data-table-cell>
                 <cv-data-table-cell class="table-overflow-menu-cell">
                   <cv-overflow-menu flip-menu class="table-overflow-menu">
@@ -161,7 +164,7 @@ export default {
   data() {
     return {
       tablePage: [],
-      tableColumns: ["name", "type", "value", "ptr"],
+      tableColumns: ["name", "type", "value", "subdomains", "ptr"],
       currentRecord: null,
       isEditing: false,
       isShownModal: false,
@@ -183,6 +186,14 @@ export default {
     },
   },
   methods: {
+    subdomainsLabel(row) {
+      if (row.type === "CNAME") {
+        return this.$t("local_names.ptr_not_applicable");
+      }
+      return row.subdomains
+        ? this.$t("local_names.ptr_yes")
+        : this.$t("local_names.ptr_no");
+    },
     ptrLabel(row) {
       if (row.type === "CNAME") {
         return this.$t("local_names.ptr_not_applicable");

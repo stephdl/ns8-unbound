@@ -149,7 +149,7 @@
         "delete_domain_description": "Il dominio {name} verrà eliminato. I suoi record restano, e ognuno risponde da solo, come in un dominio aperto.",
         "no_domain": "Nessun dominio",
         "no_domain_description": "Aggiungi home.arpa come dominio chiuso, poi aggiungi i suoi record nella scheda Record.",
-        "domains_help": "Chiuso: esistono solo i record che aggiungi, gli altri nomi del dominio no. Aperto: i nomi che non aggiungi vengono cercati su Internet.",
+        "domains_help": "Chiuso: esistono solo i record che aggiungi, gli altri nomi del dominio no. Aperto: i nomi che non aggiungi vengono cercati su Internet. Jolly: i nomi che non aggiungi rispondono con un solo indirizzo.",
         "column_mode": "Modalità",
         "domain": "Dominio",
         "domain_placeholder": "home.arpa",
@@ -177,7 +177,25 @@
         "duplicate_domain": "Questo dominio esiste già",
         "duplicate_record": "Questo record esiste già",
         "domain_is_forwarded": "Questo dominio è inoltrato. Elimina prima il suo inoltro in Inoltro",
-        "cname_is_forwarded": "Questo nome è inoltrato a un altro server DNS. Rimuovi l'inoltro o scegli un altro nome."
+        "cname_is_forwarded": "Questo nome è inoltrato a un altro server DNS. Rimuovi l'inoltro o scegli un altro nome.",
+        "mode_wildcard": "Jolly",
+        "mode_wildcard_helper": "Ogni nome del dominio risponde con un indirizzo, tranne i record che aggiungi.",
+        "address": "Indirizzo IPv4",
+        "address_placeholder": "192.168.1.20",
+        "address_helper": "Indirizzo restituito per il dominio e per ogni nome al di sotto",
+        "address6": "Indirizzo IPv6 (opzionale)",
+        "address6_placeholder": "fd00::20",
+        "address6_helper": "Senza, una richiesta IPv6 restituisce una risposta vuota",
+        "wildcard_apex_note": "{name} stesso e ogni nome al di sotto rispondono con questo indirizzo.",
+        "subdomains": "Rispondi anche per tutti i sotto-domini",
+        "subdomains_example": "*.{name} e {name} stesso rispondono {value}",
+        "ptr_helper_wildcard": "Un jolly non ha risoluzione inversa",
+        "exception_note": "Eccezione, verrà creata una zona dedicata",
+        "column_subdomains": "Sotto-domini",
+        "subdomains_on_cname": "Un alias non può rispondere per i sotto-domini",
+        "duplicate_wildcard": "Questo nome ha già un jolly",
+        "wildcard_is_domain": "Questo nome è un dominio. Usa invece la modalità Jolly del dominio",
+        "wildcard_is_forwarded": "Questo nome è inoltrato. Elimina prima il suo inoltro in Inoltro"
     },
     "forwarding": {
         "title": "Inoltro",
@@ -215,6 +233,7 @@
         "ipv6_server_refused": "I server IPv6 non sono ancora supportati. Usa un indirizzo IPv4",
         "loopback_server_refused": "Gli indirizzi di loopback e 0.0.0.0 non sono ammessi",
         "invalid_port": "Porta non valida. Usa un numero da 1 a 65535",
-        "own_address_refused": "Questo indirizzo riporta a questo server. Usa l'indirizzo di un altro server DNS"
+        "own_address_refused": "Questo indirizzo riporta a questo server. Usa l'indirizzo di un altro server DNS",
+        "forward_is_wildcard": "Questo nome è un record jolly in Nomi locali. Eliminalo prima da lì"
     }
 }

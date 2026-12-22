@@ -149,7 +149,7 @@
         "delete_domain_description": "Die Domain {name} wird gelöscht. Ihre Einträge bleiben, und jeder antwortet dann allein, wie in einer offenen Domain.",
         "no_domain": "Noch keine Domain",
         "no_domain_description": "Füge home.arpa als geschlossene Domain hinzu, dann ihre Einträge im Tab Einträge.",
-        "domains_help": "Geschlossen: nur die hinzugefügten Einträge existieren, andere Namen der Domain nicht. Offen: nicht hinzugefügte Namen werden im Internet gesucht.",
+        "domains_help": "Geschlossen: nur die hinzugefügten Einträge existieren, andere Namen der Domain nicht. Offen: nicht hinzugefügte Namen werden im Internet gesucht. Platzhalter: nicht hinzugefügte Namen antworten mit einer Adresse.",
         "column_mode": "Modus",
         "domain": "Domain",
         "domain_placeholder": "home.arpa",
@@ -177,7 +177,25 @@
         "duplicate_domain": "Diese Domain existiert bereits",
         "duplicate_record": "Dieser Eintrag existiert bereits",
         "domain_is_forwarded": "Diese Domain wird weitergeleitet. Lösche zuerst ihre Weiterleitung unter Weiterleitung",
-        "cname_is_forwarded": "Dieser Name wird an einen anderen DNS-Server weitergeleitet. Entferne die Weiterleitung oder wähle einen anderen Namen."
+        "cname_is_forwarded": "Dieser Name wird an einen anderen DNS-Server weitergeleitet. Entferne die Weiterleitung oder wähle einen anderen Namen.",
+        "mode_wildcard": "Platzhalter",
+        "mode_wildcard_helper": "Jeder Name der Domain antwortet mit einer Adresse, außer den hinzugefügten Einträgen.",
+        "address": "IPv4-Adresse",
+        "address_placeholder": "192.168.1.20",
+        "address_helper": "Adresse für die Domain und jeden Namen darunter",
+        "address6": "IPv6-Adresse (optional)",
+        "address6_placeholder": "fd00::20",
+        "address6_helper": "Ohne sie liefert eine IPv6-Abfrage eine leere Antwort",
+        "wildcard_apex_note": "{name} selbst und jeder Name darunter antworten mit dieser Adresse.",
+        "subdomains": "Auch für alle Subdomains antworten",
+        "subdomains_example": "*.{name} und {name} selbst antworten {value}",
+        "ptr_helper_wildcard": "Ein Platzhalter hat keine Rückwärtsauflösung",
+        "exception_note": "Ausnahme, eine eigene Zone wird erstellt",
+        "column_subdomains": "Subdomains",
+        "subdomains_on_cname": "Ein Alias kann nicht für Subdomains antworten",
+        "duplicate_wildcard": "Dieser Name hat bereits einen Platzhalter",
+        "wildcard_is_domain": "Dieser Name ist eine Domain. Verwende stattdessen den Platzhalter-Modus der Domain",
+        "wildcard_is_forwarded": "Dieser Name wird weitergeleitet. Lösche zuerst seine Weiterleitung unter Weiterleitung"
     },
     "forwarding": {
         "title": "Weiterleitung",
@@ -215,6 +233,7 @@
         "ipv6_server_refused": "IPv6-Server werden noch nicht unterstützt. Verwende eine IPv4-Adresse",
         "loopback_server_refused": "Loopback-Adressen und 0.0.0.0 sind nicht erlaubt",
         "invalid_port": "Ungültiger Port. Verwende eine Zahl von 1 bis 65535",
-        "own_address_refused": "Diese Adresse führt zu diesem Server zurück. Verwende die Adresse eines anderen DNS-Servers"
+        "own_address_refused": "Diese Adresse führt zu diesem Server zurück. Verwende die Adresse eines anderen DNS-Servers",
+        "forward_is_wildcard": "Dieser Name ist ein Platzhalter-Eintrag in Lokale Namen. Lösche ihn zuerst dort"
     }
 }

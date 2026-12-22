@@ -149,7 +149,7 @@
         "delete_domain_description": "O domínio {name} será excluído. Seus registros permanecem, e cada um responde sozinho, como em um domínio aberto.",
         "no_domain": "Nenhum domínio ainda",
         "no_domain_description": "Adicione home.arpa como domínio fechado e depois adicione seus registros na aba Registros.",
-        "domains_help": "Fechado: só existem os registros que você adiciona, os outros nomes do domínio não. Aberto: os nomes que você não adiciona são consultados na Internet.",
+        "domains_help": "Fechado: só existem os registros que você adicionar, os outros nomes do domínio não. Aberto: os nomes que você não adicionar são procurados na Internet. Curinga: os nomes que você não adicionar respondem com um endereço.",
         "column_mode": "Modo",
         "domain": "Domínio",
         "domain_placeholder": "home.arpa",
@@ -177,7 +177,25 @@
         "duplicate_domain": "Este domínio já existe",
         "duplicate_record": "Este registro já existe",
         "domain_is_forwarded": "Este domínio é encaminhado. Exclua primeiro o encaminhamento dele em Encaminhamento",
-        "cname_is_forwarded": "Este nome é encaminhado para outro servidor DNS. Remova o encaminhamento ou escolha outro nome."
+        "cname_is_forwarded": "Este nome é encaminhado para outro servidor DNS. Remova o encaminhamento ou escolha outro nome.",
+        "mode_wildcard": "Curinga",
+        "mode_wildcard_helper": "Cada nome do domínio responde com um endereço, exceto os registros que você adicionar.",
+        "address": "Endereço IPv4",
+        "address_placeholder": "192.168.1.20",
+        "address_helper": "Endereço retornado para o domínio e para cada nome abaixo",
+        "address6": "Endereço IPv6 (opcional)",
+        "address6_placeholder": "fd00::20",
+        "address6_helper": "Sem ele, uma consulta IPv6 retorna uma resposta vazia",
+        "wildcard_apex_note": "{name} e cada nome abaixo respondem com este endereço.",
+        "subdomains": "Responder também para todos os subdomínios",
+        "subdomains_example": "*.{name} e {name} respondem {value}",
+        "ptr_helper_wildcard": "Um curinga não tem consulta reversa",
+        "exception_note": "Exceção, uma zona dedicada será criada",
+        "column_subdomains": "Subdomínios",
+        "subdomains_on_cname": "Um alias não pode responder pelos subdomínios",
+        "duplicate_wildcard": "Este nome já tem um curinga",
+        "wildcard_is_domain": "Este nome é um domínio. Use o modo Curinga do domínio",
+        "wildcard_is_forwarded": "Este nome é encaminhado. Exclua primeiro o encaminhamento dele em Encaminhamento"
     },
     "forwarding": {
         "title": "Encaminhamento",
@@ -215,6 +233,7 @@
         "ipv6_server_refused": "Servidores IPv6 ainda não são suportados. Use um endereço IPv4",
         "loopback_server_refused": "Endereços de loopback e 0.0.0.0 não são permitidos",
         "invalid_port": "Porta inválida. Use um número de 1 a 65535",
-        "own_address_refused": "Este endereço volta para este servidor. Use o endereço de outro servidor DNS"
+        "own_address_refused": "Este endereço volta para este servidor. Use o endereço de outro servidor DNS",
+        "forward_is_wildcard": "Este nome é um registro curinga em Nomes locais. Exclua-o primeiro lá"
     }
 }

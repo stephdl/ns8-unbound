@@ -27,7 +27,7 @@ export function splitValidationErrors(vm, validationErrors, list, index, sent) {
     if (
       errorList === list &&
       row === index &&
-      ["name", "value"].includes(field)
+      ["name", "value", "address", "address6"].includes(field)
     ) {
       if (!fieldErrors[field]) {
         fieldErrors[field] = message;
@@ -50,7 +50,15 @@ export function splitValidationErrors(vm, validationErrors, list, index, sent) {
 
 // The stored lists without the table helper fields.
 export function plainDomains(domains) {
-  return domains.map((d) => ({ name: d.name, mode: d.mode }));
+  return domains.map((d) => {
+    const row = { name: d.name, mode: d.mode };
+
+    if (d.mode === "wildcard") {
+      row.address = d.address || "";
+      row.address6 = d.address6 || "";
+    }
+    return row;
+  });
 }
 
 export function plainRecords(records) {
@@ -59,5 +67,6 @@ export function plainRecords(records) {
     type: r.type,
     value: r.value,
     ptr: r.ptr,
+    subdomains: !!r.subdomains,
   }));
 }
