@@ -33,7 +33,7 @@
         "listen_ip_unknown": "Helbide hau ez dago nodo honetan konfiguratuta",
         "listen_ip_required": "Aukeratu helbide bat",
         "host": "Ostalari-izena",
-        "host_helper": "Zerbitzari honen izen publikoa, DNS over TLS ziurtagirirako erabiltzen dena",
+        "host_helper": "Zerbitzari honen izen publikoa, DNS over TLS eta DNS over HTTPS ziurtagirirako erabiltzen dena",
         "lets_encrypt": "Eskatu Let's Encrypt ziurtagiria",
         "lets_encrypt_helper": "Ostalari-izenak Internetetik nodo honetara ebatzi behar du, eta 80 portua eskuragarri egon behar du",
         "dot_enabled": "DNS over TLS (853 portua)",
@@ -41,9 +41,18 @@
         "dot_requires_lets_encrypt": "DNS over TLS-ek ostalari-izen bat eta Let's Encrypt ziurtagiri bat behar ditu",
         "dot_off_warning_title": "DNS over TLS desgaitu egingo da",
         "dot_off_warning": "Let's Encrypt gabe ez dago ziurtagiririk, beraz DNS over TLS desgaitu egiten da gordetzean",
+        "doh_enabled": "DNS over HTTPS",
+        "doh_enabled_helper": "Let's Encrypt behar du. Traefik-ek DNS over HTTPS zerbitzatzen du ostalari-izenaren 443 portuan. \"Erantzun edozein saretako kontsultei\" aukera jarraitzen du: sare pribatuetatik kanpoko gailuek aukera hori gaituta dagoenean bakarrik erabil dezakete DNS over HTTPS",
+        "doh_requires_lets_encrypt": "DNS over HTTPS-ek ostalari-izen bat eta Let's Encrypt ziurtagiri bat behar ditu",
+        "doh_off_warning_title": "DNS over HTTPS desgaitu egingo da",
+        "doh_off_warning": "Let's Encrypt gabe ez dago ziurtagiririk, beraz DNS over HTTPS desgaitu egiten da gordetzean",
+        "doh_route_failed": "Ezin izan da DNS over HTTPS-erako web-bidea sortu. Begiratu Traefik-en erregistroak eta saiatu berriro.",
+        "doh_rate_limit_title": "Abiadura-muga partekatua",
+        "doh_rate_limit_note": "DNS over HTTPS bezero guztiak helbide beretik iristen dira Unbound-era, beraz segundoko 1000 kontsultako muga bakarra partekatzen dute \"Erantzun edozein saretako kontsultei\" gaituta dagoen bitartean",
         "port_853_in_use": "853 portua dagoeneko erabiltzen ari da helbide honetan",
         "lets_encrypt_failed": "Let's Encrypt ziurtagiriaren eskaerak huts egin du. Egiaztatu ostalari-izenak nodo honetara ebazten duela",
-        "invalid_host": "Idatzi baliozko ostalari-izen bat, adibidez dns.example.org"
+        "invalid_host": "Idatzi baliozko ostalari-izen bat, adibidez dns.example.org",
+        "domain_already_used_in_traefik": "Beste aplikazio batek erabiltzen du dagoeneko ostalari-izen hau. Aukeratu beste bat."
     },
     "common": {
         "required": "Beharrezkoa",
@@ -102,7 +111,10 @@
         "dot_port": "DNS over TLS 853 portua",
         "dot_host_name": "DNS over TLS ostalari-izena",
         "copy_host_name": "Kopiatu ostalari-izena",
-        "host_name_copied": "Ostalari-izena kopiatu da"
+        "host_name_copied": "Ostalari-izena kopiatu da",
+        "doh_url": "DNS over HTTPS URLa",
+        "copy_doh_url": "Kopiatu URLa",
+        "doh_url_copied": "URLa kopiatu da"
     },
     "about": {
         "title": "Honi buruz"

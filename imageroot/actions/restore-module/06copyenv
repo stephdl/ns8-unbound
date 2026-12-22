@@ -22,4 +22,5 @@ agent.mset_env({
     # No Let's Encrypt request during a restore: DoT comes back off
     "TRAEFIK_LETS_ENCRYPT": "False",
     "DOT_ENABLED": "False",
+    "DOH_ENABLED": "False",
 })

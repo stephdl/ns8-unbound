@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Best effort: a failure here must not stop the removal.
+# Traefik ignores a route that does not exist.
+
+import os
+import sys
+import agent
+import agent.tasks
+
+traefik_id = agent.resolve_agent_id('traefik@node')
+if traefik_id is None:
+    sys.exit(0)
+
+try:
+    response = agent.tasks.run(agent_id=traefik_id, action='delete-route', data={'instance': os.environ['MODULE_ID']})
+    error = response.get('error', '') if response['exit_code'] != 0 else None
+except Exception as ex:
+    error = repr(ex)
+if error is not None:
+    print(agent.SD_WARNING + f"cannot remove the DoH route: {error}", file=sys.stderr)

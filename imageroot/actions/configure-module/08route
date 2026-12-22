@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Set or remove the DoH route before anything is saved, so a Traefik failure
+# leaves the module as it was.
+
+import json
+import os
+import sys
+import agent
+import agent.tasks
+import unbound_net
+
+request = json.load(sys.stdin)
+host, _, _ = unbound_net.tls_settings(request, os.environ)
+doh = request["enabled"] and unbound_net.doh_setting(request, os.environ)
+module_id = os.environ["MODULE_ID"]
+
+
+def traefik(action, data):
+    """Run a Traefik action, return (output, error), error None on success."""
+    try:
+        traefik_id = agent.resolve_agent_id('traefik@node')
+        if traefik_id is None:
+            return None, "Traefik of the node not found"
+        response = agent.tasks.run(agent_id=traefik_id, action=action, data=data)
+    except Exception as ex:
+        # For example a 403 from the API server when the Traefik grant is missing
+        return None, repr(ex)
+    if response['exit_code'] != 0:
+        return None, response.get('error', '') or f"exit code {response['exit_code']}"
+    return response['output'], None
+
+
+if doh:
+    _, error = traefik('set-route', {
+        'instance': module_id,
+        'url': f"h2c://127.0.0.1:{os.environ['TCP_PORT']}",
+        'host': host,
+        'path': unbound_net.DOH_PATH,
+        # The certificate comes from the set-certificate request of 07certificate
+        'lets_encrypt': False,
+        'http2https': True,
+        # Like port 853, an empty list removes the restriction
+        'ip_allowlist': [] if request["dns_any_network"] else unbound_net.PRIVATE_SOURCES,
+    })
+    if error is not None:
+        print(agent.SD_ERR + f"Traefik set-route failed for {host}: {error}", file=sys.stderr)
+        agent.set_status('validation-failed')
+        json.dump([{'field': 'doh_enabled', 'parameter': 'doh_enabled', 'value': True, 'error': 'doh_route_failed'}], fp=sys.stdout)
+        sys.exit(3)
+    sys.exit(0)
+
+# Asked first, so a save without a route fires no hosts-changed event.
+# An unknown answer goes on with the removal.
+route, error = traefik('get-route', {'instance': module_id})
+if error is not None:
+    print(agent.SD_WARNING + f"Traefik get-route failed: {error}", file=sys.stderr)
+elif route == {}:
+    sys.exit(0)
+
+# A failure must not block turning DoH off
+_, error = traefik('delete-route', {'instance': module_id})
+if error is not None:
+    print(agent.SD_WARNING + f"cannot remove the DoH route: {error}", file=sys.stderr)

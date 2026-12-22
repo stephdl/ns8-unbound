@@ -19,6 +19,15 @@
             "dot_enabled": true
         },
         {
+            "enabled": true,
+            "listen_ip": "192.168.1.10",
+            "dns_any_network": true,
+            "host": "dns.example.org",
+            "lets_encrypt": true,
+            "dot_enabled": true,
+            "doh_enabled": true
+        },
+        {
             "enabled": false,
             "listen_ip": "",
             "dns_any_network": false
@@ -75,6 +84,10 @@
         "dot_enabled": {
             "type": "boolean",
             "title": "Serve DNS over TLS on listen_ip port 853. Requires lets_encrypt and host. When missing, the current value is kept, or DoT goes off if lets_encrypt is false"
+        },
+        "doh_enabled": {
+            "type": "boolean",
+            "title": "Serve DNS over HTTPS on https://host/dns-query through Traefik. Requires lets_encrypt and host. When missing, the current value is kept, or DoH goes off if lets_encrypt is false"
         }
     },
     "if": {

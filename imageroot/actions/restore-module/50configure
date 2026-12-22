@@ -27,9 +27,10 @@ response = agent.tasks.run(
         "dns_any_network": saved.get("DNS_ANY_NETWORK") == "True",
         "autofill_enabled": saved.get("AUTOFILL_ENABLED", "True") == "True",
         "host": saved.get("TRAEFIK_HOST", ""),
-        # No Let's Encrypt request during a restore or a clone: DoT comes back off
+        # No Let's Encrypt request during a restore or a clone: DoT and DoH come back off
         "lets_encrypt": False,
         "dot_enabled": False,
+        "doh_enabled": False,
     },
 )
 agent.assert_exp(response['exit_code'] == 0, "configure-module failed")

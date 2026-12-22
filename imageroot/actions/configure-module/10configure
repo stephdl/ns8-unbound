@@ -16,6 +16,7 @@ enabled = request["enabled"]
 listen_ip = request["listen_ip"]
 any_network = request["dns_any_network"]
 host, lets_encrypt, dot_enabled = unbound_net.tls_settings(request, os.environ)
+doh_enabled = unbound_net.doh_setting(request, os.environ)
 
 env = {
     "ENABLED": str(enabled),
@@ -26,6 +27,9 @@ env = {
     "TRAEFIK_LETS_ENCRYPT": str(lets_encrypt),
     "DOT_ENABLED": str(dot_enabled),
     "DOT_PUBLISH": unbound_net.publish_args(listen_ip, 853, tcp_only=True) if enabled and dot_enabled else "",
+    "DOH_ENABLED": str(doh_enabled),
+    # Traefik is the only client, so the port stays on the node loopback
+    "DOH_PUBLISH": f"-p 127.0.0.1:{os.environ['TCP_PORT']}:{unbound_net.DOH_PORT}/tcp" if enabled and doh_enabled else "",
 }
 if "autofill_enabled" in request:
     env["AUTOFILL_ENABLED"] = str(request["autofill_enabled"])
@@ -35,3 +39,5 @@ confdir = os.path.join(os.environ['AGENT_STATE_DIR'], "unbound.d")
 os.makedirs(confdir, exist_ok=True)
 with open(os.path.join(confdir, "network.conf"), "w") as conf:
     conf.write(unbound_net.network_conf(any_network))
+with open(os.path.join(confdir, "doh.conf"), "w") as conf:
+    conf.write(unbound_net.doh_conf(enabled and doh_enabled))

@@ -56,7 +56,10 @@
         "dot_port": "Porta DNS over TLS 853",
         "dot_host_name": "Nome host DNS over TLS",
         "copy_host_name": "Copia nome host",
-        "host_name_copied": "Nome host copiato"
+        "host_name_copied": "Nome host copiato",
+        "doh_url": "URL DNS over HTTPS",
+        "copy_doh_url": "Copia URL",
+        "doh_url_copied": "URL copiato"
     },
     "settings": {
         "save": "Salva",
@@ -79,7 +82,7 @@
         "listen_ip_unknown": "Questo indirizzo non è configurato su questo nodo",
         "listen_ip_required": "Scegli un indirizzo",
         "host": "Nome host",
-        "host_helper": "Nome pubblico di questo server, usato per il certificato DNS over TLS",
+        "host_helper": "Nome pubblico di questo server, usato per il certificato DNS over TLS e DNS over HTTPS",
         "lets_encrypt": "Richiedi certificato Let's Encrypt",
         "lets_encrypt_helper": "Il nome host deve risolvere verso questo nodo da Internet e la porta 80 deve essere raggiungibile",
         "dot_enabled": "DNS over TLS (porta 853)",
@@ -87,9 +90,18 @@
         "dot_requires_lets_encrypt": "DNS over TLS richiede un nome host e un certificato Let's Encrypt",
         "dot_off_warning_title": "DNS over TLS verrà disattivato",
         "dot_off_warning": "Senza Let's Encrypt non c'è alcun certificato, quindi DNS over TLS viene disattivato al salvataggio",
+        "doh_enabled": "DNS over HTTPS",
+        "doh_enabled_helper": "Richiede Let's Encrypt. Traefik serve DNS over HTTPS sulla porta 443 del nome host. Segue \"Rispondi alle query da qualsiasi rete\": i dispositivi fuori dalle reti private possono usare DNS over HTTPS solo quando questa opzione è attiva",
+        "doh_requires_lets_encrypt": "DNS over HTTPS richiede un nome host e un certificato Let's Encrypt",
+        "doh_off_warning_title": "DNS over HTTPS verrà disattivato",
+        "doh_off_warning": "Senza Let's Encrypt non c'è alcun certificato, quindi DNS over HTTPS viene disattivato al salvataggio",
+        "doh_route_failed": "Non è stato possibile creare la rotta web per DNS over HTTPS. Controlla i log di Traefik e riprova.",
+        "doh_rate_limit_title": "Limite di frequenza condiviso",
+        "doh_rate_limit_note": "Tutti i client DNS over HTTPS raggiungono Unbound dallo stesso indirizzo, quindi condividono un unico limite di 1000 query al secondo mentre \"Rispondi alle query da qualsiasi rete\" è attivo",
         "port_853_in_use": "La porta 853 è già in uso su questo indirizzo",
         "lets_encrypt_failed": "La richiesta del certificato Let's Encrypt è fallita. Verifica che il nome host risolva verso questo nodo",
-        "invalid_host": "Inserisci un nome host valido, per esempio dns.example.org"
+        "invalid_host": "Inserisci un nome host valido, per esempio dns.example.org",
+        "domain_already_used_in_traefik": "Un'altra applicazione usa già questo nome host. Scegline un altro."
     },
     "error": {
         "error": "Errore",

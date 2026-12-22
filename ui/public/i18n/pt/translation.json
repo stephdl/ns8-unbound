@@ -33,7 +33,7 @@
         "listen_ip_unknown": "Este endereço não está configurado neste nó",
         "listen_ip_required": "Escolha um endereço",
         "host": "Nome do anfitrião",
-        "host_helper": "Nome público deste servidor, usado para o certificado de DNS over TLS",
+        "host_helper": "Nome público deste servidor, usado para o certificado de DNS over TLS e DNS over HTTPS",
         "lets_encrypt": "Pedir certificado Let's Encrypt",
         "lets_encrypt_helper": "O nome do anfitrião deve resolver para este nó a partir da Internet e a porta 80 deve estar acessível",
         "dot_enabled": "DNS over TLS (porta 853)",
@@ -41,9 +41,18 @@
         "dot_requires_lets_encrypt": "O DNS over TLS requer um nome do anfitrião e um certificado Let's Encrypt",
         "dot_off_warning_title": "O DNS over TLS será desativado",
         "dot_off_warning": "Sem Let's Encrypt não há certificado, por isso o DNS over TLS é desativado ao guardar",
+        "doh_enabled": "DNS over HTTPS",
+        "doh_enabled_helper": "Requer Let's Encrypt. O Traefik serve o DNS over HTTPS na porta 443 do nome do anfitrião. Segue \"Responder a consultas de qualquer rede\": dispositivos fora das redes privadas só podem usar DNS over HTTPS quando essa opção está ativada",
+        "doh_requires_lets_encrypt": "O DNS over HTTPS requer um nome do anfitrião e um certificado Let's Encrypt",
+        "doh_off_warning_title": "O DNS over HTTPS será desativado",
+        "doh_off_warning": "Sem Let's Encrypt não há certificado, por isso o DNS over HTTPS é desativado ao guardar",
+        "doh_route_failed": "Não foi possível criar a rota web para o DNS over HTTPS. Verifique os registos do Traefik e tente novamente.",
+        "doh_rate_limit_title": "Limite de taxa partilhado",
+        "doh_rate_limit_note": "Todos os clientes DNS over HTTPS chegam ao Unbound a partir do mesmo endereço, por isso partilham um único limite de 1000 consultas por segundo enquanto \"Responder a consultas de qualquer rede\" está ativado",
         "port_853_in_use": "A porta 853 já está em uso neste endereço",
         "lets_encrypt_failed": "O pedido do certificado Let's Encrypt falhou. Verifique se o nome do anfitrião resolve para este nó",
-        "invalid_host": "Introduza um nome do anfitrião válido, por exemplo dns.example.org"
+        "invalid_host": "Introduza um nome do anfitrião válido, por exemplo dns.example.org",
+        "domain_already_used_in_traefik": "Outra aplicação já usa este nome do anfitrião. Escolha outro."
     },
     "common": {
         "required": "Required",
@@ -102,7 +111,10 @@
         "dot_port": "Porta DNS over TLS 853",
         "dot_host_name": "Nome do anfitrião DNS over TLS",
         "copy_host_name": "Copiar nome do anfitrião",
-        "host_name_copied": "Nome do anfitrião copiado"
+        "host_name_copied": "Nome do anfitrião copiado",
+        "doh_url": "URL DNS over HTTPS",
+        "copy_doh_url": "Copiar URL",
+        "doh_url_copied": "URL copiado"
     },
     "about": {
         "title": "About"

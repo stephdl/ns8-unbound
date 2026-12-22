@@ -18,6 +18,8 @@ ${dot_traefik}    ${EMPTY}
 @{PRIVATE_NETWORKS}    10.0.0.0/8    172.16.0.0/12    192.168.0.0/16    100.64.0.0/10    fc00::/7    fe80::/10
 # A query for iana.org A with the RD and AD bits: a validating resolver sets AD in a signed answer
 ${AD_QUERY}    b"\\x12\\x34\\x01\\x20\\x00\\x01"+b"\\x00"*6+b"\\x04iana\\x03org\\x00\\x00\\x01\\x00\\x01"
+# A DoH query for nlnetlabs.nl A, a name the health check does not ask, so the query log shows only this one
+${DOH_QUERY}    b"\\x56\\x78\\x01\\x20\\x00\\x01"+b"\\x00"*6+b"\\x09nlnetlabs\\x02nl\\x00\\x00\\x01\\x00\\x01"
 ${UNAVAILABLE_IP}    192.0.2.1
 # A closed and an open domain, a record with PTR on both families, one with PTR off
 ${LOCAL_NAMES}    {"domains":[{"name":"home.arpa","mode":"closed"},{"name":"iana.org","mode":"open"}],
@@ -665,10 +667,10 @@ Node address is known
     Should Be Equal    ${known}    ${{ [True] }}
 
 Configure DoT
-    [Arguments]    ${fields}
+    [Arguments]    ${fields}    ${any_network}=false
     # Validation errors may come on either stream
     ${output}  ${error}  ${rc} =    Execute Command
-    ...    api-cli run module/${module_id}/configure-module --data '{"enabled":true,"listen_ip":"${ip}","dns_any_network":false,${fields}}'
+    ...    api-cli run module/${module_id}/configure-module --data '{"enabled":true,"listen_ip":"${ip}","dns_any_network":${any_network},${fields}}'
     ...    return_rc=True  return_stderr=True
     RETURN    ${output}${error}    ${rc}
 
@@ -691,10 +693,11 @@ DoT is saved as
     Should Be Equal    ${value}    ${lets_encrypt}
 
 Set the DoT environment
+    [Arguments]    ${doh_enabled}=False
     # Let's Encrypt is bypassed: the saved values stand for a granted request, and the
     # certificate comes from the upload. configure-module asks Traefik only when they change.
     ${rc} =    Execute Command
-    ...    runagent -m ${module_id} python3 -c 'import agent; agent.mset_env({"TRAEFIK_HOST": "${DOT_HOST}", "TRAEFIK_LETS_ENCRYPT": "True", "DOT_ENABLED": "True"})'
+    ...    runagent -m ${module_id} python3 -c 'import agent; agent.mset_env({"TRAEFIK_HOST": "${DOT_HOST}", "TRAEFIK_LETS_ENCRYPT": "True", "DOT_ENABLED": "True", "DOH_ENABLED": "${doh_enabled}"})'
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
 
@@ -808,6 +811,88 @@ Port 853 is open to any network
     ${expected} =    Create List    rule family="${ip_family}" destination address="${ip}" port port="853" protocol="tcp" accept
     ${rules} =    DoT rich rules of the address
     Should Be Equal    ${rules}    ${expected}
+
+DoH route
+    [Arguments]    ${traefik}=${EMPTY}
+    # Default Traefik reads the node from the module: pass it once the module is removed
+    IF    not $traefik
+        ${traefik} =    Default Traefik
+    END
+    ${output}  ${rc} =    Execute Command    api-cli run module/${traefik}/get-route --data '{"instance":"${module_id}"}'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ${route} =    Evaluate    json.loads($output)    modules=json
+    RETURN    ${route}
+
+DoH request
+    [Arguments]    ${method}    ${address}=127.0.0.1
+    # Sent on the node to Traefik on address, the test certificate is the only trusted CA
+    ${query} =    Evaluate    ${DOH_QUERY}
+    ${dns} =    Evaluate    base64.urlsafe_b64encode($query).rstrip(b'=').decode()    modules=base64
+    ${body} =    Evaluate    base64.b64encode($query).decode()    modules=base64
+    ${dir} =    Execute Command    mktemp -d
+    ${dir} =    Set Variable    ${dir.strip()}
+    Execute Command    printf '%s\\n' '${dot_cert}' > ${dir}/ca.pem
+    IF    $method == 'POST'
+        Execute Command    echo ${body} | base64 -d > ${dir}/query
+        ${status} =    Execute Command
+        ...    curl -sS --max-time 10 --resolve ${DOT_HOST}:443:${address} --cacert ${dir}/ca.pem -o ${dir}/answer -w '\%{http_code} \%{content_type}' -H 'content-type: application/dns-message' --data-binary @${dir}/query https://${DOT_HOST}/dns-query
+    ELSE
+        ${status} =    Execute Command
+        ...    curl -sS --max-time 10 --resolve ${DOT_HOST}:443:${address} --cacert ${dir}/ca.pem -o ${dir}/answer -w '\%{http_code} \%{content_type}' 'https://${DOT_HOST}/dns-query?dns=${dns}'
+    END
+    ${answer} =    Execute Command    base64 -w0 ${dir}/answer
+    Execute Command    rm -rf ${dir}
+    ${answer} =    Evaluate    base64.b64decode($answer)    modules=base64
+    RETURN    ${status.strip()}    ${answer}
+
+DoH answers
+    [Arguments]    ${method}    ${address}=127.0.0.1
+    ${status}  ${answer} =    DoH request    ${method}    ${address}
+    Should Be Equal    ${status}    200 application/dns-message
+    Should Be Equal As Integers    ${{ $answer[3] & 0x0f }}    0    msg=rcode is not NOERROR
+    Should Be True    int.from_bytes($answer[6:8], 'big') > 0    msg=the answer has no record
+
+DoH is refused by Traefik
+    ${status}  ${answer} =    DoH request    GET
+    Should Start With    ${status}    403
+
+DoH is not served
+    ${status}  ${answer} =    DoH request    GET
+    Should Not Start With    ${status}    200
+
+Pod source addresses
+    # The addresses of the default route interface, which pasta copies into the pod
+    ${output} =    Execute Command
+    ...    runagent -m ${module_id} python3 -c 'import unbound_net; print(" ".join(unbound_net.pod_addresses()))'
+    ${sources} =    Evaluate    $output.split()
+    Should Not Be Empty    ${sources}
+    RETURN    ${sources}
+
+Unbound logged the DoH query from
+    [Arguments]    ${sources}
+    ${logged} =    Execute Command
+    ...    runagent -m ${module_id} podman logs --since 5m unbound-server 2>&1 | grep 'nlnetlabs.nl. A IN'
+    Log    Unbound saw the DoH query as: ${logged}    console=True
+    ${seen} =    Evaluate    re.findall(r'info: (\\S+) nlnetlabs\\.nl\\. A IN', $logged)    modules=re
+    Should Not Be Empty    ${seen}
+    Should Be True    all(map(lambda a, s=$sources: a in s, $seen))    msg=${seen} is not in ${sources}
+
+DoH is saved as
+    [Arguments]    ${doh_enabled}
+    ${value} =    Module environment value    DOH_ENABLED
+    Should Be Equal    ${value}    ${doh_enabled}
+
+Connection is refused
+    [Arguments]    ${address}    ${port}
+    # From the node, with any source address the node owns
+    ${rc} =    Execute Command
+    ...    timeout 5 python3 -c 'import socket,sys; socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=3)' ${address} ${port}
+    ...    return_rc=True  return_stdout=False  return_stderr=False
+    Should Not Be Equal As Integers    ${rc}  0    msg=${address}:${port} accepts connections on the node
+    # From the Robot process, outside the node
+    Run Keyword And Expect Error    *
+    ...    Evaluate    socket.create_connection(($address, int($port)), timeout=3).close()    modules=socket
 
 *** Test Cases ***
 Check if unbound is installed correctly
@@ -1321,6 +1406,12 @@ Check if DoT is refused without Let's Encrypt
     DoT is refused with    "host":"","lets_encrypt":true    invalid_host
     DoT is saved as    False    False
 
+Check if DoH is refused without Let's Encrypt
+    DoT is refused with    "host":"${DOT_HOST}","lets_encrypt":false,"doh_enabled":true    doh_requires_lets_encrypt
+    DoH is saved as    False
+    ${route} =    DoH route
+    Should Be Empty    ${route}
+
 Check if a busy 853 is refused
     ${pid} =    Start a 853 listener on the address
     ${state} =    Port 853 state of the address
@@ -1362,6 +1453,88 @@ Check if DoT serves a test certificate
     Should Be Equal    ${config}[lets_encrypt]    ${TRUE}
     Should Be Equal    ${config}[dot_enabled]    ${TRUE}
 
+Check if DoH answers through Traefik
+    # Any network, as the DoT case left it, so the node loopback passes the route
+    ${output}  ${rc} =    Configure DoT    "doh_enabled":true    true
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    DoH is saved as    True
+    ${port} =    Module environment value    TCP_PORT
+    ${route} =    DoH route
+    Should Be Equal    ${route}[url]    h2c://127.0.0.1:${port}
+    Should Be Equal    ${route}[path]    /dns-query
+    Should Be Equal    ${route}[host]    ${DOT_HOST}
+    Should Be Equal    ${route}[lets_encrypt]    ${FALSE}
+    Should Not Contain    ${route}    ip_allowlist
+    Wait Until Keyword Succeeds    60s    5s    DoH answers    GET
+    DoH answers    POST
+    Wait Until Keyword Succeeds    60s    5s    DoT answers with the AD flag
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[doh_enabled]    ${TRUE}
+
+Check if Traefik reaches Unbound from the expected address
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} sh -c 'printf "server:\\n\\tlog-queries: yes\\n" > unbound.d/zz-test.conf'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    ${rc} =    Execute Command    runagent -m ${module_id} systemctl --user restart unbound-server.service
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Wait Until Keyword Succeeds    60s    2s    Unbound server is active
+    Wait Until Keyword Succeeds    60s    5s    DoH answers    GET
+    # Pasta hands the connection to the pod eth0 address from a node address, not from 127.0.0.1
+    ${sources} =    Pod source addresses
+    Wait Until Keyword Succeeds    30s    5s    Unbound logged the DoH query from    ${sources}
+    [Teardown]    Remove the query log
+
+Check if the DoH port is on loopback only
+    ${port} =    Module environment value    TCP_PORT
+    ${ports} =    Pod port bindings
+    Should Be Equal    ${{ sorted($ports) }}    ${{ ['53/tcp', '53/udp', '5380/tcp', '853/tcp'] }}
+    ${bindings} =    Evaluate    sorted(map(lambda b: (b['HostIp'], b['HostPort']), $ports['5380/tcp']))
+    Should Be Equal    ${bindings}    ${{ [('127.0.0.1', $port)] }}
+    ${sockets} =    Execute Command    ss -Hlnt | awk '{print $4}' | grep -E ':(5380|${port})$' | sort -u
+    Should Be Equal    ${sockets.strip()}    127.0.0.1:${port}
+    ${config} =    Read configuration
+    ${addresses} =    Set Variable    ${config}[addresses]
+    FOR    ${item}    IN    @{addresses}
+        Connection is refused    ${item}[address]    ${port}
+        Connection is refused    ${item}[address]    5380
+    END
+
+Check if the DoH route follows allowed networks
+    Enable on the address    false
+    DoH is saved as    True
+    ${route} =    DoH route
+    Should Be Equal    ${{ sorted($route['ip_allowlist']) }}    ${{ sorted($PRIVATE_NETWORKS) }}
+    # The node loopback is not a private network
+    Wait Until Keyword Succeeds    30s    5s    DoH is refused by Traefik
+    # A private client passes the route, and Unbound answers the node address pasta gives it
+    ${private} =    Evaluate    ipaddress.ip_address($ip).is_private    modules=ipaddress
+    IF    $private
+        Wait Until Keyword Succeeds    60s    5s    DoH answers    GET    ${ip}
+        DoH answers    POST    ${ip}
+    END
+    Enable on the address    true
+    ${route} =    DoH route
+    Should Not Contain    ${route}    ip_allowlist
+    Wait Until Keyword Succeeds    60s    5s    DoH answers    GET
+
+Check if DoH off removes the route
+    ${output}  ${rc} =    Configure DoT    "doh_enabled":false    true
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    DoH is saved as    False
+    ${route} =    DoH route
+    Should Be Empty    ${route}
+    Wait Until Keyword Succeeds    60s    2s    Services are active
+    ${ports} =    Pod port bindings
+    Should Not Contain    ${ports}    5380/tcp
+    Wait Until Keyword Succeeds    30s    5s    DoH is not served
+    Wait Until Keyword Succeeds    60s    5s    DoT answers with the AD flag
+    # On again for the next cases
+    ${output}  ${rc} =    Configure DoT    "doh_enabled":true    true
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    Wait Until Keyword Succeeds    60s    5s    DoH answers    GET
+
 Check if the 853 rule follows allowed networks
     Port 853 is open to any network
     Enable on the address    false
@@ -1395,12 +1568,15 @@ Check if Let's Encrypt off turns DoT off
     Should Be Equal    ${state}    free
     ${ports} =    Pod port bindings
     Should Be Equal    ${{ sorted($ports) }}    ${{ ['53/tcp', '53/udp'] }}
+    DoH is saved as    False
+    ${route} =    DoH route
+    Should Be Empty    ${route}
 
 Check if restore brings back the scalars, the local names and the forwards
     # any network on, so the restore proves the value is kept and not reset
     Enable on the address    true
-    # DoT saved on, so the restore proves it comes back off
-    Set the DoT environment
+    # DoT and DoH saved on, so the restore proves they come back off
+    Set the DoT environment    True
     Save local names    ${LOCAL_NAMES}
     Save forwards    ${FORWARDS}
     Save cluster names    ["${ROUTE_HOST}"]    false
@@ -1419,7 +1595,12 @@ Check if restore brings back the scalars, the local names and the forwards
     Should Be Equal    ${config}[host]    ${DOT_HOST}
     Should Be Equal    ${config}[lets_encrypt]    ${FALSE}
     Should Be Equal    ${config}[dot_enabled]    ${FALSE}
+    Should Be Equal    ${config}[doh_enabled]    ${FALSE}
     Wait Until Keyword Succeeds    60s    2s    Services are active
+    ${route} =    DoH route
+    Should Be Empty    ${route}
+    ${ports} =    Pod port bindings
+    Should Not Contain    ${ports}    5380/tcp
     Local names are    ${LOCAL_NAMES}
     Forwards are    ${FORWARDS}
     Wait Until Keyword Succeeds    30s    2s    Query answers    nas.home.arpa A    A    192.168.1.10
@@ -1466,6 +1647,7 @@ Check if a clone comes back disabled on a busy address
     Should Be Equal    ${config}[dns_any_network]    ${TRUE}
     # The source has auto-fill off since the restore case
     Should Be Equal    ${config}[autofill_enabled]    ${FALSE}
+    Should Be Equal    ${config}[doh_enabled]    ${FALSE}
     Services are not active    ${clone_id}
     Services are active
     [Teardown]    Run Keyword If    $clone_id    Execute Command    remove-module --no-preserve ${clone_id}
@@ -1483,6 +1665,14 @@ Check if disabling frees port 53
     Should Be Empty    ${rules}
 
 Check if unbound is removed correctly
+    # DoH on, so the removal has a route to delete
+    Set the DoT environment    True
+    Enable on the address
+    ${traefik} =    Default Traefik
+    ${route} =    DoH route    ${traefik}
+    Should Not Be Empty    ${route}
     ${rc} =    Execute Command    remove-module --no-preserve ${module_id}
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
+    ${route} =    DoH route    ${traefik}
+    Should Be Empty    ${route}

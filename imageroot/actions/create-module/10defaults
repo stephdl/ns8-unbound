@@ -20,4 +20,6 @@ agent.mset_env({
     "TRAEFIK_LETS_ENCRYPT": "False",
     "DOT_ENABLED": "False",
     "DOT_PUBLISH": "",
+    "DOH_ENABLED": "False",
+    "DOH_PUBLISH": "",
 })

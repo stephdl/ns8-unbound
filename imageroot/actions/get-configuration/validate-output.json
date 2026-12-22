@@ -12,6 +12,7 @@
             "host": "dns.example.org",
             "lets_encrypt": true,
             "dot_enabled": true,
+            "doh_enabled": true,
             "listen_ip_unavailable": false,
             "addresses": [
                 {
@@ -38,6 +39,7 @@
         "host",
         "lets_encrypt",
         "dot_enabled",
+        "doh_enabled",
         "listen_ip_unavailable",
         "addresses"
     ],
@@ -67,6 +69,10 @@
         "dot_enabled": {
             "type": "boolean",
             "description": "True when DNS over TLS is served on listen_ip port 853"
+        },
+        "doh_enabled": {
+            "type": "boolean",
+            "description": "True when DNS over HTTPS is served on https://host/dns-query through Traefik"
         },
         "listen_ip_unavailable": {
             "type": "boolean",

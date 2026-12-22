@@ -33,7 +33,7 @@
         "listen_ip_unknown": "Diese Adresse ist auf diesem Knoten nicht konfiguriert",
         "listen_ip_required": "Adresse auswählen",
         "host": "Hostname",
-        "host_helper": "Öffentlicher Name dieses Servers, verwendet für das DNS-over-TLS-Zertifikat",
+        "host_helper": "Öffentlicher Name dieses Servers, verwendet für das Zertifikat von DNS over TLS und DNS over HTTPS",
         "lets_encrypt": "Let's-Encrypt-Zertifikat anfordern",
         "lets_encrypt_helper": "Der Hostname muss aus dem Internet auf diesen Knoten auflösen, und Port 80 muss erreichbar sein",
         "dot_enabled": "DNS over TLS (Port 853)",
@@ -41,9 +41,18 @@
         "dot_requires_lets_encrypt": "DNS over TLS erfordert einen Hostnamen und ein Let's-Encrypt-Zertifikat",
         "dot_off_warning_title": "DNS over TLS wird deaktiviert",
         "dot_off_warning": "Ohne Let's Encrypt gibt es kein Zertifikat, daher wird DNS over TLS beim Speichern deaktiviert",
+        "doh_enabled": "DNS over HTTPS",
+        "doh_enabled_helper": "Erfordert Let's Encrypt. Traefik stellt DNS over HTTPS auf Port 443 des Hostnamens bereit. Es folgt \"Anfragen aus jedem Netzwerk beantworten\": Geräte außerhalb der privaten Netzwerke können DNS over HTTPS nur nutzen, wenn diese Option aktiviert ist",
+        "doh_requires_lets_encrypt": "DNS over HTTPS erfordert einen Hostnamen und ein Let's-Encrypt-Zertifikat",
+        "doh_off_warning_title": "DNS over HTTPS wird deaktiviert",
+        "doh_off_warning": "Ohne Let's Encrypt gibt es kein Zertifikat, daher wird DNS over HTTPS beim Speichern deaktiviert",
+        "doh_route_failed": "Die Webroute für DNS over HTTPS konnte nicht erstellt werden. Prüfen Sie die Traefik-Logs und versuchen Sie es erneut.",
+        "doh_rate_limit_title": "Gemeinsames Ratenlimit",
+        "doh_rate_limit_note": "Alle DNS-over-HTTPS-Clients erreichen Unbound von derselben Adresse, daher teilen sie sich ein Ratenlimit von 1000 Anfragen pro Sekunde, solange \"Anfragen aus jedem Netzwerk beantworten\" aktiviert ist",
         "port_853_in_use": "Port 853 wird auf dieser Adresse bereits verwendet",
         "lets_encrypt_failed": "Die Anforderung des Let's-Encrypt-Zertifikats ist fehlgeschlagen. Prüfen Sie, ob der Hostname auf diesen Knoten auflöst",
-        "invalid_host": "Geben Sie einen gültigen Hostnamen ein, zum Beispiel dns.example.org"
+        "invalid_host": "Geben Sie einen gültigen Hostnamen ein, zum Beispiel dns.example.org",
+        "domain_already_used_in_traefik": "Eine andere Anwendung verwendet diesen Hostnamen bereits. Wählen Sie einen anderen."
     },
     "common": {
         "required": "Erforderlich",
@@ -102,7 +111,10 @@
         "dot_port": "DNS-over-TLS-Port 853",
         "dot_host_name": "DNS-over-TLS-Hostname",
         "copy_host_name": "Hostname kopieren",
-        "host_name_copied": "Hostname kopiert"
+        "host_name_copied": "Hostname kopiert",
+        "doh_url": "DNS-over-HTTPS-URL",
+        "copy_doh_url": "URL kopieren",
+        "doh_url_copied": "URL kopiert"
     },
     "about": {
         "title": "Über"

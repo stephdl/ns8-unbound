@@ -33,6 +33,7 @@ config = {
     "host": os.getenv("TRAEFIK_HOST", ""),
     "lets_encrypt": os.getenv("TRAEFIK_LETS_ENCRYPT") == "True",
     "dot_enabled": os.getenv("DOT_ENABLED") == "True",
+    "doh_enabled": os.getenv("DOH_ENABLED") == "True",
     # A restore or clone on a node without the saved address, or a removed NIC
     "listen_ip_unavailable": listen_ip != "" and listen_ip not in [item["address"] for item in addresses],
     "addresses": addresses,

@@ -56,7 +56,10 @@
         "dot_port": "Порт DNS over TLS 853",
         "dot_host_name": "Ім'я хоста DNS over TLS",
         "copy_host_name": "Копіювати ім'я хоста",
-        "host_name_copied": "Ім'я хоста скопійовано"
+        "host_name_copied": "Ім'я хоста скопійовано",
+        "doh_url": "URL DNS over HTTPS",
+        "copy_doh_url": "Копіювати URL",
+        "doh_url_copied": "URL скопійовано"
     },
     "settings": {
         "title": "Налаштування",
@@ -79,7 +82,7 @@
         "listen_ip_unknown": "Ця адреса не налаштована на цьому вузлі",
         "listen_ip_required": "Виберіть адресу",
         "host": "Ім'я хоста",
-        "host_helper": "Публічне ім'я цього сервера, використовується для сертифіката DNS over TLS",
+        "host_helper": "Публічне ім'я цього сервера, використовується для сертифіката DNS over TLS і DNS over HTTPS",
         "lets_encrypt": "Запитати сертифікат Let's Encrypt",
         "lets_encrypt_helper": "Ім'я хоста має розпізнаватися з інтернету на цей вузол, а порт 80 має бути доступним",
         "dot_enabled": "DNS over TLS (порт 853)",
@@ -87,9 +90,18 @@
         "dot_requires_lets_encrypt": "Для DNS over TLS потрібні ім'я хоста та сертифікат Let's Encrypt",
         "dot_off_warning_title": "DNS over TLS буде вимкнено",
         "dot_off_warning": "Без Let's Encrypt немає сертифіката, тому DNS over TLS буде вимкнено під час збереження",
+        "doh_enabled": "DNS over HTTPS",
+        "doh_enabled_helper": "Потрібен Let's Encrypt. Traefik обслуговує DNS over HTTPS на порту 443 імені хоста. Слідує опції \"Відповідати на запити з будь-якої мережі\": пристрої поза приватними мережами можуть використовувати DNS over HTTPS лише коли цю опцію ввімкнено",
+        "doh_requires_lets_encrypt": "Для DNS over HTTPS потрібні ім'я хоста та сертифікат Let's Encrypt",
+        "doh_off_warning_title": "DNS over HTTPS буде вимкнено",
+        "doh_off_warning": "Без Let's Encrypt немає сертифіката, тому DNS over HTTPS буде вимкнено під час збереження",
+        "doh_route_failed": "Не вдалося створити веб-маршрут для DNS over HTTPS. Перевірте журнали Traefik і спробуйте ще раз.",
+        "doh_rate_limit_title": "Спільне обмеження частоти",
+        "doh_rate_limit_note": "Усі клієнти DNS over HTTPS звертаються до Unbound з однієї адреси, тому вони мають спільне обмеження 1000 запитів за секунду, поки опцію \"Відповідати на запити з будь-якої мережі\" ввімкнено",
         "port_853_in_use": "Порт 853 вже використовується на цій адресі",
         "lets_encrypt_failed": "Не вдалося отримати сертифікат Let's Encrypt. Перевірте, що ім'я хоста розпізнається на цей вузол",
-        "invalid_host": "Введіть дійсне ім'я хоста, наприклад dns.example.org"
+        "invalid_host": "Введіть дійсне ім'я хоста, наприклад dns.example.org",
+        "domain_already_used_in_traefik": "Інша програма вже використовує це ім'я хоста. Виберіть інше."
     },
     "about": {
         "title": "Про застосунок"
