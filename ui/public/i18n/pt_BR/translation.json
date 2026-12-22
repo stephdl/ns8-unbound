@@ -52,7 +52,11 @@
         "dns_server_address": "Endereço do servidor DNS",
         "copy_address": "Copiar endereço",
         "address_copied": "Endereço copiado",
-        "unbound_not_running": "O Unbound não está em execução"
+        "unbound_not_running": "O Unbound não está em execução",
+        "dot_port": "Porta DNS over TLS 853",
+        "dot_host_name": "Nome do host DNS over TLS",
+        "copy_host_name": "Copiar nome do host",
+        "host_name_copied": "Nome do host copiado"
     },
     "error": {
         "403": "Operation not authorized",
@@ -109,7 +113,19 @@
         "listen_ip_unavailable": "O endereço {address} não está configurado neste nó, então o resolvedor está desativado. Escolha um novo endereço e ative o resolvedor novamente.",
         "port_53_in_use": "A porta 53 já está em uso neste endereço",
         "listen_ip_unknown": "Este endereço não está configurado neste nó",
-        "listen_ip_required": "Escolha um endereço"
+        "listen_ip_required": "Escolha um endereço",
+        "host": "Nome do host",
+        "host_helper": "Nome público deste servidor, usado para o certificado de DNS over TLS",
+        "lets_encrypt": "Solicitar certificado Let's Encrypt",
+        "lets_encrypt_helper": "O nome do host deve resolver para este nó a partir da Internet e a porta 80 deve estar acessível",
+        "dot_enabled": "DNS over TLS (porta 853)",
+        "dot_enabled_helper": "Requer Let's Encrypt. A porta 853 segue \"Responder a consultas de qualquer rede\": dispositivos fora das redes privadas só podem usar DNS over TLS quando essa opção está ativada",
+        "dot_requires_lets_encrypt": "O DNS over TLS requer um nome do host e um certificado Let's Encrypt",
+        "dot_off_warning_title": "O DNS over TLS será desativado",
+        "dot_off_warning": "Sem Let's Encrypt não há certificado, então o DNS over TLS é desativado ao salvar",
+        "port_853_in_use": "A porta 853 já está em uso neste endereço",
+        "lets_encrypt_failed": "A solicitação do certificado Let's Encrypt falhou. Verifique se o nome do host resolve para este nó",
+        "invalid_host": "Digite um nome do host válido, por exemplo dns.example.org"
     },
     "local_names": {
         "title": "Nomes locais",

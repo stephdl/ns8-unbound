@@ -31,7 +31,19 @@
         "listen_ip_unavailable": "Die Adresse {address} ist auf diesem Knoten nicht konfiguriert, daher ist der Resolver deaktiviert. Wählen Sie eine neue Adresse und aktivieren Sie den Resolver erneut.",
         "port_53_in_use": "Port 53 ist auf dieser Adresse bereits belegt",
         "listen_ip_unknown": "Diese Adresse ist auf diesem Knoten nicht konfiguriert",
-        "listen_ip_required": "Adresse auswählen"
+        "listen_ip_required": "Adresse auswählen",
+        "host": "Hostname",
+        "host_helper": "Öffentlicher Name dieses Servers, verwendet für das DNS-over-TLS-Zertifikat",
+        "lets_encrypt": "Let's-Encrypt-Zertifikat anfordern",
+        "lets_encrypt_helper": "Der Hostname muss aus dem Internet auf diesen Knoten auflösen, und Port 80 muss erreichbar sein",
+        "dot_enabled": "DNS over TLS (Port 853)",
+        "dot_enabled_helper": "Erfordert Let's Encrypt. Port 853 folgt \"Anfragen aus jedem Netzwerk beantworten\": Geräte außerhalb der privaten Netzwerke können DNS over TLS nur nutzen, wenn diese Option aktiviert ist",
+        "dot_requires_lets_encrypt": "DNS over TLS erfordert einen Hostnamen und ein Let's-Encrypt-Zertifikat",
+        "dot_off_warning_title": "DNS over TLS wird deaktiviert",
+        "dot_off_warning": "Ohne Let's Encrypt gibt es kein Zertifikat, daher wird DNS over TLS beim Speichern deaktiviert",
+        "port_853_in_use": "Port 853 wird auf dieser Adresse bereits verwendet",
+        "lets_encrypt_failed": "Die Anforderung des Let's-Encrypt-Zertifikats ist fehlgeschlagen. Prüfen Sie, ob der Hostname auf diesen Knoten auflöst",
+        "invalid_host": "Geben Sie einen gültigen Hostnamen ein, zum Beispiel dns.example.org"
     },
     "common": {
         "required": "Erforderlich",
@@ -86,7 +98,11 @@
         "dns_server_address": "DNS-Server-Adresse",
         "copy_address": "Adresse kopieren",
         "address_copied": "Adresse kopiert",
-        "unbound_not_running": "Unbound läuft nicht"
+        "unbound_not_running": "Unbound läuft nicht",
+        "dot_port": "DNS-over-TLS-Port 853",
+        "dot_host_name": "DNS-over-TLS-Hostname",
+        "copy_host_name": "Hostname kopieren",
+        "host_name_copied": "Hostname kopiert"
     },
     "about": {
         "title": "Über"

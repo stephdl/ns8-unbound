@@ -31,7 +31,19 @@
         "listen_ip_unavailable": "{address} helbidea ez dago nodo honetan konfiguratuta, beraz ebazlea desgaituta dago. Aukeratu helbide berri bat eta gaitu berriro ebazlea.",
         "port_53_in_use": "53 ataka dagoeneko erabilita dago helbide honetan",
         "listen_ip_unknown": "Helbide hau ez dago nodo honetan konfiguratuta",
-        "listen_ip_required": "Aukeratu helbide bat"
+        "listen_ip_required": "Aukeratu helbide bat",
+        "host": "Ostalari-izena",
+        "host_helper": "Zerbitzari honen izen publikoa, DNS over TLS ziurtagirirako erabiltzen dena",
+        "lets_encrypt": "Eskatu Let's Encrypt ziurtagiria",
+        "lets_encrypt_helper": "Ostalari-izenak Internetetik nodo honetara ebatzi behar du, eta 80 portua eskuragarri egon behar du",
+        "dot_enabled": "DNS over TLS (853 portua)",
+        "dot_enabled_helper": "Let's Encrypt behar du. 853 portuak \"Erantzun edozein saretako kontsultei\" aukera jarraitzen du: sare pribatuetatik kanpoko gailuek aukera hori gaituta dagoenean bakarrik erabil dezakete DNS over TLS",
+        "dot_requires_lets_encrypt": "DNS over TLS-ek ostalari-izen bat eta Let's Encrypt ziurtagiri bat behar ditu",
+        "dot_off_warning_title": "DNS over TLS desgaitu egingo da",
+        "dot_off_warning": "Let's Encrypt gabe ez dago ziurtagiririk, beraz DNS over TLS desgaitu egiten da gordetzean",
+        "port_853_in_use": "853 portua dagoeneko erabiltzen ari da helbide honetan",
+        "lets_encrypt_failed": "Let's Encrypt ziurtagiriaren eskaerak huts egin du. Egiaztatu ostalari-izenak nodo honetara ebazten duela",
+        "invalid_host": "Idatzi baliozko ostalari-izen bat, adibidez dns.example.org"
     },
     "common": {
         "required": "Beharrezkoa",
@@ -86,7 +98,11 @@
         "dns_server_address": "DNS zerbitzariaren helbidea",
         "copy_address": "Kopiatu helbidea",
         "address_copied": "Helbidea kopiatuta",
-        "unbound_not_running": "Unbound ez dago martxan"
+        "unbound_not_running": "Unbound ez dago martxan",
+        "dot_port": "DNS over TLS 853 portua",
+        "dot_host_name": "DNS over TLS ostalari-izena",
+        "copy_host_name": "Kopiatu ostalari-izena",
+        "host_name_copied": "Ostalari-izena kopiatu da"
     },
     "about": {
         "title": "Honi buruz"

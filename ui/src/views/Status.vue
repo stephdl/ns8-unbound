@@ -180,6 +180,19 @@
                   hideExpandButton
                   >{{ configuration.listen_ip }}</NsCodeSnippet
                 >
+                <template v-if="configuration.dot_enabled">
+                  <div class="devices-label mg-top">
+                    {{ $t("status.dot_host_name") }}
+                  </div>
+                  <NsCodeSnippet
+                    :copyTooltip="$t('status.copy_host_name')"
+                    :copyFeedback="$t('status.host_name_copied')"
+                    :feedbackAriaLabel="$t('status.host_name_copied')"
+                    :wrapText="true"
+                    hideExpandButton
+                    >{{ configuration.host }}</NsCodeSnippet
+                  >
+                </template>
               </div>
             </template>
           </NsInfoCard>
@@ -441,6 +454,8 @@ export default {
       configuration: {
         enabled: false,
         listen_ip: "",
+        host: "",
+        dot_enabled: false,
         addresses: [],
       },
       health: null,
@@ -506,6 +521,15 @@ export default {
               : { text: this.$t("status.port_closed"), status: "error" }),
           }
         );
+        if (config.dot_enabled) {
+          rows.push({
+            key: "dot_port",
+            label: "status.dot_port",
+            ...(address && address.port_853 === "in_use_by_module"
+              ? { text: this.$t("status.port_open"), status: "success" }
+              : { text: this.$t("status.port_closed"), status: "error" }),
+          });
+        }
       }
       return rows;
     },
@@ -1047,6 +1071,10 @@ export default {
 .devices-label {
   margin-bottom: $spacing-02;
   color: $text-02;
+}
+
+.devices-label.mg-top {
+  margin-top: $spacing-05;
 }
 
 .break-word {

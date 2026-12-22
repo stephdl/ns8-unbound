@@ -52,7 +52,11 @@
         "dns_server_address": "Indirizzo del server DNS",
         "copy_address": "Copia indirizzo",
         "address_copied": "Indirizzo copiato",
-        "unbound_not_running": "Unbound non è in esecuzione"
+        "unbound_not_running": "Unbound non è in esecuzione",
+        "dot_port": "Porta DNS over TLS 853",
+        "dot_host_name": "Nome host DNS over TLS",
+        "copy_host_name": "Copia nome host",
+        "host_name_copied": "Nome host copiato"
     },
     "settings": {
         "save": "Salva",
@@ -73,7 +77,19 @@
         "listen_ip_unavailable": "L'indirizzo {address} non è configurato su questo nodo, quindi il resolver è disabilitato. Scegli un nuovo indirizzo e abilita di nuovo il resolver.",
         "port_53_in_use": "La porta 53 è già in uso su questo indirizzo",
         "listen_ip_unknown": "Questo indirizzo non è configurato su questo nodo",
-        "listen_ip_required": "Scegli un indirizzo"
+        "listen_ip_required": "Scegli un indirizzo",
+        "host": "Nome host",
+        "host_helper": "Nome pubblico di questo server, usato per il certificato DNS over TLS",
+        "lets_encrypt": "Richiedi certificato Let's Encrypt",
+        "lets_encrypt_helper": "Il nome host deve risolvere verso questo nodo da Internet e la porta 80 deve essere raggiungibile",
+        "dot_enabled": "DNS over TLS (porta 853)",
+        "dot_enabled_helper": "Richiede Let's Encrypt. La porta 853 segue \"Rispondi alle query da qualsiasi rete\": i dispositivi fuori dalle reti private possono usare DNS over TLS solo quando questa opzione è attiva",
+        "dot_requires_lets_encrypt": "DNS over TLS richiede un nome host e un certificato Let's Encrypt",
+        "dot_off_warning_title": "DNS over TLS verrà disattivato",
+        "dot_off_warning": "Senza Let's Encrypt non c'è alcun certificato, quindi DNS over TLS viene disattivato al salvataggio",
+        "port_853_in_use": "La porta 853 è già in uso su questo indirizzo",
+        "lets_encrypt_failed": "La richiesta del certificato Let's Encrypt è fallita. Verifica che il nome host risolva verso questo nodo",
+        "invalid_host": "Inserisci un nome host valido, per esempio dns.example.org"
     },
     "error": {
         "error": "Errore",

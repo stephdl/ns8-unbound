@@ -93,6 +93,75 @@
                   :showCloseButton="false"
                 />
               </div>
+              <NsTextInput
+                v-model.trim="host"
+                :label="$t('settings.host')"
+                placeholder="dns.example.org"
+                :helper-text="$t('settings.host_helper')"
+                :invalid-message="error.host"
+                :disabled="isFormDisabled"
+                class="mg-bottom"
+                ref="host"
+              />
+              <div ref="lets_encrypt" tabindex="-1">
+                <NsToggle
+                  value="letsEncrypt"
+                  :label="$t('settings.lets_encrypt')"
+                  v-model="isLetsEncryptEnabled"
+                  :disabled="isFormDisabled"
+                  class="mg-bottom"
+                >
+                  <template slot="tooltip">{{
+                    $t("settings.lets_encrypt_helper")
+                  }}</template>
+                  <template slot="text-left">{{
+                    core.$t("common.disabled")
+                  }}</template>
+                  <template slot="text-right">{{
+                    core.$t("common.enabled")
+                  }}</template>
+                </NsToggle>
+                <NsInlineNotification
+                  v-if="savedDotEnabled && !isLetsEncryptEnabled"
+                  kind="warning"
+                  :title="$t('settings.dot_off_warning_title')"
+                  :description="$t('settings.dot_off_warning')"
+                  :showCloseButton="false"
+                />
+                <NsInlineNotification
+                  v-if="error.lets_encrypt"
+                  kind="error"
+                  :title="$t('settings.lets_encrypt')"
+                  :description="error.lets_encrypt"
+                  :showCloseButton="false"
+                />
+              </div>
+              <div ref="dot_enabled" tabindex="-1">
+                <NsToggle
+                  value="dotEnabled"
+                  :label="$t('settings.dot_enabled')"
+                  v-model="isDotEnabled"
+                  :disabled="isFormDisabled || !isLetsEncryptEnabled"
+                  class="mg-bottom"
+                >
+                  <template slot="tooltip">{{
+                    $t("settings.dot_enabled_helper")
+                  }}</template>
+                  <template slot="text-left">{{
+                    core.$t("common.disabled")
+                  }}</template>
+                  <template slot="text-right">{{
+                    core.$t("common.enabled")
+                  }}</template>
+                </NsToggle>
+                <NsInlineNotification
+                  v-if="error.dot_enabled"
+                  kind="error"
+                  :title="$t('settings.dot_enabled')"
+                  :description="error.dot_enabled"
+                  :showCloseButton="false"
+                />
+              </div>
             </template>
             <cv-row v-if="error.configureModule">
               <cv-column>
@@ -150,6 +219,10 @@ export default {
       isEnabled: false,
       listenIp: "",
       isDnsAnyNetwork: false,
+      host: "",
+      isLetsEncryptEnabled: false,
+      isDotEnabled: false,
+      savedDotEnabled: false,
       savedListenIp: "",
       addresses: [],
       loading: {
@@ -162,6 +235,9 @@ export default {
         enabled: "",
         listen_ip: "",
         dns_any_network: "",
+        host: "",
+        lets_encrypt: "",
+        dot_enabled: "",
       },
     };
   },
@@ -194,6 +270,18 @@ export default {
   watch: {
     listenIp() {
       this.error.listen_ip = "";
+    },
+    host() {
+      this.error.host = "";
+    },
+    isLetsEncryptEnabled(value) {
+      this.error.lets_encrypt = "";
+      if (!value) {
+        this.isDotEnabled = false;
+      }
+    },
+    isDotEnabled() {
+      this.error.dot_enabled = "";
     },
   },
   beforeRouteEnter(to, from, next) {
@@ -260,6 +348,10 @@ export default {
       this.isEnabled = config.enabled;
       this.listenIp = config.listen_ip;
       this.isDnsAnyNetwork = config.dns_any_network;
+      this.host = config.host || "";
+      this.isLetsEncryptEnabled = !!config.lets_encrypt;
+      this.isDotEnabled = !!config.dot_enabled;
+      this.savedDotEnabled = !!config.dot_enabled;
       this.savedListenIp = config.listen_ip;
     },
     validateConfigureModule() {
@@ -281,8 +373,10 @@ export default {
         const field = validationError.field;
 
         if (field !== "(root)") {
-          // set i18n error message
-          this.error[field] = this.$t("settings." + validationError.error);
+          // the schema reports a bad host name by validator name, not by key
+          const errorKey =
+            field === "host" ? "invalid_host" : validationError.error;
+          this.error[field] = this.$t("settings." + errorKey);
 
           if (!focusAlreadySet) {
             this.focusElement(field);
@@ -326,6 +420,9 @@ export default {
             enabled: this.isEnabled,
             listen_ip: this.listenIp,
             dns_any_network: this.isDnsAnyNetwork,
+            host: this.host,
+            lets_encrypt: this.isLetsEncryptEnabled,
+            dot_enabled: this.isDotEnabled,
           },
           extra: {
             title: this.$t("settings.configure_instance", {
