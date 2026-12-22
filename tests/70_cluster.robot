@@ -135,7 +135,43 @@ Check if get-forwards has no automatic forward without Samba
     ${forwards} =    Evaluate    json.loads($output)    modules=json
     Should Be Empty    ${forwards}[automatic_forwards]
 
+Check if a realm forward to a pod address is not written
+    ${sources} =    Pod source addresses
+    ${own} =    Set Variable    ${sources}[0]
+    ${text} =    Execute Command    runagent -m ${module_id} cat cluster-names.json
+    ${realms} =    Evaluate    [{'domain': 'self.example.test', 'servers': [$own]}, {'domain': 'mixed.example.test', 'servers': [$own, '192.0.2.53']}]
+    ${data} =    Evaluate    json.dumps(dict(json.loads($text), realms=$realms))    modules=json
+    Write a module file    cluster-names.json    ${data}
+    # set-forwards compiles from the stored snapshot, the stored forwards stay as they are
+    Save forwards    ${FORWARDS}
+    ${conf} =    Local conf
+    Should Not Contain    ${conf}    name: "self.example.test."
+    Should Contain    ${conf}    name: "mixed.example.test."
+    ${block} =    Evaluate    re.search(r'name: "mixed\\.example\\.test\\.".*?(?=^forward-zone:|\\Z)', $conf, re.S | re.M).group(0)    modules=re
+    Should Contain    ${block}    forward-addr: 192.0.2.53
+    Should Not Contain    ${block}    forward-addr: ${own}
+    # The action output must match the schema the module ships
+    ${output}  ${error}  ${rc} =    Execute Command
+    ...    api-cli run module/${module_id}/get-forwards --data '{}' | /usr/local/agent/pyenv/bin/python3 -c 'import json,sys,jsonschema; d=json.load(sys.stdin); jsonschema.validate(d, json.load(open("/home/${module_id}/.config/actions/get-forwards/validate-output.json"))); print(json.dumps(d))'
+    ...    return_rc=True  return_stderr=True
+    Should Be Equal As Integers    ${rc}  0    msg=${error}
+    ${forwards} =    Evaluate    json.loads($output)    modules=json
+    ${rows} =    Evaluate    {r['domain']: r for r in $forwards['automatic_forwards']}
+    Should Be Equal    ${rows}[self.example.test][own_servers]    ${{ [$own] }}
+    Should Be Equal    ${rows}[self.example.test][overridden]    ${FALSE}
+    Should Be Equal    ${rows}[mixed.example.test][own_servers]    ${{ [$own] }}
+    Should Be Equal    ${rows}[mixed.example.test][overridden]    ${FALSE}
+    Should Be Equal    ${rows}[mixed.example.test][servers]    ${{ sorted([$own, '192.0.2.53'], key=lambda a: tuple(map(int, a.split('.')))) }}
+    [Teardown]    Run Keywords    Refresh cluster names
+    ...    AND    Local conf lacks the realms
+
 Check if deleting the route removes its name
     Delete the test route
     Wait Until Keyword Succeeds    60s    2s    Local conf lacks the name    ${ROUTE_HOST}
     [Teardown]    Run Keywords    Delete the test route    AND    Save cluster names
+
+*** Keywords ***
+Local conf lacks the realms
+    ${conf} =    Local conf
+    Should Not Contain    ${conf}    name: "self.example.test."
+    Should Not Contain    ${conf}    name: "mixed.example.test."
