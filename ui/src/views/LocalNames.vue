@@ -78,6 +78,7 @@ import {
 } from "@nethserver/ns8-ui-lib";
 import LocalRecords from "@/components/local-names/LocalRecords";
 import ClusterNodes from "@/components/local-names/ClusterNodes";
+import { plainDomains } from "@/components/local-names/validationErrors";
 
 export default {
   name: "LocalNames",
@@ -217,9 +218,9 @@ export default {
       this.records = taskResult.output.records;
       this.loading.getLocalNames = false;
     },
-    // Every save sends both full lists, so the stored domains are kept.
-    // Resolves to { ok } or { validationErrors } or { errorMessage }.
-    saveLocalNames(domains, records) {
+    // Reads the stored domains first: the page copy can be stale after a command line change.
+    // Takes the records to save. Resolves to { ok } or { validationErrors, sent } or { errorMessage }.
+    saveLocalNames(records) {
       return new Promise((resolve) => {
         this.loading.setLocalNames = true;
         const taskAction = "set-local-names";
@@ -228,38 +229,72 @@ export default {
           this.loading.setLocalNames = false;
           resolve(result);
         };
+        const sendSave = (domains) => {
+          const sent = { domains: plainDomains(domains), records };
+
+          this.core.$root.$once(
+            `${taskAction}-aborted-${eventId}`,
+            (taskResult, taskContext) => {
+              console.error(`${taskContext.action} aborted`, taskResult);
+              done({ errorMessage: this.$t("error.generic_error") });
+            }
+          );
+          this.core.$root.$once(
+            `${taskAction}-validation-failed-${eventId}`,
+            (validationErrors) => done({ validationErrors, sent })
+          );
+          this.core.$root.$once(`${taskAction}-completed-${eventId}`, () => {
+            done({ ok: true });
+            this.getLocalNames();
+            // a manual record can replace a cluster name
+            this.getClusterNames();
+          });
+
+          to(
+            this.createModuleTaskForApp(this.instanceName, {
+              action: taskAction,
+              data: sent,
+              extra: {
+                title: this.$t("action." + taskAction),
+                description: this.$t("common.processing"),
+                eventId,
+              },
+            })
+          ).then(([err]) => {
+            if (err) {
+              console.error(`error creating task ${taskAction}`, err);
+              done({ errorMessage: this.getErrorMessage(err) });
+            }
+          });
+        };
+
+        const readAction = "get-local-names";
+        const readEventId = this.getUuid();
 
         this.core.$root.$once(
-          `${taskAction}-aborted-${eventId}`,
+          `${readAction}-aborted-${readEventId}`,
           (taskResult, taskContext) => {
             console.error(`${taskContext.action} aborted`, taskResult);
             done({ errorMessage: this.$t("error.generic_error") });
           }
         );
         this.core.$root.$once(
-          `${taskAction}-validation-failed-${eventId}`,
-          (validationErrors) => done({ validationErrors })
+          `${readAction}-completed-${readEventId}`,
+          (taskContext, taskResult) => sendSave(taskResult.output.domains)
         );
-        this.core.$root.$once(`${taskAction}-completed-${eventId}`, () => {
-          done({ ok: true });
-          this.getLocalNames();
-          // a manual record can replace a cluster name
-          this.getClusterNames();
-        });
 
         to(
           this.createModuleTaskForApp(this.instanceName, {
-            action: taskAction,
-            data: { domains, records },
+            action: readAction,
             extra: {
-              title: this.$t("action." + taskAction),
-              description: this.$t("common.processing"),
-              eventId,
+              title: this.$t("action." + readAction),
+              isNotificationHidden: true,
+              eventId: readEventId,
             },
           })
         ).then(([err]) => {
           if (err) {
-            console.error(`error creating task ${taskAction}`, err);
+            console.error(`error creating task ${readAction}`, err);
             done({ errorMessage: this.getErrorMessage(err) });
           }
         });

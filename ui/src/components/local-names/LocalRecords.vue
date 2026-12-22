@@ -261,7 +261,6 @@ import { filterRows } from "@/lib/tableSearch";
 import {
   splitValidationErrors,
   splitClusterErrors,
-  plainDomains,
   plainRecords,
 } from "./validationErrors";
 
@@ -415,13 +414,11 @@ export default {
       this.isShownDeleteModal = true;
     },
     async deleteRecord() {
-      const sent = {
-        domains: plainDomains(this.domains),
-        records: plainRecords(
+      const result = await this.saveLocalNames(
+        plainRecords(
           this.records.filter((r, i) => i !== this.currentRecord.index)
-        ),
-      };
-      const result = await this.saveLocalNames(sent.domains, sent.records);
+        )
+      );
       this.isShownDeleteModal = false;
 
       if (result.validationErrors) {
@@ -430,7 +427,7 @@ export default {
           result.validationErrors,
           "",
           -1,
-          sent
+          result.sent
         ).topErrors;
       } else if (result.errorMessage) {
         this.deleteErrors = [result.errorMessage];
