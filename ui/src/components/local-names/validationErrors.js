@@ -5,7 +5,7 @@
 
 // Splits set-local-names validation errors between the fields of the edited
 // row and messages for the top of the dialog.
-// list is "records" or "domains", index the edited row in the sent lists.
+// list is the list of the edited row ("records", or "" for none), index its position in the sent list.
 export function splitValidationErrors(vm, validationErrors, list, index, sent) {
   const fieldErrors = {};
   const topErrors = [];

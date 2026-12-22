@@ -44,14 +44,6 @@
                 :saveClusterNames="saveClusterNames"
                 :reload="reloadRecords"
               />
-              <LocalDomains
-                :domains="domains"
-                :records="records"
-                :isLoading="loading.getLocalNames"
-                :loadError="error.getLocalNames"
-                :isSaving="loading.setLocalNames"
-                :saveLocalNames="saveLocalNames"
-              />
             </cv-tab>
             <cv-tab
               id="tab-cluster"
@@ -85,12 +77,11 @@ import {
   PageTitleService,
 } from "@nethserver/ns8-ui-lib";
 import LocalRecords from "@/components/local-names/LocalRecords";
-import LocalDomains from "@/components/local-names/LocalDomains";
 import ClusterNodes from "@/components/local-names/ClusterNodes";
 
 export default {
   name: "LocalNames",
-  components: { LocalRecords, LocalDomains, ClusterNodes },
+  components: { LocalRecords, ClusterNodes },
   mixins: [
     TaskService,
     IconService,
@@ -226,7 +217,7 @@ export default {
       this.records = taskResult.output.records;
       this.loading.getLocalNames = false;
     },
-    // The records and the private domains save through here, so every call sends both full lists.
+    // Every save sends both full lists, so the stored domains are kept.
     // Resolves to { ok } or { validationErrors } or { errorMessage }.
     saveLocalNames(domains, records) {
       return new Promise((resolve) => {
