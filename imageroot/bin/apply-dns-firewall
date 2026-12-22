@@ -8,8 +8,8 @@
 #
 # Usage: apply-dns-firewall <address> | --remove-all
 #
-# Open port 53 on <address>, to the private networks or, with DNS_ANY_NETWORK,
-# to any network. Each rule names the address as destination, so the rules
+# Open port 53, and 853/tcp with DOT_ENABLED, on <address>, to the private
+# networks or, with DNS_ANY_NETWORK, to any network. Each rule names the address as destination, so the rules
 # do not clash with the source-only rules of ns8-pihole on the same node.
 # With --remove-all, remove the rules of the address they were applied for.
 #
@@ -21,7 +21,7 @@ import agent
 import unbound_net
 
 
-def rich_rules(address, any_network):
+def rich_rules(address, any_network, dot):
     """Return the rules in the canonical form of firewall-cmd --list-rich-rules."""
     version = ipaddress.ip_address(address).version
     family = f"ipv{version}"
@@ -30,18 +30,21 @@ def rich_rules(address, any_network):
     else:
         sources = [f'source address="{source}" ' for source in unbound_net.PRIVATE_SOURCES
                    if ipaddress.ip_network(source).version == version]
+    ports = [("53", "tcp"), ("53", "udp")]
+    if dot:
+        ports.append(("853", "tcp"))
     return [
-        f'rule family="{family}" {source}destination address="{address}" port port="53" protocol="{protocol}" accept'
+        f'rule family="{family}" {source}destination address="{address}" port port="{port}" protocol="{protocol}" accept'
         for source in sources
-        for protocol in ("tcp", "udp")
+        for port, protocol in ports
     ]
 
 
 def all_rules(address):
-    """Return the rules of both modes for address, empty without address."""
+    """Return the rules of both modes for address, with 853, empty without address."""
     if not address:
         return []
-    return rich_rules(address, False) + rich_rules(address, True)
+    return rich_rules(address, False, True) + rich_rules(address, True, True)
 
 
 if len(sys.argv) != 2:
@@ -55,9 +58,11 @@ previous_address = env.get("DNS_FW_ADDRESS", "")
 if sys.argv[1] == "--remove-all":
     wanted = []
     address = ""
+    dot = False
 else:
     address = sys.argv[1]
-    wanted = rich_rules(address, env.get("DNS_ANY_NETWORK") == "True")
+    dot = env.get("DOT_ENABLED") == "True"
+    wanted = rich_rules(address, env.get("DNS_ANY_NETWORK") == "True", dot)
 
 # Add before remove, so port 53 stays open to the LAN during a switch
 if wanted:
@@ -70,4 +75,5 @@ if stale:
     agent.assert_exp(agent.remove_rich_rules(stale), "remove-rich-rules failed")
 
 agent.set_env("DNS_FW_ADDRESS", address)
-print(f"Firewall: port 53 on {address or 'no address'}, {len(wanted)} rich rules", file=sys.stderr)
+ports = "ports 53 and 853" if dot else "port 53"
+print(f"Firewall: {ports} on {address or 'no address'}, {len(wanted)} rich rules", file=sys.stderr)

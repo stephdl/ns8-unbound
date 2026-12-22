@@ -9,17 +9,22 @@
             "listen_ip": "192.168.1.10",
             "dns_any_network": false,
             "autofill_enabled": true,
+            "host": "dns.example.org",
+            "lets_encrypt": true,
+            "dot_enabled": true,
             "listen_ip_unavailable": false,
             "addresses": [
                 {
                     "address": "192.168.1.10",
                     "interface": "eth0",
-                    "port_53": "in_use_by_module"
+                    "port_53": "in_use_by_module",
+                    "port_853": "in_use_by_module"
                 },
                 {
                     "address": "192.168.2.10",
                     "interface": "eth1",
-                    "port_53": "free"
+                    "port_53": "free",
+                    "port_853": "free"
                 }
             ]
         }
@@ -30,6 +35,9 @@
         "listen_ip",
         "dns_any_network",
         "autofill_enabled",
+        "host",
+        "lets_encrypt",
+        "dot_enabled",
         "listen_ip_unavailable",
         "addresses"
     ],
@@ -48,6 +56,18 @@
             "type": "boolean",
             "description": "True when the names of the cluster are answered"
         },
+        "host": {
+            "type": "string",
+            "description": "Host name of the DoT certificate, empty when never set"
+        },
+        "lets_encrypt": {
+            "type": "boolean",
+            "description": "True when a Let's Encrypt certificate is requested for host"
+        },
+        "dot_enabled": {
+            "type": "boolean",
+            "description": "True when DNS over TLS is served on listen_ip port 853"
+        },
         "listen_ip_unavailable": {
             "type": "boolean",
             "description": "True when listen_ip is set but is not an address of the node"
@@ -60,7 +80,8 @@
                 "required": [
                     "address",
                     "interface",
-                    "port_53"
+                    "port_53",
+                    "port_853"
                 ],
                 "properties": {
                     "address": {
@@ -72,6 +93,15 @@
                     },
                     "port_53": {
                         "type": "string",
+                        "enum": [
+                            "free",
+                            "in_use",
+                            "in_use_by_module"
+                        ]
+                    },
+                    "port_853": {
+                        "type": "string",
+                        "description": "State of TCP port 853, used by DoT",
                         "enum": [
                             "free",
                             "in_use",

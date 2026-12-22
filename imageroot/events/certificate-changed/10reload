@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Put a renewed or uploaded DoT certificate in use. On Unbound 1.26.3
+# reload_keep_cache loads the new TLS files and keeps the cache.
+
+import json
+import os
+import subprocess
+import sys
+import agent
+import unbound_local
+
+event = json.load(sys.stdin)
+host = os.getenv("TRAEFIK_HOST", "")
+
+if os.getenv("DOT_ENABLED") != "True" or not host:
+    sys.exit(0)
+
+if not agent.certificate_event_matches(event, host):
+    sys.exit(0)
+
+certdir = os.path.join(os.environ.get('AGENT_STATE_DIR', '.'), "tls-certs")
+os.makedirs(certdir, mode=0o700, exist_ok=True)
+proc = agent.run_helper(
+    'get-certificate',
+    f'--cert-file={certdir}/server.pem',
+    f'--key-file={certdir}/server.key',
+    host,
+)
+# Exit code 3 means the certificate did not change
+if proc.returncode != 0:
+    sys.exit(0)
+
+# A stopped server reads the new files at its next start
+if not unbound_local.is_server_active():
+    sys.exit(0)
+
+install = subprocess.run(["podman", "exec", "unbound-server", "install-tls"])
+if install.returncode == 0 and unbound_local.reload():
+    print(f"DoT certificate of {host} reloaded", file=sys.stderr)
+else:
+    print(agent.SD_WARNING + "DoT certificate reload failed, restarting unbound-server", file=sys.stderr)
+    agent.run_helper('systemctl', '--user', 'restart', 'unbound-server.service')

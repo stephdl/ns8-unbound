@@ -6,7 +6,8 @@
 [Unit]
 Description=Podman unbound-server.service
 BindsTo=unbound.service
-After=unbound.service
+After=unbound.service get-certificate.service
+Wants=get-certificate.service
 
 [Service]
 Environment=PODMAN_SYSTEMD_UNIT=%n
@@ -15,12 +16,16 @@ WorkingDirectory=%S/state
 Restart=always
 TimeoutStopSec=70
 ExecStartPre=/bin/rm -f %t/unbound-server.pid %t/unbound-server.ctr-id
+# The certificate mount needs the directory, even while DoT is off
+ExecStartPre=/bin/mkdir -p -m 0700 %S/state/tls-certs
 # The health check restarts Unbound when it still fails to resolve, for example after a start without Internet
 ExecStart=/usr/bin/podman run --conmon-pidfile %t/unbound-server.pid \
     --cidfile %t/unbound-server.ctr-id --cgroups=no-conmon \
     --pod-id-file %t/unbound.pod-id --replace -d --name unbound-server \
     --volume unbound:/var/lib/unbound:Z \
     --volume %S/state/unbound.d:/etc/unbound/unbound.d:ro,Z \
+    --volume %S/state/tls-certs:/etc/unbound/tls:ro,Z \
+    --env DOT_ENABLED \
     --health-cmd "sh -c 'drill -D -p 53 . SOA @127.0.0.1 | grep -q \"rcode: NOERROR\"'" \
     --health-interval 30s \
     --health-timeout 10s \

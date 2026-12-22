@@ -17,10 +17,12 @@ addresses = []
 # Only IPv4 for now, the helpers take any family
 for item in unbound_net.node_addresses(4):
     own = unbound_net.owned_by_module(item["address"], os.environ)
+    own_dot = unbound_net.owned_by_module_dot(item["address"], os.environ)
     addresses.append({
         "address": item["address"],
         "interface": item["interface"],
         "port_53": unbound_net.port_state(item["address"], 53, own),
+        "port_853": unbound_net.port_state(item["address"], 853, own_dot, tcp_only=True),
     })
 
 config = {
@@ -28,6 +30,9 @@ config = {
     "listen_ip": listen_ip,
     "dns_any_network": os.getenv("DNS_ANY_NETWORK") == "True",
     "autofill_enabled": unbound_local.autofill_enabled(),
+    "host": os.getenv("TRAEFIK_HOST", ""),
+    "lets_encrypt": os.getenv("TRAEFIK_LETS_ENCRYPT") == "True",
+    "dot_enabled": os.getenv("DOT_ENABLED") == "True",
     # A restore or clone on a node without the saved address, or a removed NIC
     "listen_ip_unavailable": listen_ip != "" and listen_ip not in [item["address"] for item in addresses],
     "addresses": addresses,

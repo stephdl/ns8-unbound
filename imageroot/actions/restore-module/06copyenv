@@ -18,4 +18,8 @@ agent.mset_env({
     "DNS_ANY_NETWORK": saved.get("DNS_ANY_NETWORK", "False"),
     # A backup made before the switch existed had the names on
     "AUTOFILL_ENABLED": saved.get("AUTOFILL_ENABLED", "True"),
+    "TRAEFIK_HOST": saved.get("TRAEFIK_HOST", ""),
+    # No Let's Encrypt request during a restore: DoT comes back off
+    "TRAEFIK_LETS_ENCRYPT": "False",
+    "DOT_ENABLED": "False",
 })
