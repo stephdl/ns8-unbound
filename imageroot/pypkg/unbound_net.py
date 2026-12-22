@@ -206,3 +206,97 @@ def restored_enabled(saved):
     return (saved.get("ENABLED") == "True"
             and listen_ip in [item["address"] for item in node_addresses(4)]
             and port_state(listen_ip, 53, False) == FREE)
+
+
+# A change of these keys needs the pod created again, a reload is not enough
+POD_KEYS = ("ENABLED", "LISTEN_IP", "DNS_ANY_NETWORK", "TRAEFIK_HOST", "TRAEFIK_LETS_ENCRYPT",
+            "DOT_ENABLED", "DOH_ENABLED", "AUTOFILL_ENABLED")
+
+
+def advanced_conf(log_queries, do_ip6):
+    """Return the text of unbound.d/advanced.conf."""
+    return "\n".join([
+        "# Written by configure-module, do not edit",
+        "server:",
+        f"    log-queries: {'yes' if log_queries else 'no'}",
+        f"    do-ip6: {'yes' if do_ip6 else 'no'}",
+    ]) + "\n"
+
+
+def pod_keys_changed(old_env, new_env):
+    """True when a key of POD_KEYS differs between the two environments."""
+    return any(old_env.get(key, "") != new_env.get(key, "") for key in POD_KEYS)
+
+
+def host_ipv6_ready(addresses, routes):
+    """True when the node has a global IPv6 address and a default IPv6 route.
+    addresses and routes are the parsed output of ip -j -6 addr show scope global
+    and ip -j -6 route show default."""
+    has_address = any(info.get("local") and not ipaddress.ip_address(info["local"]).is_link_local
+                      for link in addresses for info in link.get("addr_info", []))
+    # An unreachable default on lo is not a way out
+    has_route = any(route.get("dst") == "default" and route.get("type", "unicast") == "unicast"
+                    for route in routes)
+    return has_address and has_route
+
+
+# Flags of /proc/net/ipv6_route
+RTF_UP = 0x0001
+RTF_REJECT = 0x0200
+
+
+def pod_ipv6_ready(if_inet6, ipv6_route):
+    """True when the pod has a global IPv6 address and a usable default route.
+    if_inet6 and ipv6_route are the texts of /proc/net/if_inet6 and /proc/net/ipv6_route.
+    Pasta gives a link-local address and a default route via fe80::1 even when the node
+    has no IPv6, so the route alone proves nothing."""
+    has_address = False
+    for line in if_inet6.splitlines():
+        fields = line.split()
+        # Scope 00 is global, link-local is 20 and loopback 10
+        if len(fields) >= 6 and fields[3] == "00" and fields[5] != "lo":
+            has_address = True
+    has_route = False
+    for line in ipv6_route.splitlines():
+        fields = line.split()
+        if len(fields) < 10 or fields[0] != "0" * 32 or fields[1] != "00" or fields[9] == "lo":
+            continue
+        flags = int(fields[8], 16)
+        if flags & RTF_UP and not flags & RTF_REJECT:
+            has_route = True
+    return has_address and has_route
+
+
+def ipv6_available():
+    """True when the node has IPv6, so Unbound can recurse over it. False when a check cannot run.
+    The pod is not checked: pasta copies the node at the next start, and a save restarts
+    a pod that predates the node address, see reload_is_enough."""
+    try:
+        addresses = subprocess.run(["ip", "-j", "-6", "addr", "show", "scope", "global"],
+                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=True)
+        routes = subprocess.run(["ip", "-j", "-6", "route", "show", "default"],
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=True)
+        return host_ipv6_ready(json.loads(addresses.stdout or "[]"), json.loads(routes.stdout or "[]"))
+    except (OSError, subprocess.SubprocessError, ValueError, AttributeError, TypeError, KeyError):
+        return False
+
+
+def running_pod_ipv6_ready():
+    """True when the running unbound-server pod has IPv6. False when it cannot be read."""
+    try:
+        pod = subprocess.run(["podman", "exec", "unbound-server", "cat", "/proc/net/if_inet6", "/proc/net/ipv6_route"],
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    # cat joins both files: if_inet6 lines have 6 fields, ipv6_route lines 10
+    lines = pod.stdout.splitlines()
+    if_inet6 = "\n".join(line for line in lines if len(line.split()) == 6)
+    ipv6_route = "\n".join(line for line in lines if len(line.split()) == 10)
+    return pod_ipv6_ready(if_inet6, ipv6_route)
+
+
+def reload_is_enough(old_env, new_env, advanced_changed, do_ip6, pod_ipv6):
+    """True when a reload of the running Unbound applies a save: only advanced.conf changed,
+    and with do-ip6 on the pod already has IPv6. A pod started before the node got IPv6
+    has none, and only a restart gives it the node address."""
+    return advanced_changed and not pod_keys_changed(old_env, new_env) and (not do_ip6 or pod_ipv6)

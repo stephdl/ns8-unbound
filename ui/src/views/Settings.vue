@@ -202,6 +202,71 @@
                   :showCloseButton="false"
                 />
               </div>
+              <cv-accordion class="mg-bottom">
+                <cv-accordion-item :open="isAdvancedOpen">
+                  <template slot="title">{{
+                    $t("settings.advanced")
+                  }}</template>
+                  <template slot="content">
+                    <NsToggle
+                      value="logQueries"
+                      :label="$t('settings.log_queries')"
+                      v-model="isLogQueries"
+                      :disabled="isFormDisabled"
+                      class="mg-bottom"
+                    >
+                      <template slot="tooltip">{{
+                        $t("settings.log_queries_helper")
+                      }}</template>
+                      <template slot="text-left">{{
+                        core.$t("common.disabled")
+                      }}</template>
+                      <template slot="text-right">{{
+                        core.$t("common.enabled")
+                      }}</template>
+                    </NsToggle>
+                    <NsInlineNotification
+                      kind="info"
+                      :title="$t('settings.log_queries_privacy_title')"
+                      :description="$t('settings.log_queries_privacy')"
+                      :showCloseButton="false"
+                    />
+                    <div ref="ipv6_recursion" tabindex="-1">
+                      <NsToggle
+                        value="ipv6Recursion"
+                        :label="$t('settings.ipv6_recursion')"
+                        v-model="isIpv6Recursion"
+                        :disabled="isFormDisabled || !isIpv6Available"
+                        class="mg-bottom"
+                      >
+                        <template slot="tooltip">{{
+                          $t("settings.ipv6_recursion_helper")
+                        }}</template>
+                        <template slot="text-left">{{
+                          core.$t("common.disabled")
+                        }}</template>
+                        <template slot="text-right">{{
+                          core.$t("common.enabled")
+                        }}</template>
+                      </NsToggle>
+                      <NsInlineNotification
+                        v-if="!isIpv6Available"
+                        kind="warning"
+                        :title="$t('settings.ipv6_unavailable_title')"
+                        :description="$t('settings.ipv6_unavailable')"
+                        :showCloseButton="false"
+                      />
+                      <NsInlineNotification
+                        v-if="error.ipv6_recursion"
+                        kind="error"
+                        :title="$t('settings.ipv6_recursion')"
+                        :description="error.ipv6_recursion"
+                        :showCloseButton="false"
+                      />
+                    </div>
+                  </template>
+                </cv-accordion-item>
+              </cv-accordion>
             </template>
             <cv-row v-if="error.configureModule">
               <cv-column>
@@ -266,6 +331,11 @@ export default {
       isDohEnabled: false,
       savedDohEnabled: false,
       savedListenIp: "",
+      isLogQueries: false,
+      isIpv6Recursion: false,
+      isIpv6Available: false,
+      // folded on load, opened only to show a validation error inside it
+      isAdvancedOpen: false,
       addresses: [],
       loading: {
         getConfiguration: false,
@@ -281,6 +351,7 @@ export default {
         lets_encrypt: "",
         dot_enabled: "",
         doh_enabled: "",
+        ipv6_recursion: "",
       },
     };
   },
@@ -329,6 +400,9 @@ export default {
     },
     isDohEnabled() {
       this.error.doh_enabled = "";
+    },
+    isIpv6Recursion() {
+      this.error.ipv6_recursion = "";
     },
   },
   beforeRouteEnter(to, from, next) {
@@ -402,6 +476,9 @@ export default {
       this.isDohEnabled = !!config.doh_enabled;
       this.savedDohEnabled = !!config.doh_enabled;
       this.savedListenIp = config.listen_ip;
+      this.isLogQueries = !!config.log_queries;
+      this.isIpv6Recursion = !!config.ipv6_recursion;
+      this.isIpv6Available = !!config.ipv6_available;
     },
     validateConfigureModule() {
       this.clearErrors(this);
@@ -429,6 +506,10 @@ export default {
               ? "invalid_host"
               : validationError.error;
           this.error[field] = this.$t("settings." + errorKey);
+
+          if (field === "ipv6_recursion") {
+            this.isAdvancedOpen = true;
+          }
 
           if (!focusAlreadySet) {
             this.focusElement(field);
@@ -476,6 +557,8 @@ export default {
             lets_encrypt: this.isLetsEncryptEnabled,
             dot_enabled: this.isDotEnabled,
             doh_enabled: this.isDohEnabled,
+            log_queries: this.isLogQueries,
+            ipv6_recursion: this.isIpv6Recursion,
           },
           extra: {
             title: this.$t("settings.configure_instance", {

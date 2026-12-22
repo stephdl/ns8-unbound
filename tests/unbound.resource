@@ -983,3 +983,61 @@ Connection is refused
     # From the Robot process, outside the node
     Run Keyword And Expect Error    *
     ...    Evaluate    socket.create_connection(($address, int($port)), timeout=3).close()    modules=socket
+
+Set module environment
+    [Arguments]    ${key}    ${value}
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} python3 -c 'import agent; agent.set_env("${key}", "${value}")'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+
+Module environment
+    [Arguments]    ${key}
+    ${value} =    Execute Command    runagent -m ${module_id} printenv ${key}
+    RETURN    ${value.strip()}
+
+Advanced settings data
+    [Arguments]    ${fields}
+    # The current values of the pod settings, so the save changes only the advanced switches
+    ${config} =    Read configuration
+    ${any_network} =    Evaluate    'true' if $config['dns_any_network'] else 'false'
+    RETURN    {"enabled":true,"listen_ip":"${ip}","dns_any_network":${any_network},${fields}}
+
+Save advanced settings
+    [Arguments]    ${fields}
+    ${data} =    Advanced settings data    ${fields}
+    ${output}  ${error}  ${rc} =    Execute Command
+    ...    api-cli run module/${module_id}/configure-module --data '${data}'
+    ...    return_rc=True  return_stderr=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}${error}
+
+Advanced settings are refused with
+    [Arguments]    ${fields}    ${field}    ${error}
+    ${data} =    Advanced settings data    ${fields}
+    Action is refused with    configure-module    ${data}    ${field}    ${error}
+
+Query a unique name
+    [Arguments]    ${prefix}
+    # The answer does not matter, only the query line in the log
+    ${epoch} =    Evaluate    int(time.time())    modules=time
+    ${name} =    Set Variable    ${prefix}-${epoch}.example.org
+    Execute Command    runagent -m ${module_id} podman exec unbound-server drill ${name} @127.0.0.1
+    RETURN    ${name}
+
+Journal count since
+    [Arguments]    ${since}    ${text}
+    ${count} =    Execute Command    journalctl --since @${since} --no-pager | grep -c '${text}'
+    RETURN    ${{ int($count or 0) }}
+
+Journal shows the query since
+    [Arguments]    ${since}    ${name}
+    ${count} =    Journal count since    ${since}    ${name}. A IN
+    Should Be True    ${count} > 0    msg=no query of ${name} in the journal since ${since}
+
+Running Unbound option
+    [Arguments]    ${option}
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec unbound-server unbound-control get_option ${option}
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    RETURN    ${output.strip()}

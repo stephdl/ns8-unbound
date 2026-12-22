@@ -11,6 +11,9 @@ Check if restore brings back the scalars, the local names and the forwards
     Enable on the address    true
     # DoT and DoH saved on, so the restore proves they come back off
     Set the DoT environment    True
+    # Both advanced switches saved on, so the restore proves they are kept. IPv6 stays stored on the IPv4 only VM.
+    Set module environment    LOG_QUERIES    True
+    Set module environment    IPV6_RECURSION    True
     Save local names    ${LOCAL_NAMES}
     Save forwards    ${FORWARDS}
     Save cluster names    ["${ROUTE_HOST}"]    false
@@ -30,6 +33,9 @@ Check if restore brings back the scalars, the local names and the forwards
     Should Be Equal    ${config}[lets_encrypt]    ${FALSE}
     Should Be Equal    ${config}[dot_enabled]    ${FALSE}
     Should Be Equal    ${config}[doh_enabled]    ${FALSE}
+    Should Be Equal    ${config}[log_queries]    ${TRUE}
+    Should Be Equal    ${config}[ipv6_recursion]    ${TRUE}
+    Should Be Equal    ${config}[ipv6_available]    ${FALSE}
     Wait Until Keyword Succeeds    60s    2s    Services are active
     ${route} =    DoH route
     Should Be Empty    ${route}
@@ -82,6 +88,9 @@ Check if a clone comes back disabled on a busy address
     # The source has auto-fill off since the restore case
     Should Be Equal    ${config}[autofill_enabled]    ${FALSE}
     Should Be Equal    ${config}[doh_enabled]    ${FALSE}
+    # The source has both advanced switches on since the restore case
+    Should Be Equal    ${config}[log_queries]    ${TRUE}
+    Should Be Equal    ${config}[ipv6_recursion]    ${TRUE}
     Services are not active    ${clone_id}
     Services are active
     [Teardown]    Run Keyword If    $clone_id    Execute Command    remove-module --no-preserve ${clone_id}

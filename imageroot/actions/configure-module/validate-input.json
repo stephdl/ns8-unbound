@@ -28,6 +28,13 @@
             "doh_enabled": true
         },
         {
+            "enabled": true,
+            "listen_ip": "192.168.1.10",
+            "dns_any_network": false,
+            "log_queries": true,
+            "ipv6_recursion": false
+        },
+        {
             "enabled": false,
             "listen_ip": "",
             "dns_any_network": false
@@ -88,6 +95,14 @@
         "doh_enabled": {
             "type": "boolean",
             "title": "Serve DNS over HTTPS on https://host/dns-query through Traefik. Requires lets_encrypt and host. When missing, the current value is kept, or DoH goes off if lets_encrypt is false"
+        },
+        "log_queries": {
+            "type": "boolean",
+            "title": "Write each query to the journal. When missing, the current value is kept"
+        },
+        "ipv6_recursion": {
+            "type": "boolean",
+            "title": "Query the upstream servers over IPv6. Refused when the node has no global IPv6 address or no default IPv6 route, unless already stored. When missing, the current value is kept"
         }
     },
     "if": {

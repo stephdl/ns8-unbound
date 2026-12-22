@@ -116,7 +116,16 @@
         "port_853_in_use": "Port 853 is already in use on this address",
         "lets_encrypt_failed": "The Let's Encrypt certificate request failed. Check that the host name resolves to this node",
         "invalid_host": "Enter a valid host name, for example dns.example.org",
-        "domain_already_used_in_traefik": "Another application already uses this host name. Choose another one."
+        "domain_already_used_in_traefik": "Another application already uses this host name. Choose another one.",
+        "advanced": "Advanced",
+        "log_queries": "Query log",
+        "log_queries_helper": "Write each DNS query to the cluster log, to troubleshoot clients.",
+        "log_queries_privacy_title": "Privacy",
+        "log_queries_privacy": "Each query is written to the cluster log with the client address and the name asked. Anyone who can read the cluster logs can see them. Turn it on only to troubleshoot.",
+        "ipv6_recursion": "IPv6 recursion",
+        "ipv6_recursion_helper": "Let the resolver reach the upstream DNS servers over IPv6. Clients still connect over IPv4.",
+        "ipv6_unavailable_title": "IPv6 not available",
+        "ipv6_unavailable": "The node has no global IPv6 address or no default IPv6 route, so the resolver cannot use IPv6."
     },
     "about": {
         "title": "About"

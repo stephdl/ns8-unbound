@@ -9,6 +9,7 @@ import json
 import os
 import sys
 import agent
+import unbound_local
 import unbound_net
 
 request = json.load(sys.stdin)
@@ -33,6 +34,11 @@ env = {
 }
 if "autofill_enabled" in request:
     env["AUTOFILL_ENABLED"] = str(request["autofill_enabled"])
+log_queries = request.get("log_queries", os.getenv("LOG_QUERIES") == "True")
+ipv6_recursion = request.get("ipv6_recursion", os.getenv("IPV6_RECURSION") == "True")
+env["LOG_QUERIES"] = str(log_queries)
+env["IPV6_RECURSION"] = str(ipv6_recursion)
+new_env = {**os.environ, **env}
 agent.mset_env(env)
 
 confdir = os.path.join(os.environ['AGENT_STATE_DIR'], "unbound.d")
@@ -41,3 +47,25 @@ with open(os.path.join(confdir, "network.conf"), "w") as conf:
     conf.write(unbound_net.network_conf(any_network))
 with open(os.path.join(confdir, "doh.conf"), "w") as conf:
     conf.write(unbound_net.doh_conf(enabled and doh_enabled))
+
+# Written at every save, so do-ip6 follows the IPv6 of the node
+advanced_path = os.path.join(confdir, "advanced.conf")
+do_ip6 = ipv6_recursion and unbound_net.ipv6_available()
+advanced = unbound_net.advanced_conf(log_queries, do_ip6)
+try:
+    with open(advanced_path) as conf:
+        advanced_changed = conf.read() != advanced
+except FileNotFoundError:
+    advanced_changed = True
+with open(advanced_path, "w") as conf:
+    conf.write(advanced)
+
+# 80start_services reloads instead of restarting when only advanced.conf changed.
+# Any other save restarts, even one without a change.
+marker = os.path.join(os.environ['AGENT_STATE_DIR'], "configure-module.reload")
+if (enabled and unbound_local.is_server_active()
+        and unbound_net.reload_is_enough(os.environ, new_env, advanced_changed, do_ip6,
+                                         do_ip6 and unbound_net.running_pod_ipv6_ready())):
+    open(marker, "w").close()
+elif os.path.exists(marker):
+    os.remove(marker)
