@@ -1,5 +1,6 @@
 *** Settings ***
 Library           SSHLibrary
+Resource          unbound.resource
 
 *** Variables ***
 ${SSH_KEYFILE}    %{HOME}/.ssh/id_ecdsa
@@ -13,3 +14,5 @@ Connect to the node
 
 *** Settings ***
 Suite Setup       Connect to the Node
+# The fake upstream and the test certificate outlive the files that create them
+Suite Teardown    Run Keywords    Remove the fake upstream    AND    Remove the test certificate
