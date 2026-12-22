@@ -569,7 +569,9 @@ Save cluster names
 
 Refresh cluster names
     [Arguments]    @{args}
-    ${output}  ${error}  ${rc} =    Execute Command    runagent -m ${module_id} refresh-cluster-names @{args}
+    # Inside one string, @{args} would be the list text: join the words by hand
+    ${line} =    Evaluate    ' '.join(['refresh-cluster-names'] + list($args))
+    ${output}  ${error}  ${rc} =    Execute Command    runagent -m ${module_id} ${line}
     ...    return_rc=True  return_stderr=True
     # The script never fails, a warning tells a refresh that kept the last names
     Should Be Equal As Integers    ${rc}  0    msg=${error}
