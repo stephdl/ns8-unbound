@@ -122,11 +122,16 @@ TLS upstreams are refused with
     [Arguments]    ${servers}    ${field}    ${error}
     Advanced settings are refused with    "forward_tls":true,"forward_tls_servers":[${servers}]    ${field}    ${error}
 
-Root forward zones
-    ${output}  ${rc} =    Execute Command
+Unbound forward zones
+    ${output}  ${error}  ${rc} =    Execute Command
     ...    runagent -m ${module_id} podman exec unbound-server unbound-control list_forwards
-    ...    return_rc=True
-    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    ...    return_rc=True  return_stderr=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}${error}
+    RETURN    ${output}
+
+Root forward zones
+    # A save before this one may have restarted Unbound, which opens its control socket a few seconds later
+    ${output} =    Wait Until Keyword Succeeds    60s    2s    Unbound forward zones
     ${zones} =    Evaluate    list(filter(lambda line: line.split()[:1] == ['.'], $output.splitlines()))
     RETURN    ${zones}
 
