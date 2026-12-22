@@ -15,7 +15,7 @@ import re
 TTL = 300
 VERSION = 1
 
-ZONE_TYPES = {"closed": "static", "open": "transparent"}
+ZONE_TYPES = {"closed": "static", "open": "transparent", "wildcard": "redirect"}
 ADDRESS_TYPES = ("A", "AAAA")
 
 _LABEL = re.compile(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?")
@@ -62,19 +62,30 @@ def _normalize_forward(item):
             "servers": [_normalize_server(server) for server in servers]}
 
 
+def _normalize_domain(item):
+    domain = {"name": normalize_name(item.get("name", "")), "mode": item.get("mode")}
+    if domain["mode"] == "wildcard":
+        # A missing address stays empty, validate() refuses it
+        domain["address"] = _normalize_value("A", item.get("address") or "")
+        domain["address6"] = _normalize_value("AAAA", item.get("address6") or "")
+    return domain
+
+
 def normalize(state):
-    """Return a copy of state with lowercase names without the trailing dot,
-    compressed IPv6 and ptr turned off on CNAME rows."""
-    domains = [{"name": normalize_name(item.get("name", "")), "mode": item.get("mode")}
-               for item in state.get("domains", [])]
+    """Return a copy of state with lowercase names without the trailing dot, compressed IPv6,
+    the wildcard defaults, and ptr turned off on CNAME and wildcard rows."""
+    domains = [_normalize_domain(item) for item in state.get("domains", [])]
     records = []
     for item in state.get("records", []):
         rtype = item.get("type")
+        # Kept as sent on a CNAME, so validate() can refuse it
+        subdomains = bool(item.get("subdomains"))
         records.append({
             "name": normalize_name(item.get("name", "")),
             "type": rtype,
             "value": _normalize_value(rtype, item.get("value", "")),
-            "ptr": bool(item.get("ptr")) and rtype in ADDRESS_TYPES,
+            "ptr": bool(item.get("ptr")) and rtype in ADDRESS_TYPES and not subdomains,
+            "subdomains": subdomains,
         })
     forwards = [_normalize_forward(item) for item in state.get("forwards", [])]
     return {"domains": domains, "records": records, "forwards": forwards}
@@ -145,6 +156,29 @@ def _resolve(cnames, name):
     return name, False
 
 
+def _wildcard_values(domains, records, forwards, name):
+    """Return the (type, value) pairs a wildcard gives to name, an empty list when name is not
+    covered by one. The nearest zone decides: a closed or open domain, a forward or a name with
+    its own record below a wildcard is not covered."""
+    zones = {}
+    for item in domains:
+        values = None
+        if item["mode"] == "wildcard":
+            values = [("A", item["address"])] + ([("AAAA", item["address6"])] if item["address6"] else [])
+        zones[item["name"]] = values
+    for item in records:
+        if item["type"] not in ADDRESS_TYPES:
+            continue
+        if item["subdomains"]:
+            zones[item["name"]] = (zones.get(item["name"]) or []) + [(item["type"], item["value"])]
+        else:
+            zones.setdefault(item["name"], None)
+    for domain_name in forwards:
+        zones.setdefault(domain_name, None)
+    best = _longest_zone(zones, name)
+    return (zones[best] or []) if best else []
+
+
 def validate(state):
     """Return the NS8 field errors of state, an empty list when it is valid.
     The field holds the index of the row in the sent list."""
@@ -172,14 +206,28 @@ def validate(state):
             # Only a hand-edited dns.json gets here, the input schema has an enum
             errors.append(_error(f"domains.{i}.mode", item["mode"], "invalid_mode"))
             continue
+        if item["mode"] == "wildcard":
+            address_error = _value_error("A", item["address"])
+            address6_error = _value_error("AAAA", item["address6"]) if item["address6"] else None
+            if address_error:
+                errors.append(_error(f"domains.{i}.address", raw.get("address"), address_error))
+            if address6_error:
+                errors.append(_error(f"domains.{i}.address6", raw.get("address6"), address6_error))
+            if address_error or address6_error:
+                continue
         seen_domains.add(name)
         domain_modes[name] = item["mode"]
+
+    wildcard_domains = {name for name, mode in domain_modes.items() if mode == "wildcard"}
 
     # Rows without a row error, for the checks across rows
     valid = []
     for i, (raw, item) in enumerate(zip(state.get("records", []), norm["records"])):
         if item["type"] not in ADDRESS_TYPES + ("CNAME",):
             errors.append(_error(f"records.{i}.type", item["type"], "invalid_type"))
+            continue
+        if item["type"] == "CNAME" and item["subdomains"]:
+            errors.append(_error(f"records.{i}.subdomains", raw.get("subdomains"), "subdomains_on_cname"))
             continue
         name_error = _name_error(item["name"])
         if not name_error and item["type"] == "CNAME" and item["name"] in forwarded:
@@ -193,12 +241,36 @@ def validate(state):
         if not name_error and not value_error:
             valid.append((i, raw, item))
 
+    # A wildcard name owns its apex: every row on it must be part of the wildcard
+    wildcard_types = {}
+    kept = []
+    for i, raw, item in valid:
+        name, rtype = item["name"], item["type"]
+        error = None
+        if item["subdomains"]:
+            if name in wildcard_domains or rtype in wildcard_types.get(name, ()):
+                error = "duplicate_wildcard"
+            elif name in domain_modes:
+                error = "wildcard_is_domain"
+            elif name in forwarded:
+                error = "wildcard_is_forwarded"
+            else:
+                wildcard_types.setdefault(name, set()).add(rtype)
+        if error:
+            errors.append(_error(f"records.{i}.name", raw["name"], error))
+        else:
+            kept.append((i, raw, item))
+    valid = kept
+
     keys = set()
     types_by_name = {}
     cnames = {}
     accepted = []
     for i, raw, item in valid:
         name, rtype = item["name"], item["type"]
+        if not item["subdomains"] and (name in wildcard_types or name in wildcard_domains):
+            errors.append(_error(f"records.{i}.name", raw["name"], "duplicate_wildcard"))
+            continue
         key = (name, rtype, item["value"])
         if key in keys:
             errors.append(_error(f"records.{i}.name", raw["name"], "duplicate_record"))
@@ -214,6 +286,8 @@ def validate(state):
             cnames[name] = item["value"]
 
     addresses = {item["name"] for _, _, item in valid if item["type"] in ADDRESS_TYPES}
+    known_domains = [item for item in norm["domains"] if item["name"] in domain_modes]
+    accepted_records = [item for _, _, item in accepted]
     redirects = set()
     for i, raw, item in accepted:
         if item["type"] != "CNAME":
@@ -223,9 +297,13 @@ def validate(state):
             errors.append(_error(f"records.{i}.value", raw["value"], "cname_loop"))
             continue
         zone = _longest_zone(domain_modes, final)
-        if final not in addresses and zone and domain_modes[zone] == "closed":
+        # A name under a wildcard answers the wildcard address, the alias is flattened to it
+        covered = _wildcard_values(known_domains, accepted_records, forwarded, final)
+        if final in addresses or covered:
+            continue
+        if zone and domain_modes[zone] == "closed":
             errors.append(_error(f"records.{i}.value", raw["value"], "cname_target_unknown"))
-        elif final not in addresses:
+        else:
             redirects.add(item["name"])
 
     # The redirect zone of an alias to an external target answers its CNAME for every name below it
@@ -261,6 +339,8 @@ def validate_forwards(forwards, domains, own=(), records=()):
     errors = []
     local = {normalize_name(item.get("name", "")) for item in domains}
     aliases = {normalize_name(item.get("name", "")) for item in records if item.get("type") == "CNAME"}
+    wildcards = {normalize_name(item.get("name", "")) for item in records
+                 if item.get("subdomains") and item.get("type") in ADDRESS_TYPES}
     seen = set()
     for i, raw in enumerate(forwards):
         item = _normalize_forward(raw)
@@ -272,6 +352,8 @@ def validate_forwards(forwards, domains, own=(), records=()):
             error = "forward_is_local_domain"
         if not error and name in aliases:
             error = "forward_is_cname_alias"
+        if not error and name in wildcards:
+            error = "forward_is_wildcard"
         if error:
             errors.append(_error(f"forwards.{i}.domain", raw.get("domain"), error))
         else:
@@ -326,9 +408,14 @@ def _add_data(model, owner, rtype, value):
     model["data"].add((owner, rtype, value))
 
 
+def _below_wildcard(model, name):
+    """Tell if name is strictly below a wildcard name."""
+    return any(name.endswith("." + wildcard) for wildcard in model["wildcards"])
+
+
 def _add_address(model, name, rtype, value):
     _add_data(model, name, rtype, value)
-    if enclosing_zone(model, name) is None:
+    if enclosing_zone(model, name) is None and not _below_wildcard(model, name):
         # A name outside every domain answers alone, other names go to the Internet
         _add_zone(model, name, "transparent")
 
@@ -339,9 +426,24 @@ def _domains(model):
         _add_zone(model, item["name"], ZONE_TYPES[item["mode"]])
 
 
+def _wildcards(model):
+    for item in model["state"]["domains"]:
+        if item["mode"] == "wildcard":
+            model["wildcards"].add(item["name"])
+            _add_data(model, item["name"], "A", item["address"])
+            if item["address6"]:
+                _add_data(model, item["name"], "AAAA", item["address6"])
+    for item in model["state"]["records"]:
+        if item["subdomains"] and item["type"] in ADDRESS_TYPES:
+            # No PTR: one address can serve many names
+            model["wildcards"].add(item["name"])
+            _add_zone(model, item["name"], "redirect")
+            _add_data(model, item["name"], item["type"], item["value"])
+
+
 def _records(model):
     for item in model["state"]["records"]:
-        if item["type"] in ADDRESS_TYPES:
+        if item["type"] in ADDRESS_TYPES and not item["subdomains"]:
             _add_address(model, item["name"], item["type"], item["value"])
 
 
@@ -350,11 +452,15 @@ def _cnames(model):
     cnames = {item["name"]: item["value"] for item in records if item["type"] == "CNAME"}
     for alias in cnames:
         final, _ = _resolve(cnames, alias)
-        targets = [item for item in records if item["name"] == final and item["type"] in ADDRESS_TYPES]
-        if targets:
+        values = [(item["type"], item["value"]) for item in records
+                  if item["name"] == final and item["type"] in ADDRESS_TYPES]
+        if not values:
+            state = model["state"]
+            values = _wildcard_values(state["domains"], records, [f["domain"] for f in state["forwards"]], final)
+        if values:
             # Unbound does not chase a local target, so glibc clients would get no address
-            for item in targets:
-                _add_address(model, alias, item["type"], item["value"])
+            for rtype, value in values:
+                _add_address(model, alias, rtype, value)
         else:
             # Unbound chases an external target only in a redirect zone
             _add_zone(model, alias, "redirect")
@@ -363,7 +469,7 @@ def _cnames(model):
 
 def _ptrs(model):
     for item in model["state"]["records"]:
-        if item["type"] not in ADDRESS_TYPES or not item["ptr"]:
+        if item["type"] not in ADDRESS_TYPES or not item["ptr"] or item["subdomains"]:
             continue
         reverse = ipaddress.ip_address(item["value"]).reverse_pointer
         # The most specific zone wins over the default empty RFC 1918 zones
@@ -382,7 +488,14 @@ def _forwards(model):
         model["forwards"].append(item)
 
 
-CONTRIBUTORS = [_domains, _records, _cnames, _ptrs, _forwards]
+def _exceptions(model):
+    # Runs last. A name below a wildcard with no zone of its own would answer the wildcard address
+    for owner in sorted({owner for owner, rtype, _ in model["data"] if rtype != "PTR"}):
+        if owner not in model["zones"] and _below_wildcard(model, owner):
+            _add_zone(model, owner, "static")
+
+
+CONTRIBUTORS = [_domains, _wildcards, _records, _cnames, _ptrs, _forwards, _exceptions]
 
 
 def _forward_addr(server):
@@ -417,6 +530,7 @@ def compile(state):
     model = {
         "state": normalize(state),
         "domains": {},
+        "wildcards": set(),
         "zones": {},
         "data": set(),
         "server_lines": [],

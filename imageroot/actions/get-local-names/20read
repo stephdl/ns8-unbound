@@ -8,6 +8,8 @@
 import json
 import sys
 import unbound_local
+import unbound_zones
 
-state = unbound_local.read_state()
+# Normalized, so a dns.json written before the wildcards shows the defaults
+state = unbound_zones.normalize(unbound_local.read_state())
 json.dump({"domains": state["domains"], "records": state["records"]}, fp=sys.stdout)
