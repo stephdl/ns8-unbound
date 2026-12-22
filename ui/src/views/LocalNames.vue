@@ -109,7 +109,8 @@ export default {
     return {
       q: {
         page: "local-names",
-        view: "",
+        // read the URL now, or the first render selects Records and its tab event rewrites view
+        view: this.getQueryParamsForApp().view || "",
       },
       urlCheckInterval: null,
       domains: [],
