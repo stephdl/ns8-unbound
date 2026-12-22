@@ -468,7 +468,7 @@ Failures are always logged, even with the query log off. When a name gets no ans
 shows in the journal, for example a DNSSEC signature that does not validate:
 
 ```sh
-journalctl -t unbound1 | grep -E 'SERVFAIL|validation failure' | grep example.org
+journalctl -t unbound-server | grep -E 'SERVFAIL|validation failure' | grep example.org
 ```
 
 ## IPv6 recursion
