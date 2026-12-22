@@ -67,7 +67,8 @@ Each address of the node in the **Listen address** list shows the state of port 
 free", "port 53 in use" or "port 53 used by this instance".
 
 A save restarts the pod, which empties the cache, except when only the advanced settings changed.
-See [architecture](architecture.md#live-apply).
+See [architecture](architecture.md#live-apply). The switch of the Cluster nodes tab uses
+`set-cluster-names` instead, so it keeps the cache.
 
 ### Errors
 
@@ -78,7 +79,7 @@ See [architecture](architecture.md#live-apply).
 | `port_853_in_use` | Another program holds port 853 on this address, with DoT |
 | `dot_requires_lets_encrypt` | DoT needs a host name and Let's Encrypt |
 | `doh_requires_lets_encrypt` | DoH needs a host name and Let's Encrypt |
-| `invalid_host` | Let's Encrypt is on and the host name is empty |
+| `invalid_host` | The host name is empty with Let's Encrypt on, or is not a host name with at least one dot |
 | `lets_encrypt_failed` | Traefik could not request the certificate |
 | `domain_already_used_in_traefik` | Another route of Traefik already serves this host name |
 | `doh_route_failed` | Traefik could not create the DoH route |
@@ -123,7 +124,9 @@ By default only private networks can query the resolver:
 - `100.64.0.0/10`
 
 The module opens port 53 in the firewall for these sources only. It also writes the matching
-`access-control` lines in Unbound. Clients on the node itself, such as a Samba DC or `dig`, are
+`access-control` lines in Unbound. The DoH route of Traefik and the `access-control` lines also
+accept the private IPv6 ranges `fc00::/7` and `fe80::/10`. Port 53 and 853 are on an IPv4
+address, so they are reached over IPv4 only. Clients on the node itself, such as a Samba DC or `dig`, are
 allowed too.
 
 Turn on **Answer queries from any network** to accept every source. The page then shows the
@@ -144,7 +147,8 @@ they share one rate limit.
 
 The Local names page has three tabs: Records, Domains and Cluster nodes. Changes apply at once,
 without a restart, and the cache is kept. If the resolver is off, the names are saved and answer
-once you enable it.
+once you enable it. Each tab has a search box that filters the table on the text shown, addresses
+included.
 
 ### Domains
 
@@ -201,7 +205,15 @@ Rules for the rows:
 - A name that is forwarded cannot be an alias or a wildcard (`cname_is_forwarded`,
   `wildcard_is_forwarded`). Delete its forward first.
 
-Names are checked: letters, digits and hyphens, separated by dots (`invalid_name`).
+Names are checked: letters, digits and hyphens, separated by dots (`invalid_name`). The other
+checks of the page:
+
+- A domain listed twice (`duplicate_domain`).
+- A type other than `A`, `AAAA` or `CNAME` (`invalid_type`).
+- A value that is not an IPv4 address for `A` (`invalid_ipv4`), or not an IPv6 address for `AAAA`
+  (`invalid_ipv6`). An IPv6 address with a `%` scope is refused.
+- An alias target that is not a valid name (`invalid_cname_target`).
+- An alias with **Also answer for all sub-domains** (`subdomains_on_cname`).
 
 ### Command line
 
@@ -227,10 +239,11 @@ EOF
 Forwarding sends the questions about one domain to the DNS servers you give, instead of looking
 on the Internet. Use it for names that exist only in your network: an Active Directory domain,
 the names given by the DHCP of your router, reverse lookups of your LAN, a remote site over VPN.
-All other names are still resolved by the module.
+All other names are still resolved by the module. A search box filters the list of forwards.
 
 A forward has a domain and a list of servers. A server is `IP` or `IP#port`, for example
-`198.51.100.10` or `198.51.100.11#5300`. Separate several servers with commas or spaces.
+`198.51.100.10` or `198.51.100.11#5300`. A forward has 1 to 8 servers. In the page, separate
+them with commas or spaces. On the command line, `set-forwards` takes a JSON array.
 
 The module sets the DNSSEC and private address exceptions for the domain, so private answers and
 unsigned zones work. The questions of a forwarded domain are not validated with DNSSEC.
@@ -241,7 +254,7 @@ Servers are refused when they are:
 - Loopback or `0.0.0.0` (`loopback_server_refused`).
 - Wrong in form (`invalid_server`) or with a wrong port (`invalid_port`).
 - An address that leads back to the module (`own_address_refused`): every address of the network
-  interface that holds the main address of the node, and the listen address on port 53. Pasta
+  interface of the default route of the node, and the listen address on port 53. Pasta
   copies those addresses into the pod, so the query would never leave the module. To forward to a
   DNS server on this node, use an address on another interface.
 
@@ -260,10 +273,11 @@ To forward the reverse lookups of a LAN, type its network in **Network**, for ex
 A Samba domain controller of the cluster adds a forward for its realm by itself. It appears in the
 list with the tag **Active Directory**. It follows a DC anywhere in the cluster, and it stays when
 auto-fill is off, so the logons keep working. A forward you add for the same domain replaces it,
-and the automatic row shows **Replaced by a manual forward**.
+and the automatic row shows **Replaced by a manual forward**. A local domain, an alias or a wildcard
+of Local names on the same name replaces it too.
 
 The automatic forward is not checked against the addresses of this node. If the DC runs on this
-node, at an address of the network interface that holds the main address of the node, the forward
+node, at an address of the network interface of the default route of the node, the forward
 loops: pasta copies that address into the pod, so the query never leaves the module and the
 realm does not resolve. Put the DC, or the listen address of the module, on another interface. Or
 add a manual forward for the realm to an address that the pod can reach. The manual forward
@@ -297,6 +311,7 @@ On the Cluster nodes tab of Local names, the switch **Fill names from the cluste
 
 - The host name of every Traefik route of the cluster, with the address of the node that serves it.
 - The FQDN of every node, with the address of the node.
+- The DoH host name of this module, when DoH is on.
 
 The change applies at once and keeps the cache. The switch is on after the install. When it is
 off, the cluster names are not answered, but the Active Directory forward stays.
@@ -304,7 +319,10 @@ off, the cluster names are not answered, but the Active Directory forward stays.
 The address of each node comes from the cluster. The table shows the **Cluster address**, an
 **Override** and the **Address in use**. A node with no usable address, for example one at
 `127.0.0.1`, is shown as unknown, and its names are not answered. Set an override with the IPv4
-address of the node in your LAN when the cluster address is wrong or unknown.
+address of the node in your LAN when the cluster address is wrong or unknown. An override is
+refused when it is not an IPv4 address (`invalid_ipv4`), when it is loopback or `0.0.0.0`
+(`loopback_address_refused`), when the node does not exist (`invalid_node_id`) or when the node
+already has one (`duplicate_override`).
 
 The Records tab lists the cluster names too. Filter them with **Source**: Manual or Cluster. For a
 cluster name you can:
@@ -313,7 +331,7 @@ cluster name you can:
 - Add a manual record for the same name. The manual record wins, and the cluster row shows
   **Replaced by a manual record**.
 
-The names refresh each hour, and at once when a route, an FQDN or a module changes. If the cluster
+The names refresh about every hour, and at once when a route, an FQDN or a module changes. If the cluster
 does not answer, the last names stay. A node that left the cluster loses its names.
 
 ## DNS over TLS and DNS over HTTPS
@@ -342,7 +360,7 @@ page warns you before you save.
 
 The Status page shows the DoT host name, the DoH URL with a copy button, and a **Certificate**
 row. It says whether the served certificate is a valid Let's Encrypt certificate, who issued it
-and when it expires. A certificate that expires in less than 14 days is flagged.
+and when it expires. It checks the certificate served by DoT, or by DoH when DoT is off. A certificate that expires in less than 14 days is flagged.
 
 A restore or a clone brings Let's Encrypt, DoT and DoH back off. The host name stays. Turn
 **Request Let's Encrypt certificate** on again first, then DoT and DoH. Turning DoT or DoH on alone
@@ -416,11 +434,19 @@ cache. The result shows:
 - The DNSSEC state: **Secure** (signed and validated), **Insecure** (not signed), **Bogus** (the
   signature check failed, devices get no answer) or **Unknown**.
 - The source: Local names, Cluster, Forwarding or Internet (recursion). It is an estimate from the
-  saved settings.
+  saved settings. With forward over TLS on, Internet (recursion) means the TLS upstreams.
 - The query time.
 
 **Flush the cache** drops one name from the cache, so the next query fetches it again. **Flush
 all** drops every cached answer. Unbound keeps running and the statistics are kept.
+
+Both tools fail with `server_not_running` when the resolver is off. From the command line:
+
+```sh
+api-cli run module/unbound1/lookup --data '{"name": "www.iana.org", "type": "A"}'
+api-cli run module/unbound1/flush-cache --data '{"name": "example.com"}'
+api-cli run module/unbound1/flush-cache --data '{"all": true}'
+```
 
 The Status page shows the statistics since the last reload: queries, cache hit rate and
 rate-limited queries.

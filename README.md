@@ -12,7 +12,8 @@ The module runs [Unbound](https://nlnetlabs.nl/projects/unbound/) in a rootless 
 
 ## Install
 
-Only one instance per node is allowed. Instantiate the module with:
+Run one instance per node. `add-module` does not block a second one, but port 53 will. Instantiate
+the module with:
 
     add-module ghcr.io/stephdl/unbound:latest 1
 
