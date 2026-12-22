@@ -5,6 +5,11 @@
 <template>
   <div>
     <cv-grid class="no-padding">
+      <cv-row>
+        <cv-column>
+          <p class="records-help">{{ $t("local_names.records_help") }}</p>
+        </cv-column>
+      </cv-row>
       <cv-row class="toolbar">
         <cv-column>
           <NsButton
@@ -440,6 +445,10 @@ export default {
 
 .refresh-button {
   margin-left: $spacing-03;
+}
+
+.records-help {
+  margin-bottom: $spacing-05;
 }
 
 // Carbon makes these full width: cap them to keep the design proportions

@@ -3,61 +3,53 @@
   SPDX-License-Identifier: GPL-3.0-or-later
 -->
 <template>
-  <div>
-    <cv-grid class="no-padding">
-      <cv-row>
-        <cv-column>
-          <p class="domains-help">{{ $t("local_names.domains_help") }}</p>
-        </cv-column>
-      </cv-row>
-      <cv-row class="toolbar">
-        <cv-column>
-          <NsButton
-            kind="primary"
-            :icon="Add20"
-            :disabled="isLoading || !!loadError || isSaving"
-            @click="showCreateModal"
-            >{{ $t("local_names.add_domain") }}
-          </NsButton>
-          <NsButton
-            kind="secondary"
-            :icon="Restart20"
-            :disabled="isLoading || isSaving"
-            class="refresh-button"
-            @click="reload"
-            >{{ $t("common.refresh") }}
-          </NsButton>
-        </cv-column>
-      </cv-row>
-      <cv-row v-if="deleteErrors.length">
-        <cv-column>
+  <div class="private-domains">
+    <!-- no :open, key or v-if here: the item keeps its own state, so a save or a reload does not close it -->
+    <cv-accordion>
+      <cv-accordion-item>
+        <template slot="title">{{ accordionTitle }}</template>
+        <template slot="content">
+          <p>{{ $t("local_names.private_domains_optional") }}</p>
+          <p class="domains-help">
+            {{ $t("local_names.private_domains_help") }}
+          </p>
+          <cv-form class="domain-form" @submit.prevent="addDomain">
+            <NsTextInput
+              v-model.trim="name"
+              :label="$t('local_names.domain')"
+              :placeholder="$t('local_names.domain_placeholder')"
+              :helper-text="$t('local_names.domain_helper')"
+              :invalid-message="error.name"
+              :disabled="isSaving || !!loadError"
+              class="domain-input"
+              ref="name"
+            />
+            <NsButton
+              type="submit"
+              kind="tertiary"
+              size="field"
+              :icon="Add20"
+              :loading="isSaving"
+              :disabled="isLoading || !!loadError || isSaving"
+              class="add-button"
+              >{{ $t("local_names.add_domain") }}
+            </NsButton>
+          </cv-form>
           <NsInlineNotification
-            v-for="(message, index) in deleteErrors"
+            v-for="(message, index) in listErrors"
             :key="index"
             kind="error"
             :title="$t('action.set-local-names')"
             :description="message"
             :showCloseButton="false"
           />
-        </cv-column>
-      </cv-row>
-      <cv-row>
-        <cv-column>
           <NsDataTable
             :allRows="tableRows"
             :columns="i18nTableColumns"
             :rawColumns="tableColumns"
-            :filterRowsCallback="searchDomains"
             :sortable="true"
             :pageSizes="[10, 25, 50, 100]"
             :overflow-menu="true"
-            isSearchable
-            :searchPlaceholder="$t('local_names.search_domains')"
-            :searchClearLabel="core.$t('common.clear_search')"
-            :noSearchResultsLabel="core.$t('common.no_search_results')"
-            :noSearchResultsDescription="
-              core.$t('common.no_search_results_description')
-            "
             :isLoading="isLoading"
             :skeletonRows="5"
             :isErrorShown="!!loadError"
@@ -84,27 +76,34 @@
                 :key="row.index"
                 :value="`${row.index}`"
               >
-                <cv-data-table-cell class="break-word">{{
-                  row.name
-                }}</cv-data-table-cell>
-                <cv-data-table-cell>{{
-                  $t("local_names.mode_" + row.mode)
-                }}</cv-data-table-cell>
+                <cv-data-table-cell class="break-word">
+                  <div>
+                    {{ row.name }}
+                    <NsTag
+                      v-if="row.mode !== 'closed'"
+                      kind="gray"
+                      size="sm"
+                      :label="$t('local_names.mode_' + row.mode)"
+                    />
+                  </div>
+                  <div
+                    v-if="row.mode !== 'closed'"
+                    class="bx--form__helper-text"
+                  >
+                    {{ $t("local_names.mode_" + row.mode + "_helper") }}
+                  </div>
+                  <div
+                    v-if="row.mode === 'wildcard'"
+                    class="bx--form__helper-text"
+                  >
+                    {{ wildcardAddresses(row) }}
+                  </div>
+                </cv-data-table-cell>
                 <cv-data-table-cell class="table-overflow-menu-cell">
                   <cv-overflow-menu flip-menu class="table-overflow-menu">
                     <cv-overflow-menu-item
-                      :disabled="isSaving"
-                      @click="showEditModal(row)"
-                    >
-                      <NsMenuItem
-                        :icon="Edit20"
-                        :label="core.$t('common.edit')"
-                      />
-                    </cv-overflow-menu-item>
-                    <NsMenuDivider />
-                    <cv-overflow-menu-item
                       danger
-                      :disabled="isSaving"
+                      :disabled="isLoading || isSaving || !!loadError"
                       @click="showDeleteModal(row)"
                     >
                       <NsMenuItem
@@ -117,19 +116,9 @@
               </cv-data-table-row>
             </template>
           </NsDataTable>
-        </cv-column>
-      </cv-row>
-    </cv-grid>
-    <CreateOrEditDomainModal
-      :isShown="isShownModal"
-      :isEditing="isEditing"
-      :domain="currentDomain"
-      :domains="domains"
-      :records="records"
-      :isSaving="isSaving"
-      :saveLocalNames="saveLocalNames"
-      @hide="isShownModal = false"
-    />
+        </template>
+      </cv-accordion-item>
+    </cv-accordion>
     <NsDangerDeleteModal
       :isShown="isShownDeleteModal"
       :name="currentDomain ? currentDomain.name : ''"
@@ -147,6 +136,7 @@
           name: currentDomain ? currentDomain.name : '',
         })
       "
+      :loading="isSaving"
       @hide="isShownDeleteModal = false"
       @confirmDelete="deleteDomain"
     />
@@ -156,9 +146,6 @@
 <script>
 import { mapState } from "vuex";
 import { UtilService, IconService } from "@nethserver/ns8-ui-lib";
-import Restart20 from "@carbon/icons-vue/es/restart/20";
-import CreateOrEditDomainModal from "./CreateOrEditDomainModal";
-import { filterRows } from "@/lib/tableSearch";
 import {
   splitValidationErrors,
   plainDomains,
@@ -167,7 +154,6 @@ import {
 
 export default {
   name: "LocalDomains",
-  components: { CreateOrEditDomainModal },
   mixins: [UtilService, IconService],
   props: {
     domains: { type: Array, required: true },
@@ -176,56 +162,96 @@ export default {
     loadError: { type: String, default: "" },
     isSaving: Boolean,
     saveLocalNames: { type: Function, required: true },
-    reload: { type: Function, required: true },
   },
   data() {
     return {
-      Restart20,
       tablePage: [],
-      tableColumns: ["name", "mode"],
+      tableColumns: ["name"],
+      name: "",
       currentDomain: null,
-      isEditing: false,
-      isShownModal: false,
       isShownDeleteModal: false,
-      deleteErrors: [],
+      listErrors: [],
+      error: { name: "" },
     };
   },
   computed: {
     ...mapState(["core"]),
+    // no number while loading or after a load error: the list is not reliable
+    accordionTitle() {
+      if (this.isLoading || this.loadError) {
+        return this.$t("local_names.private_domains");
+      }
+      return this.$t("local_names.private_domains_count", {
+        count: this.domains.length,
+      });
+    },
     i18nTableColumns() {
       return this.tableColumns.map((column) =>
         this.$t("local_names.column_" + column)
       );
     },
     // each row keeps its index in the stored list, so sorting does not
-    // break edit, delete and field errors
+    // break delete and field errors
     tableRows() {
       return this.domains.map((domain, index) => ({ ...domain, index }));
     },
   },
+  watch: {
+    name() {
+      this.error.name = "";
+    },
+  },
   methods: {
-    searchDomains(query) {
-      return filterRows(this.tableRows, query, (row) => [
-        row.name,
-        this.$t("local_names.mode_" + row.mode),
-      ]);
+    wildcardAddresses(row) {
+      return [row.address, row.address6].filter((a) => a).join(", ");
     },
-    showCreateModal() {
-      this.isEditing = false;
-      this.currentDomain = null;
-      this.isShownModal = true;
-    },
-    showEditModal(row) {
-      this.isEditing = true;
-      this.currentDomain = row;
-      this.isShownModal = true;
+    async addDomain() {
+      // a save from an incomplete list would erase the stored one
+      if (this.isLoading || this.isSaving || this.loadError) {
+        return;
+      }
+      this.listErrors = [];
+      this.error.name = "";
+
+      if (!this.name) {
+        this.error.name = this.core.$t("common.required");
+        this.focusElement("name");
+        return;
+      }
+      const domains = plainDomains(this.domains);
+      const index = domains.push({ name: this.name, mode: "closed" }) - 1;
+      const sent = { domains, records: plainRecords(this.records) };
+      const result = await this.saveLocalNames(sent.domains, sent.records);
+
+      if (result.ok) {
+        this.name = "";
+      } else if (result.validationErrors) {
+        const { fieldErrors, topErrors } = splitValidationErrors(
+          this,
+          result.validationErrors,
+          "domains",
+          index,
+          sent
+        );
+        this.error.name = fieldErrors.name || "";
+        this.listErrors = topErrors;
+
+        if (fieldErrors.name) {
+          this.focusElement("name");
+        }
+      } else {
+        this.listErrors = [result.errorMessage];
+      }
     },
     showDeleteModal(row) {
       this.currentDomain = row;
-      this.deleteErrors = [];
+      this.listErrors = [];
       this.isShownDeleteModal = true;
     },
     async deleteDomain() {
+      if (this.isLoading || this.isSaving || this.loadError) {
+        return;
+      }
       const sent = {
         domains: plainDomains(
           this.domains.filter((d, i) => i !== this.currentDomain.index)
@@ -236,7 +262,7 @@ export default {
       this.isShownDeleteModal = false;
 
       if (result.validationErrors) {
-        this.deleteErrors = splitValidationErrors(
+        this.listErrors = splitValidationErrors(
           this,
           result.validationErrors,
           "",
@@ -244,7 +270,7 @@ export default {
           sent
         ).topErrors;
       } else if (result.errorMessage) {
-        this.deleteErrors = [result.errorMessage];
+        this.listErrors = [result.errorMessage];
       }
     },
   },
@@ -254,11 +280,38 @@ export default {
 <style scoped lang="scss">
 @import "../../styles/carbon-utils";
 
-.refresh-button {
-  margin-left: $spacing-03;
+.private-domains {
+  margin-top: $spacing-07;
 }
 
 .domains-help {
   margin-bottom: $spacing-05;
+}
+
+.domain-form {
+  display: flex;
+  align-items: flex-start;
+  gap: $spacing-03;
+  margin-bottom: $spacing-05;
+}
+
+.domain-input {
+  flex: 1;
+  max-width: 28rem;
+}
+
+// 1.5rem is the height of the label, so the button lines up with the input
+.add-button {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: $breakpoint-medium) {
+  .domain-form {
+    flex-direction: column;
+  }
+
+  .add-button {
+    margin-top: 0;
+  }
 }
 </style>

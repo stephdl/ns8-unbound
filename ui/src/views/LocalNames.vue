@@ -31,7 +31,7 @@
             <cv-tab
               id="tab-records"
               :label="$t('local_names.tab_records')"
-              :selected="q.view !== 'domains' && q.view !== 'cluster'"
+              :selected="q.view !== 'cluster'"
             >
               <LocalRecords
                 :domains="domains"
@@ -44,12 +44,6 @@
                 :saveClusterNames="saveClusterNames"
                 :reload="reloadRecords"
               />
-            </cv-tab>
-            <cv-tab
-              id="tab-domains"
-              :label="$t('local_names.tab_domains')"
-              :selected="q.view === 'domains'"
-            >
               <LocalDomains
                 :domains="domains"
                 :records="records"
@@ -57,7 +51,6 @@
                 :loadError="error.getLocalNames"
                 :isSaving="loading.setLocalNames"
                 :saveLocalNames="saveLocalNames"
-                :reload="getLocalNames"
               />
             </cv-tab>
             <cv-tab
@@ -158,7 +151,7 @@ export default {
   },
   methods: {
     tabSelected(tabNum) {
-      this.q.view = ["records", "domains", "cluster"][tabNum] || "records";
+      this.q.view = ["records", "cluster"][tabNum] || "records";
     },
     reloadRecords() {
       this.getLocalNames();
@@ -233,7 +226,7 @@ export default {
       this.records = taskResult.output.records;
       this.loading.getLocalNames = false;
     },
-    // Both tabs save through here, so every call sends both full lists.
+    // The records and the private domains save through here, so every call sends both full lists.
     // Resolves to { ok } or { validationErrors } or { errorMessage }.
     saveLocalNames(domains, records) {
       return new Promise((resolve) => {

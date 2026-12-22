@@ -62,7 +62,7 @@
         </cv-select>
         <NsTextInput
           v-model.trim="value"
-          :label="$t('local_names.value')"
+          :label="$t('local_names.value_label_' + typeKey)"
           :placeholder="$t('local_names.value_placeholder_' + typeKey)"
           :helper-text="$t('local_names.value_helper_' + typeKey)"
           :invalid-message="error.value"

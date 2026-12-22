@@ -27,7 +27,7 @@ export function splitValidationErrors(vm, validationErrors, list, index, sent) {
     if (
       errorList === list &&
       row === index &&
-      ["name", "value", "address", "address6"].includes(field)
+      ["name", "value"].includes(field)
     ) {
       if (!fieldErrors[field]) {
         fieldErrors[field] = message;
