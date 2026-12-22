@@ -26,5 +26,5 @@ with unbound_local.lock():
         print(f"WARNING: dns.json row skipped, {error['field']} {error['value']!r}: {error['error']}", file=sys.stderr)
     state["autofill"] = autofill
 
-    # No reload here: 80start_services restarts the units
+    # No reload here: 80start_services restarts the units or reloads Unbound
     unbound_local.write_conf(state)

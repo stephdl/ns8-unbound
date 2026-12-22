@@ -22,4 +22,6 @@ agent.mset_env({
     "DOT_PUBLISH": "",
     "DOH_ENABLED": "False",
     "DOH_PUBLISH": "",
+    "LOG_QUERIES": "False",
+    "IPV6_RECURSION": "False",
 })

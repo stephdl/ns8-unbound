@@ -31,6 +31,8 @@ response = agent.tasks.run(
         "lets_encrypt": False,
         "dot_enabled": False,
         "doh_enabled": False,
+        "log_queries": saved.get("LOG_QUERIES") == "True",
+        "ipv6_recursion": saved.get("IPV6_RECURSION") == "True",
     },
 )
 agent.assert_exp(response['exit_code'] == 0, "configure-module failed")

@@ -13,6 +13,9 @@
             "lets_encrypt": true,
             "dot_enabled": true,
             "doh_enabled": true,
+            "log_queries": false,
+            "ipv6_recursion": false,
+            "ipv6_available": false,
             "listen_ip_unavailable": false,
             "addresses": [
                 {
@@ -40,6 +43,9 @@
         "lets_encrypt",
         "dot_enabled",
         "doh_enabled",
+        "log_queries",
+        "ipv6_recursion",
+        "ipv6_available",
         "listen_ip_unavailable",
         "addresses"
     ],
@@ -73,6 +79,18 @@
         "doh_enabled": {
             "type": "boolean",
             "description": "True when DNS over HTTPS is served on https://host/dns-query through Traefik"
+        },
+        "log_queries": {
+            "type": "boolean",
+            "description": "True when each query is written to the journal"
+        },
+        "ipv6_recursion": {
+            "type": "boolean",
+            "description": "Stored IPv6 recursion switch. It is applied only while ipv6_available is true"
+        },
+        "ipv6_available": {
+            "type": "boolean",
+            "description": "True when the node has a global IPv6 address and a default IPv6 route"
         },
         "listen_ip_unavailable": {
             "type": "boolean",

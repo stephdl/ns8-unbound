@@ -38,6 +38,12 @@ if dot_enabled and (not lets_encrypt or not host):
 if doh_enabled and (not lets_encrypt or not host):
     fail('doh_enabled', doh_enabled, 'doh_requires_lets_encrypt')
 
+# Checked also when disabled, so the stored value stays consistent.
+# A stored "on" is kept on a node without IPv6, and do-ip6 stays off.
+ipv6_recursion = request.get("ipv6_recursion", os.getenv("IPV6_RECURSION") == "True")
+if ipv6_recursion and os.getenv("IPV6_RECURSION") != "True" and not unbound_net.ipv6_available():
+    fail('ipv6_recursion', ipv6_recursion, 'ipv6_unavailable')
+
 if not request["enabled"]:
     sys.exit(0)
 

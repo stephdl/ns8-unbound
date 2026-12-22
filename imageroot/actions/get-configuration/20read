@@ -34,6 +34,9 @@ config = {
     "lets_encrypt": os.getenv("TRAEFIK_LETS_ENCRYPT") == "True",
     "dot_enabled": os.getenv("DOT_ENABLED") == "True",
     "doh_enabled": os.getenv("DOH_ENABLED") == "True",
+    "log_queries": os.getenv("LOG_QUERIES") == "True",
+    "ipv6_recursion": os.getenv("IPV6_RECURSION") == "True",
+    "ipv6_available": unbound_net.ipv6_available(),
     # A restore or clone on a node without the saved address, or a removed NIC
     "listen_ip_unavailable": listen_ip != "" and listen_ip not in [item["address"] for item in addresses],
     "addresses": addresses,

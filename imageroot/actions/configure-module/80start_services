@@ -14,8 +14,18 @@ systemctl --user enable --now cluster-names.timer
 # If the control reaches this step, the request is valid
 if [[ "$(jq -r .enabled)" == "true" ]]; then
     systemctl --user enable unbound.service unbound-server.service
+    marker="${AGENT_STATE_DIR}/configure-module.reload"
+    if [[ -f "${marker}" ]]; then
+        rm -f "${marker}"
+        # Only advanced.conf changed: a reload applies it and keeps the cache
+        if python3 -c 'import sys, unbound_local; sys.exit(0 if unbound_local.wait_control_socket(unbound_local.CONTROL_WAIT) and unbound_local.reload() else 1)'; then
+            exit 0
+        fi
+        echo "Unbound reload failed, restarting the units"
+    fi
     # The pod must be created again to publish a new address
     systemctl --user restart unbound.service unbound-server.service
 else
+    rm -f "${AGENT_STATE_DIR}/configure-module.reload"
     systemctl --user disable --now unbound.service unbound-server.service
 fi
