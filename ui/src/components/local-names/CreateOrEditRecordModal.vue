@@ -73,16 +73,38 @@
           v-model="ptr"
           value="ptr"
           :label="$t('local_names.ptr')"
-          :disabled="isSaving || type === 'CNAME'"
+          :disabled="isSaving || type === 'CNAME' || subdomains"
           :formItem="false"
         />
         <div class="bx--form__helper-text ptr-helper">
+          {{ ptrHelper }}
+        </div>
+        <NsCheckbox
+          v-if="type !== 'CNAME'"
+          v-model="subdomains"
+          value="subdomains"
+          :label="$t('local_names.subdomains')"
+          :disabled="isSaving"
+          :formItem="false"
+          class="subdomains-checkbox"
+        />
+        <div
+          v-if="type !== 'CNAME' && subdomains"
+          class="bx--form__helper-text ptr-helper"
+        >
           {{
-            type === "CNAME"
-              ? $t("local_names.ptr_helper_cname")
-              : $t("local_names.ptr_helper")
+            $t("local_names.subdomains_example", {
+              name: exampleName,
+              value: exampleValue,
+            })
           }}
         </div>
+        <NsInlineNotification
+          v-if="isException"
+          kind="info"
+          :title="$t('local_names.exception_note')"
+          :showCloseButton="false"
+        />
       </cv-form>
     </template>
     <template slot="secondary-button">{{ core.$t("common.cancel") }}</template>
@@ -119,7 +141,9 @@ export default {
       type: "A",
       value: "",
       ptr: true,
-      // the PTR choice to give back when the type leaves CNAME
+      subdomains: false,
+      // the PTR choice to give back when the type leaves CNAME or the
+      // sub-domains box is cleared
       savedPtr: true,
       topErrors: [],
       error: {
@@ -133,6 +157,44 @@ export default {
     ...mapState(["core"]),
     typeKey() {
       return this.type.toLowerCase();
+    },
+    cleanName() {
+      return (this.name || "").trim().toLowerCase().replace(/\.$/, "");
+    },
+    exampleName() {
+      return this.cleanName || "apps.home.arpa";
+    },
+    exampleValue() {
+      return this.value || (this.type === "AAAA" ? "fd00::10" : "192.168.1.10");
+    },
+    ptrHelper() {
+      if (this.type === "CNAME") {
+        return this.$t("local_names.ptr_helper_cname");
+      }
+      return this.subdomains
+        ? this.$t("local_names.ptr_helper_wildcard")
+        : this.$t("local_names.ptr_helper");
+    },
+    // the name is strictly below a wildcard domain or another wildcard record
+    isException() {
+      const name = this.cleanName;
+
+      if (!name) {
+        return false;
+      }
+      const editedIndex =
+        this.isEditing && this.record ? this.record.index : -1;
+      const wildcards = this.domains
+        .filter((d) => d.mode === "wildcard")
+        .map((d) => d.name)
+        .concat(
+          this.records
+            .filter(
+              (r, i) => i !== editedIndex && r.subdomains && r.type !== "CNAME"
+            )
+            .map((r) => r.name)
+        );
+      return wildcards.some((w) => name.endsWith("." + w.toLowerCase()));
     },
     nameOptions() {
       const typed = (this.name || "").trim().toLowerCase();
@@ -160,7 +222,19 @@ export default {
       if (newType === "CNAME") {
         this.savedPtr = this.ptr;
         this.ptr = false;
+        this.subdomains = false;
       } else if (oldType === "CNAME") {
+        this.ptr = this.savedPtr;
+      }
+    },
+    subdomains(checked) {
+      if (this.type === "CNAME") {
+        return;
+      }
+      if (checked) {
+        this.savedPtr = this.ptr;
+        this.ptr = false;
+      } else {
         this.ptr = this.savedPtr;
       }
     },
@@ -176,11 +250,16 @@ export default {
       const record = this.isEditing && this.record ? this.record : null;
       this.name = record ? record.name : "";
       this.value = record ? record.value : "";
-      this.savedPtr = record && record.type !== "CNAME" ? record.ptr : true;
+      this.savedPtr =
+        record && record.type !== "CNAME" && !record.subdomains
+          ? record.ptr
+          : true;
       // set the type first, so its watcher does not change the PTR box
       this.type = record ? record.type : "A";
+      this.subdomains = !!(record && record.subdomains);
       this.$nextTick(() => {
-        this.ptr = this.type === "CNAME" ? false : this.savedPtr;
+        this.ptr =
+          this.type === "CNAME" || this.subdomains ? false : this.savedPtr;
         this.resetErrors();
       });
     },
@@ -217,7 +296,8 @@ export default {
         name: this.name.trim(),
         type: this.type,
         value: this.value,
-        ptr: this.type === "CNAME" ? false : this.ptr,
+        ptr: this.type === "CNAME" || this.subdomains ? false : this.ptr,
+        subdomains: this.type === "CNAME" ? false : this.subdomains,
       };
       const records = plainRecords(this.records);
       let index;
@@ -266,6 +346,10 @@ export default {
 
 .mg-bottom {
   margin-bottom: $spacing-06;
+}
+
+.subdomains-checkbox {
+  margin-top: $spacing-05;
 }
 
 .ptr-helper {

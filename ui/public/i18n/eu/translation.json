@@ -149,7 +149,7 @@
         "delete_domain_description": "{name} domeinua ezabatuko da. Bere erregistroak geratzen dira, eta bakoitzak bakarrik erantzuten du, domeinu ireki batean bezala.",
         "no_domain": "Oraindik ez dago domeinurik",
         "no_domain_description": "Gehitu home.arpa domeinu itxi gisa, eta gero gehitu bere erregistroak Erregistroak fitxan.",
-        "domains_help": "Itxia: gehitzen dituzun erregistroak bakarrik daude, domeinuaren beste izenak ez. Irekia: gehitzen ez dituzun izenak Interneten bilatzen dira.",
+        "domains_help": "Itxia: gehitzen dituzun erregistroak bakarrik daude, domeinuaren beste izenak ez. Irekia: gehitzen ez dituzun izenak Interneten bilatzen dira. Komodina: gehitzen ez dituzun izenek helbide batekin erantzuten dute.",
         "column_mode": "Modua",
         "domain": "Domeinua",
         "domain_placeholder": "home.arpa",
@@ -177,7 +177,25 @@
         "duplicate_domain": "Domeinu hau badago jada",
         "duplicate_record": "Erregistro hau badago jada",
         "domain_is_forwarded": "Domeinu hau birbidaltzen da. Ezabatu lehenik bere birbidalketa Birbidaltzea orrian",
-        "cname_is_forwarded": "Izen hau beste DNS zerbitzari batera birbidaltzen da. Kendu birbidalketa edo aukeratu beste izen bat."
+        "cname_is_forwarded": "Izen hau beste DNS zerbitzari batera birbidaltzen da. Kendu birbidalketa edo aukeratu beste izen bat.",
+        "mode_wildcard": "Komodina",
+        "mode_wildcard_helper": "Domeinuaren izen bakoitzak helbide batekin erantzuten du, gehitzen dituzun erregistroak izan ezik.",
+        "address": "IPv4 helbidea",
+        "address_placeholder": "192.168.1.20",
+        "address_helper": "Domeinuarentzat eta azpiko izen guztientzat itzulitako helbidea",
+        "address6": "IPv6 helbidea (aukerakoa)",
+        "address6_placeholder": "fd00::20",
+        "address6_helper": "Gabe, IPv6 kontsulta batek erantzun hutsa itzultzen du",
+        "wildcard_apex_note": "{name} bera eta azpiko izen guztiek helbide honekin erantzuten dute.",
+        "subdomains": "Erantzun azpidomeinu guztientzat ere",
+        "subdomains_example": "*.{name} eta {name} berak {value} erantzuten dute",
+        "ptr_helper_wildcard": "Komodinak ez du alderantzizko kontsultarik",
+        "exception_note": "Salbuespena, eremu espezifiko bat sortuko da",
+        "column_subdomains": "Azpidomeinuak",
+        "subdomains_on_cname": "Alias batek ezin du azpidomeinuentzat erantzun",
+        "duplicate_wildcard": "Izen honek komodin bat du dagoeneko",
+        "wildcard_is_domain": "Izen hau domeinu bat da. Erabili domeinuaren Komodina modua",
+        "wildcard_is_forwarded": "Izen hau birbidali egiten da. Ezabatu lehenik bere birbidalketa Birbidalketa atalean"
     },
     "forwarding": {
         "title": "Birbidaltzea",
@@ -215,6 +233,7 @@
         "ipv6_server_refused": "IPv6 zerbitzariak ez dira onartzen oraindik. Erabili IPv4 helbide bat",
         "loopback_server_refused": "Loopback helbideak eta 0.0.0.0 ez dira onartzen",
         "invalid_port": "Ataka baliogabea. Erabili 1etik 65535erako zenbaki bat",
-        "own_address_refused": "Helbide honek zerbitzari honetara itzultzen du. Erabili beste DNS zerbitzari baten helbidea"
+        "own_address_refused": "Helbide honek zerbitzari honetara itzultzen du. Erabili beste DNS zerbitzari baten helbidea",
+        "forward_is_wildcard": "Izen hau komodin erregistro bat da Tokiko izenak atalean. Ezabatu lehenik han"
     }
 }

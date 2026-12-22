@@ -13,6 +13,12 @@
                 {
                     "name": "example.org",
                     "mode": "open"
+                },
+                {
+                    "name": "lab.example",
+                    "mode": "wildcard",
+                    "address": "192.168.1.20",
+                    "address6": "fd00::20"
                 }
             ],
             "records": [
@@ -20,19 +26,36 @@
                     "name": "nas.home.arpa",
                     "type": "A",
                     "value": "192.168.1.10",
-                    "ptr": true
+                    "ptr": true,
+                    "subdomains": false
                 },
                 {
                     "name": "nas.home.arpa",
                     "type": "AAAA",
                     "value": "fd00::10",
-                    "ptr": true
+                    "ptr": true,
+                    "subdomains": false
                 },
                 {
                     "name": "files.home.arpa",
                     "type": "CNAME",
                     "value": "nas.home.arpa",
-                    "ptr": false
+                    "ptr": false,
+                    "subdomains": false
+                },
+                {
+                    "name": "apps.home.arpa",
+                    "type": "A",
+                    "value": "192.168.1.40",
+                    "ptr": false,
+                    "subdomains": true
+                },
+                {
+                    "name": "apps.home.arpa",
+                    "type": "AAAA",
+                    "value": "fd00::40",
+                    "ptr": false,
+                    "subdomains": true
                 }
             ]
         }
@@ -63,9 +86,20 @@
                         "type": "string",
                         "enum": [
                             "closed",
-                            "open"
+                            "open",
+                            "wildcard"
                         ],
-                        "title": "closed answers NXDOMAIN for unknown names, open sends them to the Internet"
+                        "title": "closed answers NXDOMAIN for unknown names, open sends them to the Internet, wildcard answers the address below for the domain and every name in it"
+                    },
+                    "address": {
+                        "type": "string",
+                        "maxLength": 45,
+                        "title": "IPv4 address of a wildcard domain"
+                    },
+                    "address6": {
+                        "type": "string",
+                        "maxLength": 45,
+                        "title": "Optional IPv6 address of a wildcard domain, empty for none"
                     }
                 }
             }
@@ -79,7 +113,8 @@
                     "name",
                     "type",
                     "value",
-                    "ptr"
+                    "ptr",
+                    "subdomains"
                 ],
                 "properties": {
                     "name": {
@@ -105,6 +140,10 @@
                     "ptr": {
                         "type": "boolean",
                         "title": "Answer the reverse query of an A or AAAA address, ignored for CNAME"
+                    },
+                    "subdomains": {
+                        "type": "boolean",
+                        "title": "A or AAAA only: also answer for every name below this one"
                     }
                 }
             }

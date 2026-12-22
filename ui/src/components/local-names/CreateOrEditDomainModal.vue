@@ -66,6 +66,33 @@
             </div>
           </div>
         </cv-radio-group>
+        <template v-if="mode === 'wildcard'">
+          <NsTextInput
+            v-model.trim="address"
+            :label="$t('local_names.address')"
+            :placeholder="$t('local_names.address_placeholder')"
+            :helper-text="$t('local_names.address_helper')"
+            :invalid-message="error.address"
+            :disabled="isSaving"
+            ref="address"
+          />
+          <NsTextInput
+            v-model.trim="address6"
+            :label="$t('local_names.address6')"
+            :placeholder="$t('local_names.address6_placeholder')"
+            :helper-text="$t('local_names.address6_helper')"
+            :invalid-message="error.address6"
+            :disabled="isSaving"
+            ref="address6"
+          />
+          <NsInlineNotification
+            kind="info"
+            :description="
+              $t('local_names.wildcard_apex_note', { name: apexName })
+            "
+            :showCloseButton="false"
+          />
+        </template>
       </cv-form>
     </template>
     <template slot="secondary-button">{{ core.$t("common.cancel") }}</template>
@@ -96,19 +123,26 @@ export default {
   },
   data() {
     return {
-      modes: ["closed", "open"],
+      modes: ["closed", "open", "wildcard"],
       openCount: 0,
       name: "",
       mode: "closed",
+      address: "",
+      address6: "",
       topErrors: [],
       error: {
         save: "",
         name: "",
+        address: "",
+        address6: "",
       },
     };
   },
   computed: {
     ...mapState(["core"]),
+    apexName() {
+      return this.name || "home.arpa";
+    },
     isLocalName() {
       const name = this.name.toLowerCase().replace(/\.$/, "");
       return name === "local" || name.endsWith(".local");
@@ -121,11 +155,19 @@ export default {
         const domain = this.isEditing && this.domain ? this.domain : null;
         this.name = domain ? domain.name : "";
         this.mode = domain ? domain.mode : "closed";
+        this.address = domain && domain.address ? domain.address : "";
+        this.address6 = domain && domain.address6 ? domain.address6 : "";
         this.$nextTick(() => this.resetErrors());
       }
     },
     name() {
       this.error.name = "";
+    },
+    address() {
+      this.error.address = "";
+    },
+    address6() {
+      this.error.address6 = "";
     },
   },
   methods: {
@@ -133,6 +175,8 @@ export default {
       this.topErrors = [];
       this.error.save = "";
       this.error.name = "";
+      this.error.address = "";
+      this.error.address6 = "";
     },
     async save() {
       if (this.isSaving) {
@@ -145,7 +189,17 @@ export default {
         this.focusElement("name");
         return;
       }
+      if (this.mode === "wildcard" && !this.address) {
+        this.error.address = this.core.$t("common.required");
+        this.focusElement("address");
+        return;
+      }
       const row = { name: this.name, mode: this.mode };
+
+      if (this.mode === "wildcard") {
+        row.address = this.address;
+        row.address6 = this.address6;
+      }
       const domains = plainDomains(this.domains);
       let index;
 
@@ -169,10 +223,16 @@ export default {
           sent
         );
         this.error.name = fieldErrors.name || "";
+        this.error.address = fieldErrors.address || "";
+        this.error.address6 = fieldErrors.address6 || "";
         this.topErrors = topErrors;
 
         if (fieldErrors.name) {
           this.focusElement("name");
+        } else if (fieldErrors.address) {
+          this.focusElement("address");
+        } else if (fieldErrors.address6) {
+          this.focusElement("address6");
         }
       } else {
         this.error.save = result.errorMessage;

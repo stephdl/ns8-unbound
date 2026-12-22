@@ -26,10 +26,21 @@ ${LOCAL_NAMES_EDITED}    {"domains":[{"name":"home.arpa","mode":"closed"},{"name
 ...    {"name":"nas.home.arpa","type":"AAAA","value":"fd00::10","ptr":true},
 ...    {"name":"printer.home.arpa","type":"A","value":"10.0.0.6","ptr":false},
 ...    {"name":"test.iana.org","type":"A","value":"192.0.2.10","ptr":false}]}
+# A wildcard domain with its exceptions: a static name, a record wildcard with both families,
+# a record under it, and a CNAME to a local name
+${WILDCARD_NAMES}    {"domains":[{"name":"home.arpa","mode":"wildcard","address":"192.168.1.20"}],
+...    "records":[{"name":"nas.home.arpa","type":"A","value":"192.168.1.30","ptr":false},
+...    {"name":"apps.home.arpa","type":"A","value":"192.168.1.40","ptr":false,"subdomains":true},
+...    {"name":"apps.home.arpa","type":"AAAA","value":"fd00::40","ptr":false,"subdomains":true},
+...    {"name":"git.apps.home.arpa","type":"A","value":"192.168.1.41","ptr":false},
+...    {"name":"www.home.arpa","type":"CNAME","value":"nas.home.arpa","ptr":false}]}
 # A fake upstream DNS server, off loopback so set-forwards accepts it, on a port that is not 53
 ${UPSTREAM_IP}    198.51.100.53
 ${FORWARDS}    {"forwards":[{"domain":"corp.example","servers":["198.51.100.53#5300"]},
 ...    {"domain":"1.168.192.in-addr.arpa","servers":["198.51.100.53#5300"]}]}
+${WILDCARD_FORWARDS}    {"forwards":[{"domain":"corp.example","servers":["198.51.100.53#5300"]},
+...    {"domain":"1.168.192.in-addr.arpa","servers":["198.51.100.53#5300"]},
+...    {"domain":"ad.home.arpa","servers":["198.51.100.53#5300"]}]}
 # Its zones. The ctl ones are forwarded by hand, each without one of the lines the module writes.
 ${UPSTREAM_CONF}    SEPARATOR=\n
 ...    server:
@@ -54,6 +65,8 @@ ${UPSTREAM_CONF}    SEPARATOR=\n
 ...    local-data: "dc.ctl2.example. 300 IN A 192.168.1.20"
 ...    local-zone: "2.168.192.in-addr.arpa." static
 ...    local-data: "10.2.168.192.in-addr.arpa. 300 IN PTR dc.ctl2.example."
+...    local-zone: "ad.home.arpa." static
+...    local-data: "dc1.ad.home.arpa. 300 IN A 192.168.1.10"
 ...    ${EMPTY}
 ${CONTROLS_CONF}    SEPARATOR=\n
 ...    server:
@@ -359,8 +372,11 @@ Local names are
     ${expected} =    Evaluate    json.loads($data)    modules=json
     # The order of the rows is not part of the contract
     ${key} =    Evaluate    lambda rows: sorted(rows, key=lambda r: json.dumps(r, sort_keys=True))    modules=json
-    Should Be Equal    ${{ $key($names['domains']) }}    ${{ $key($expected['domains']) }}
-    Should Be Equal    ${{ $key($names['records']) }}    ${{ $key($expected['records']) }}
+    # The action returns the defaults of the wildcard keys, a row written without them gets them here
+    ${fill_domains} =    Evaluate    lambda rows: [dict({'address6': ''} if r['mode'] == 'wildcard' else {}, **r) for r in rows]
+    ${fill_records} =    Evaluate    lambda rows: [dict({'subdomains': False}, **r) for r in rows]
+    Should Be Equal    ${{ $key($names['domains']) }}    ${{ $key($fill_domains($expected['domains'])) }}
+    Should Be Equal    ${{ $key($names['records']) }}    ${{ $key($fill_records($expected['records'])) }}
 
 Local query
     [Arguments]    ${query}
@@ -497,6 +513,17 @@ Query gives the rcode
     ${rcode}  ${answers} =    Local query    ${query}
     Should Be Equal    ${rcode}    ${expected}
 
+Query gives an empty answer
+    [Arguments]    ${query}
+    ${rcode}  ${answers} =    Local query    ${query}
+    Should Be Equal    ${rcode}    NOERROR
+    Should Be Empty    ${answers}
+
+Restore local names and forwards
+    Save local names    ${LOCAL_NAMES}
+    Save forwards    ${FORWARDS}
+    Remove the fake upstream
+
 Query has no address
     [Arguments]    ${query}
     ${rcode}  ${answers} =    Local query    ${query}
@@ -597,6 +624,17 @@ Check if set-local-names refuses invalid input
     Local names are refused with
     ...    {"domains":[],"records":[{"name":"files.home.arpa","type":"A","value":"192.168.1.20","ptr":true},{"name":"files.home.arpa","type":"CNAME","value":"www.example.com","ptr":false}]}
     ...    records.1.name    cname_not_alone
+
+Check if set-local-names refuses invalid wildcards
+    Local names are refused with
+    ...    {"domains":[],"records":[{"name":"a.home.arpa","type":"CNAME","value":"b.example","ptr":false,"subdomains":true}]}
+    ...    records.0.subdomains    subdomains_on_cname
+    Local names are refused with
+    ...    {"domains":[],"records":[{"name":"apps.home.arpa","type":"A","value":"192.168.1.40","ptr":false,"subdomains":true},{"name":"apps.home.arpa","type":"A","value":"192.168.1.41","ptr":false,"subdomains":true}]}
+    ...    records.1.name    duplicate_wildcard
+    Local names are refused with
+    ...    {"domains":[{"name":"home.arpa","mode":"wildcard","address":"192.168.1.300"}],"records":[]}
+    ...    domains.0.address    invalid_ipv4
 
 Check if local names are saved while disabled
     ${config} =    Read configuration
@@ -755,6 +793,35 @@ Check if set-local-names keeps the forwards
     ...    {"domains":[{"name":"corp.example","mode":"closed"}],"records":[]}
     ...    domains.0.name    domain_is_forwarded
     [Teardown]    Remove the fake upstream
+
+Check if a wildcard domain answers the table
+    # No forwards here: the upstream is gone, and a forward of the 192.168.1 reverse zone would answer SERVFAIL
+    Save forwards    {"forwards":[]}
+    Save local names    ${WILDCARD_NAMES}
+    Local names are    ${WILDCARD_NAMES}
+    Wait Until Keyword Succeeds    30s    2s    Query answers    home.arpa A    A    192.168.1.20
+    Query answers    anything.home.arpa A    A    192.168.1.20
+    Query answers    a.b.c.home.arpa A    A    192.168.1.20
+    Query answers    nas.home.arpa A    A    192.168.1.30
+    Query gives NXDOMAIN    x.nas.home.arpa A
+    Query gives an empty answer    x.home.arpa AAAA
+    Query gives NXDOMAIN    -x 192.168.1.20
+
+Check if a record wildcard answers IPv6 and its exceptions
+    Query answers    x.apps.home.arpa A    A    192.168.1.40
+    Query answers    x.apps.home.arpa AAAA    AAAA    fd00::40
+    Query answers    apps.home.arpa AAAA    AAAA    fd00::40
+    Query answers    git.apps.home.arpa A    A    192.168.1.41
+    Query answers    www.home.arpa A    A    192.168.1.30
+    Query gives NXDOMAIN    -x 192.168.1.40
+
+Check if a forwarded sub-domain of a wildcard domain answers from the forward target
+    [Setup]    Start the fake upstream
+    Save forwards    ${WILDCARD_FORWARDS}
+    Wait Until Keyword Succeeds    30s    2s    Query answers    dc1.ad.home.arpa A    A    192.168.1.10
+    Query gives NXDOMAIN    nope.ad.home.arpa A
+    Query answers    other.home.arpa A    A    192.168.1.20
+    [Teardown]    Restore local names and forwards
 
 Check if Unbound listens on 53 with system buffers
     ${value} =    Unbound option    so-sndbuf

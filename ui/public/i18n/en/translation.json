@@ -149,7 +149,7 @@
         "delete_domain_description": "The domain {name} will be deleted. Its records stay, and each one then answers alone, as in an open domain.",
         "no_domain": "No domain yet",
         "no_domain_description": "Add home.arpa as a closed domain, then add its records in the Records tab.",
-        "domains_help": "Closed: only the records you add exist, other names of the domain do not. Open: names you do not add are looked up on the Internet.",
+        "domains_help": "Closed: only the records you add exist, other names of the domain do not. Open: names you do not add are looked up on the Internet. Wildcard: names you do not add answer one address.",
         "column_mode": "Mode",
         "domain": "Domain",
         "domain_placeholder": "home.arpa",
@@ -177,7 +177,25 @@
         "duplicate_domain": "This domain already exists",
         "duplicate_record": "This record already exists",
         "domain_is_forwarded": "This domain is forwarded. Delete its forward in Forwarding first",
-        "cname_is_forwarded": "This name is forwarded to another DNS server. Remove the forward or choose another name."
+        "cname_is_forwarded": "This name is forwarded to another DNS server. Remove the forward or choose another name.",
+        "mode_wildcard": "Wildcard",
+        "mode_wildcard_helper": "Every name of the domain answers one address, except the records you add.",
+        "address": "IPv4 address",
+        "address_placeholder": "192.168.1.20",
+        "address_helper": "Address returned for the domain and every name below it",
+        "address6": "IPv6 address (optional)",
+        "address6_placeholder": "fd00::20",
+        "address6_helper": "Without it, an IPv6 lookup returns an empty answer",
+        "wildcard_apex_note": "{name} itself and every name below it answer this address.",
+        "subdomains": "Also answer for all sub-domains",
+        "subdomains_example": "*.{name} and {name} itself answer {value}",
+        "ptr_helper_wildcard": "A wildcard has no reverse lookup",
+        "exception_note": "Exception, a dedicated zone will be created",
+        "column_subdomains": "Sub-domains",
+        "subdomains_on_cname": "An alias cannot answer for sub-domains",
+        "duplicate_wildcard": "This name already has a wildcard",
+        "wildcard_is_domain": "This name is a domain. Use the Wildcard mode of the domain instead",
+        "wildcard_is_forwarded": "This name is forwarded. Delete its forward in Forwarding first"
     },
     "forwarding": {
         "title": "Forwarding",
@@ -215,6 +233,7 @@
         "ipv6_server_refused": "IPv6 servers are not supported yet. Use an IPv4 address",
         "loopback_server_refused": "Loopback addresses and 0.0.0.0 are not allowed",
         "invalid_port": "Invalid port. Use a number from 1 to 65535",
-        "own_address_refused": "This address leads back to this server. Use the address of another DNS server"
+        "own_address_refused": "This address leads back to this server. Use the address of another DNS server",
+        "forward_is_wildcard": "This name is a wildcard record in Local names. Delete it there first"
     }
 }

@@ -22,6 +22,14 @@ def record(name, rtype, value, ptr=True):
     return {"name": name, "type": rtype, "value": value, "ptr": ptr}
 
 
+def wdomain(name, address, address6=""):
+    return {"name": name, "mode": "wildcard", "address": address, "address6": address6}
+
+
+def wrecord(name, rtype, value):
+    return {"name": name, "type": rtype, "value": value, "ptr": True, "subdomains": True}
+
+
 def state(domains=(), records=(), forwards=()):
     return {"domains": list(domains), "records": list(records), "forwards": list(forwards)}
 
@@ -51,6 +59,24 @@ HOME = state(
     ],
 )
 
+WILD = state([wdomain("home.arpa", "192.168.1.20")], [record("nas.home.arpa", "A", "192.168.1.30", ptr=False)])
+
+WILD_ALL = state(
+    [wdomain("home.arpa", "192.168.1.20", "fd00::20"), domain("lan.example")],
+    [
+        record("nas.home.arpa", "A", "192.168.1.30", ptr=False),
+        wrecord("apps.home.arpa", "A", "192.168.1.40"),
+        wrecord("apps.home.arpa", "AAAA", "fd00::40"),
+        wrecord("git.apps.home.arpa", "A", "192.168.1.41"),
+        record("www.home.arpa", "CNAME", "nas.home.arpa"),
+        record("ext.home.arpa", "CNAME", "www.iana.org"),
+        wrecord("tools.lan.example", "A", "192.168.1.50"),
+        wrecord("other.example", "A", "192.0.2.40"),
+        record("x.other.example", "A", "192.0.2.41", ptr=False),
+    ],
+    [forward("ad.home.arpa", "192.168.1.10#5300")],
+)
+
 FIXTURES = [
     state(),
     HOME,
@@ -58,6 +84,8 @@ FIXTURES = [
     state([], [record("alias.example", "CNAME", "a.example"), record("a.example", "A", "192.0.2.7")]),
     state([domain("home.arpa")], forwards=[forward("ad.home.arpa", "192.168.1.10#5300"),
                                            forward("1.168.192.in-addr.arpa", "192.168.1.10", "192.168.1.11")]),
+    WILD,
+    WILD_ALL,
 ]
 
 
@@ -333,7 +361,7 @@ def test_drop_invalid_keeps_the_good_rows():
         ("records.3.name", "invalid_name"),
         ("records.4.value", "invalid_ipv4"),
     ]
-    assert clean == {"domains": [domain("home.arpa")], "records": [record("nas.home.arpa", "A", "192.168.1.10")],
+    assert clean == {"domains": [domain("home.arpa")], "records": [dict(record("nas.home.arpa", "A", "192.168.1.10"), subdomains=False)],
                      "forwards": []}
     assert "nas.home.arpa" in unbound_zones.compile(clean)
 
@@ -372,7 +400,7 @@ def test_forward_of_reverse_zone_gets_its_own_exception():
 
 def test_forward_under_closed_and_open_domains():
     for mode, ztype in unbound_zones.ZONE_TYPES.items():
-        out = lines(unbound_zones.compile(state([domain("home.arpa", mode)],
+        out = lines(unbound_zones.compile(state([wdomain("home.arpa", "192.168.1.20") if mode == "wildcard" else domain("home.arpa", mode)],
                                                 forwards=[forward("ad.home.arpa", "192.168.1.10")])))
         assert f'    local-zone: "home.arpa." {ztype}' in out
         assert '    local-zone: "ad.home.arpa." transparent' in out
@@ -652,6 +680,119 @@ def test_live_forward_answers_private_address_and_reverse(resolver):
     assert _answer(port, "-x 192.168.2.10")[0] == "NXDOMAIN"
 
 
+def _addresses(answers):
+    return [a[-1] for a in answers if a[3] in ("A", "AAAA")]
+
+
+def test_live_wildcard_apex(resolver):
+    port = resolver(WILD)
+    assert _addresses(_answer(port, "home.arpa", "A")[1]) == ["192.168.1.20"]
+
+
+def test_live_wildcard_any_name(resolver):
+    port = resolver(WILD)
+    assert _addresses(_answer(port, "anything.home.arpa", "A")[1]) == ["192.168.1.20"]
+
+
+def test_live_wildcard_any_depth(resolver):
+    port = resolver(WILD)
+    assert _addresses(_answer(port, "a.b.c.home.arpa", "A")[1]) == ["192.168.1.20"]
+
+
+def test_live_static_exception(resolver):
+    port = resolver(WILD)
+    assert _addresses(_answer(port, "nas.home.arpa", "A")[1]) == ["192.168.1.30"]
+
+
+def test_live_static_exception_closes_subnames(resolver):
+    port = resolver(WILD)
+    assert _answer(port, "x.nas.home.arpa", "A")[0] == "NXDOMAIN"
+
+
+def test_live_wildcard_without_ipv6_aaaa_empty(resolver):
+    port = resolver(WILD)
+    assert _answer(port, "x.home.arpa", "AAAA") == ("NOERROR", [])
+
+
+def test_live_wildcard_with_ipv6_answers_aaaa(resolver):
+    port = resolver(WILD_ALL)
+    assert _addresses(_answer(port, "x.home.arpa", "AAAA")[1]) == ["fd00::20"]
+    assert _addresses(_answer(port, "x.apps.home.arpa", "A")[1]) == ["192.168.1.40"]
+    assert _addresses(_answer(port, "x.apps.home.arpa", "AAAA")[1]) == ["fd00::40"]
+
+
+def test_live_record_wildcard(resolver):
+    port = resolver(WILD_ALL)
+    assert _addresses(_answer(port, "tools.lan.example", "A")[1]) == ["192.168.1.50"]
+    assert _addresses(_answer(port, "x.y.tools.lan.example", "A")[1]) == ["192.168.1.50"]
+    assert _answer(port, "zz.lan.example", "A")[0] == "NXDOMAIN"
+
+
+def test_live_redirect_exception(resolver):
+    port = resolver(WILD_ALL)
+    assert _addresses(_answer(port, "git.apps.home.arpa", "A")[1]) == ["192.168.1.41"]
+    assert _addresses(_answer(port, "x.git.apps.home.arpa", "A")[1]) == ["192.168.1.41"]
+
+
+def test_live_cname_exception_local_target(resolver):
+    port = resolver(WILD_ALL)
+    assert _addresses(_answer(port, "www.home.arpa", "A")[1]) == ["192.168.1.30"]
+
+
+def test_live_cname_exception_external_target(resolver):
+    port = resolver(WILD_ALL)
+    rcode, answers = _answer(port, "ext.home.arpa", "A")
+    assert rcode == "NOERROR"
+    assert answers[0][3] == "CNAME"
+    assert "192.168.1.20" not in [a[-1] for a in answers]
+
+
+def test_live_wildcard_domain_forward_trap(resolver):
+    upstream = resolver(state(), body="""server:
+    local-zone: "ad.home.arpa." static
+    local-data: "dc1.ad.home.arpa. 300 IN A 192.168.1.10"
+""")
+    st = state([wdomain("home.arpa", "192.168.1.20")], forwards=[forward("ad.home.arpa", f"127.0.0.1#{upstream}")])
+    port = resolver(st, extra=FORWARDER)
+    assert _addresses(_answer(port, "dc1.ad.home.arpa", "A")[1]) == ["192.168.1.10"]
+    assert _answer(port, "nope.ad.home.arpa", "A")[0] == "NXDOMAIN"
+    assert _addresses(_answer(port, "other.home.arpa", "A")[1]) == ["192.168.1.20"]
+
+
+def test_live_wildcard_has_no_ptr(resolver):
+    port = resolver(WILD_ALL)
+    assert _answer(port, "-x 192.168.1.20")[0] == "NXDOMAIN"
+    assert _answer(port, "-x 192.168.1.40")[0] == "NXDOMAIN"
+
+
+CNAME_WILD = state(
+    [wdomain("home.arpa", "192.168.1.20", "fd00::20"), domain("lan2.example")],
+    [
+        record("www.example.org", "CNAME", "foo.home.arpa"),
+        record("apex.example.org", "CNAME", "home.arpa"),
+        wrecord("apps.lan", "A", "192.168.1.40"),
+        record("w.lan2.example", "CNAME", "x.apps.lan"),
+    ],
+)
+
+
+def test_live_cname_to_name_under_wildcard_domain(resolver):
+    port = resolver(CNAME_WILD)
+    for name in ("www.example.org", "apex.example.org"):
+        rcode, answers = _answer(port, name, "A")
+        assert rcode == "NOERROR"
+        assert [(a[3], a[-1]) for a in answers] == [("A", "192.168.1.20")], name
+        rcode, answers = _answer(port, name, "AAAA")
+        assert [(a[3], a[-1]) for a in answers] == [("AAAA", "fd00::20")], name
+
+
+def test_live_cname_to_name_under_record_wildcard(resolver):
+    port = resolver(CNAME_WILD)
+    rcode, answers = _answer(port, "w.lan2.example", "A")
+    assert rcode == "NOERROR"
+    assert [(a[3], a[-1]) for a in answers] == [("A", "192.168.1.40")]
+
+
 def test_apply_keeps_the_files_while_unbound_starts(tmp_path, monkeypatch):
     import unbound_local
     monkeypatch.setenv("AGENT_STATE_DIR", str(tmp_path))
@@ -693,3 +834,185 @@ def test_exec_timeout_counts_as_a_failure(monkeypatch):
 
     monkeypatch.setattr(unbound_local.subprocess, "run", hang)
     assert unbound_local._exec("unbound-control", "status", timeout=5)[0] != 0
+
+
+# Wildcards
+
+def test_wildcard_domain_compiles_redirect_and_data():
+    out = lines(unbound_zones.compile(WILD))
+    assert '    local-zone: "home.arpa." redirect' in out
+    assert '    local-data: "home.arpa. 300 IN A 192.168.1.20"' in out
+    assert not [line for line in out if "IN AAAA" in line]
+    out = lines(unbound_zones.compile(state([wdomain("home.arpa", "192.168.1.20", "FD00:0::20")])))
+    assert '    local-data: "home.arpa. 300 IN AAAA fd00::20"' in out
+
+
+def test_record_wildcard_compiles_redirect():
+    out = lines(unbound_zones.compile(state([domain("lan.example")], [wrecord("Tools.lan.example.", "A", "192.168.1.50")])))
+    assert '    local-zone: "tools.lan.example." redirect' in out
+    assert '    local-data: "tools.lan.example. 300 IN A 192.168.1.50"' in out
+
+
+def test_record_wildcard_outside_domains_is_redirect_not_transparent():
+    out = lines(unbound_zones.compile(state([], [wrecord("apps.example", "A", "192.0.2.40")])))
+    assert '    local-zone: "apps.example." redirect' in out
+    assert '    local-zone: "apps.example." transparent' not in out
+
+
+def test_exception_static_under_record_wildcard_outside_domains():
+    out = lines(unbound_zones.compile(state([], [wrecord("other.example", "A", "192.0.2.40"),
+                                                 record("x.other.example", "A", "192.0.2.41", ptr=False)])))
+    assert '    local-zone: "x.other.example." static' in out
+    assert '    local-zone: "x.other.example." transparent' not in out
+
+
+def test_exception_types_under_wildcard_domain():
+    out = lines(unbound_zones.compile(WILD_ALL))
+    assert '    local-zone: "nas.home.arpa." static' in out
+    # A CNAME to a local target is flattened, so it gets a static zone
+    assert '    local-zone: "www.home.arpa." static' in out
+    assert '    local-zone: "ext.home.arpa." redirect' in out
+    assert '    local-zone: "git.apps.home.arpa." redirect' in out
+    assert '    local-zone: "apps.home.arpa." redirect' in out
+
+
+def test_forward_under_wildcard_keeps_transparent():
+    out = lines(unbound_zones.compile(WILD_ALL))
+    assert '    local-zone: "ad.home.arpa." transparent' in out
+
+
+def test_no_exception_for_name_outside_wildcards():
+    out = lines(unbound_zones.compile(state([wdomain("home.arpa", "192.168.1.20")],
+                                            [record("pc.lan.example", "A", "192.0.2.9", ptr=False)])))
+    assert '    local-zone: "pc.lan.example." transparent' in out
+    assert not [line for line in out if "pc.lan.example." in line and line.endswith("static")]
+
+
+def test_wildcard_gets_no_ptr():
+    st = state([], [wrecord("apps.example", "A", "192.0.2.40")])
+    assert "PTR" not in unbound_zones.compile(st)
+    assert unbound_zones.normalize(st)["records"][0]["ptr"] is False
+
+
+def test_cname_subdomains_refused():
+    item = record("a.example", "CNAME", "b.example")
+    item["subdomains"] = True
+    assert errors_of(state([], [item])) == [("records.0.subdomains", "subdomains_on_cname")]
+
+
+def test_cname_under_wildcard_allowed():
+    st = state([], [wrecord("apps.example", "A", "192.0.2.40"), record("c.apps.example", "CNAME", "www.iana.org")])
+    assert errors_of(st) == []
+
+
+def test_duplicate_wildcard_same_type():
+    st = state([], [wrecord("apps.example", "A", "192.0.2.40"), wrecord("apps.example", "A", "192.0.2.41")])
+    assert errors_of(st) == [("records.1.name", "duplicate_wildcard")]
+
+
+def test_a_and_aaaa_wildcards_same_name_allowed():
+    st = state([], [wrecord("apps.example", "A", "192.0.2.40"), wrecord("apps.example", "AAAA", "fd00::40")])
+    assert errors_of(st) == []
+
+
+def test_record_wildcard_on_wildcard_domain_refused():
+    st = state([wdomain("home.arpa", "192.168.1.20")], [wrecord("home.arpa", "A", "192.168.1.40")])
+    assert errors_of(st) == [("records.0.name", "duplicate_wildcard")]
+
+
+def test_plain_record_on_wildcard_name_refused():
+    for rows in ([wrecord("apps.example", "A", "192.0.2.40"), record("apps.example", "A", "192.0.2.41")],
+                 [record("apps.example", "AAAA", "fd00::41"), wrecord("apps.example", "A", "192.0.2.40")],
+                 [wrecord("apps.example", "A", "192.0.2.40"), record("apps.example", "CNAME", "b.example")]):
+        errs = errors_of(state([], rows))
+        assert [e[1] for e in errs] == ["duplicate_wildcard"], rows
+    st = state([wdomain("home.arpa", "192.168.1.20")], [record("home.arpa", "A", "192.168.1.5")])
+    assert errors_of(st) == [("records.0.name", "duplicate_wildcard")]
+
+
+def test_wildcard_is_domain():
+    for mode in ("closed", "open"):
+        st = state([domain("lan.example", mode)], [wrecord("lan.example", "A", "192.0.2.40")])
+        assert errors_of(st) == [("records.0.name", "wildcard_is_domain")]
+
+
+def test_wildcard_is_forwarded():
+    st = state([], [wrecord("corp.example", "A", "192.0.2.40")], [forward("corp.example", "192.168.1.10")])
+    assert errors_of(st) == [("records.0.name", "wildcard_is_forwarded")]
+
+
+def test_forward_is_wildcard():
+    records = [unbound_zones.normalize(state([], [wrecord("apps.example", "A", "192.0.2.40")]))["records"][0]]
+    errs = unbound_zones.validate_forwards([forward("Apps.example", "192.168.1.10")], [], OWN, records)
+    assert [(e["field"], e["error"]) for e in errs] == [("forwards.0.domain", "forward_is_wildcard")]
+    # A forward below the wildcard name is fine
+    assert unbound_zones.validate_forwards([forward("x.apps.example", "192.168.1.10")], [], OWN, records) == []
+
+
+def test_wildcard_domain_address_required_and_checked():
+    for bad in ("", "nope", "fd00::1", "192.168.1.300"):
+        st = state([wdomain("home.arpa", bad)])
+        assert errors_of(st) == [("domains.0.address", "invalid_ipv4")], bad
+    missing = state([{"name": "home.arpa", "mode": "wildcard"}])
+    assert errors_of(missing) == [("domains.0.address", "invalid_ipv4")]
+
+
+def test_wildcard_domain_address6_invalid_and_scope_id():
+    for bad in ("nope", "192.168.1.1", "fd00::1%eth0"):
+        st = state([wdomain("home.arpa", "192.168.1.20", bad)])
+        assert errors_of(st) == [("domains.0.address6", "invalid_ipv6")], bad
+
+
+def test_normalize_defaults_for_old_rows():
+    norm = unbound_zones.normalize({"domains": [{"name": "a.example", "mode": "closed"},
+                                                {"name": "b.example", "mode": "wildcard", "address": "192.0.2.1"}],
+                                    "records": [{"name": "x.a.example", "type": "A", "value": "192.0.2.2", "ptr": True}]})
+    assert norm["records"][0]["subdomains"] is False
+    assert norm["records"][0]["ptr"] is True
+    assert norm["domains"][0] == {"name": "a.example", "mode": "closed"}
+    assert norm["domains"][1] == {"name": "b.example", "mode": "wildcard", "address": "192.0.2.1", "address6": ""}
+
+
+def test_drop_invalid_skips_bad_wildcard_rows():
+    bad_cname = record("a.example", "CNAME", "b.example")
+    bad_cname["subdomains"] = True
+    st = state([wdomain("home.arpa", ""), wdomain("ok.example", "192.0.2.1")],
+               [bad_cname, wrecord("apps.example", "A", "192.0.2.40")],
+               [forward("apps.example", "192.168.1.10")])
+    kept, errors = unbound_zones.drop_invalid(st)
+    assert [d["name"] for d in kept["domains"]] == ["ok.example"]
+    # The wildcard record on a forwarded name is dropped, the forward stays
+    assert kept["records"] == []
+    assert [f["domain"] for f in kept["forwards"]] == ["apps.example"]
+    assert {e["error"] for e in errors} == {"invalid_ipv4", "subdomains_on_cname", "wildcard_is_forwarded"}
+
+
+def test_cname_under_wildcard_is_flattened_and_valid():
+    assert errors_of(CNAME_WILD) == []
+    out = lines(unbound_zones.compile(CNAME_WILD))
+    assert '    local-data: "www.example.org. 300 IN A 192.168.1.20"' in out
+    assert '    local-data: "www.example.org. 300 IN AAAA fd00::20"' in out
+    assert '    local-data: "apex.example.org. 300 IN A 192.168.1.20"' in out
+    assert '    local-data: "w.lan2.example. 300 IN A 192.168.1.40"' in out
+    assert not [line for line in out if "IN CNAME" in line]
+    assert '    local-zone: "www.example.org." transparent' in out
+    # Inside the wildcard domain the flattened alias gets the static exception
+    inside = lines(unbound_zones.compile(state([wdomain("home.arpa", "192.168.1.20")],
+                                               [record("w.home.arpa", "CNAME", "foo.home.arpa")])))
+    assert '    local-zone: "w.home.arpa." static' in inside
+    assert '    local-data: "w.home.arpa. 300 IN A 192.168.1.20"' in inside
+
+
+def test_cname_under_wildcard_stops_at_a_nearer_zone():
+    # A forward or a record of its own below the wildcard is not covered by it
+    for extra, target in (([], "x.ad.home.arpa"), ([record("nas.home.arpa", "A", "192.168.1.30")], "x.nas.home.arpa")):
+        st = state([wdomain("home.arpa", "192.168.1.20")], extra + [record("w.example.org", "CNAME", target)],
+                   [forward("ad.home.arpa", "192.168.1.10")] if not extra else [])
+        out = lines(unbound_zones.compile(st))
+        assert f'    local-data: "w.example.org. 300 IN CNAME {target}."' in out
+        assert not [line for line in out if "w.example.org. 300 IN A " in line]
+
+
+def test_cname_target_unknown_in_closed_domain_still_refused():
+    st = state([domain("home.arpa")], [record("w.home.arpa", "CNAME", "foo.home.arpa")])
+    assert errors_of(st) == [("records.0.value", "cname_target_unknown")]

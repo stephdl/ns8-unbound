@@ -149,7 +149,7 @@
         "delete_domain_description": "Se eliminará el dominio {name}. Sus registros se mantienen, y cada uno responde solo, como en un dominio abierto.",
         "no_domain": "Aún no hay dominios",
         "no_domain_description": "Añade home.arpa como dominio cerrado y luego añade sus registros en la pestaña Registros.",
-        "domains_help": "Cerrado: solo existen los registros que añades, los demás nombres del dominio no. Abierto: los nombres que no añades se buscan en Internet.",
+        "domains_help": "Cerrado: solo existen los registros que añadas, los demás nombres del dominio no. Abierto: los nombres que no añadas se buscan en Internet. Comodín: los nombres que no añadas responden con una dirección.",
         "column_mode": "Modo",
         "domain": "Dominio",
         "domain_placeholder": "home.arpa",
@@ -177,7 +177,25 @@
         "duplicate_domain": "Este dominio ya existe",
         "duplicate_record": "Este registro ya existe",
         "domain_is_forwarded": "Este dominio se reenvía. Elimina primero su reenvío en Reenvío",
-        "cname_is_forwarded": "Este nombre se reenvía a otro servidor DNS. Elimina el reenvío o elige otro nombre."
+        "cname_is_forwarded": "Este nombre se reenvía a otro servidor DNS. Elimina el reenvío o elige otro nombre.",
+        "mode_wildcard": "Comodín",
+        "mode_wildcard_helper": "Cada nombre del dominio responde con una dirección, salvo los registros que añadas.",
+        "address": "Dirección IPv4",
+        "address_placeholder": "192.168.1.20",
+        "address_helper": "Dirección devuelta para el dominio y cada nombre por debajo",
+        "address6": "Dirección IPv6 (opcional)",
+        "address6_placeholder": "fd00::20",
+        "address6_helper": "Sin ella, una consulta IPv6 devuelve una respuesta vacía",
+        "wildcard_apex_note": "{name} y cada nombre por debajo responden con esta dirección.",
+        "subdomains": "Responder también para todos los subdominios",
+        "subdomains_example": "*.{name} y {name} responden {value}",
+        "ptr_helper_wildcard": "Un comodín no tiene consulta inversa",
+        "exception_note": "Excepción, se creará una zona dedicada",
+        "column_subdomains": "Subdominios",
+        "subdomains_on_cname": "Un alias no puede responder por los subdominios",
+        "duplicate_wildcard": "Este nombre ya tiene un comodín",
+        "wildcard_is_domain": "Este nombre es un dominio. Usa el modo Comodín del dominio",
+        "wildcard_is_forwarded": "Este nombre está reenviado. Elimina primero su reenvío en Reenvío"
     },
     "forwarding": {
         "title": "Reenvío",
@@ -215,6 +233,7 @@
         "ipv6_server_refused": "Los servidores IPv6 aún no se admiten. Usa una dirección IPv4",
         "loopback_server_refused": "No se permiten direcciones de loopback ni 0.0.0.0",
         "invalid_port": "Puerto no válido. Usa un número de 1 a 65535",
-        "own_address_refused": "Esta dirección vuelve a este servidor. Usa la dirección de otro servidor DNS"
+        "own_address_refused": "Esta dirección vuelve a este servidor. Usa la dirección de otro servidor DNS",
+        "forward_is_wildcard": "Este nombre es un registro comodín en Nombres locales. Elimínalo primero allí"
     }
 }
