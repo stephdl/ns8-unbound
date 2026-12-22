@@ -24,4 +24,6 @@ agent.mset_env({
     "DOH_PUBLISH": "",
     "LOG_QUERIES": "False",
     "IPV6_RECURSION": "False",
+    # No default upstream: the admin enters them
+    "FORWARD_TLS": "False",
 })

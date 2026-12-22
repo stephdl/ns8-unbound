@@ -62,7 +62,22 @@
         "ipv6_recursion": "Recursão IPv6",
         "ipv6_recursion_helper": "Permite ao resolvedor contactar os servidores DNS superiores por IPv6. Os clientes continuam a ligar-se por IPv4.",
         "ipv6_unavailable_title": "IPv6 indisponível",
-        "ipv6_unavailable": "O nó não tem um endereço IPv6 global ou uma rota IPv6 predefinida, por isso o resolvedor não pode usar IPv6."
+        "ipv6_unavailable": "O nó não tem um endereço IPv6 global ou uma rota IPv6 predefinida, por isso o resolvedor não pode usar IPv6.",
+        "forward_tls": "Reencaminhar por TLS",
+        "forward_tls_helper": "Para redes que bloqueiam a porta 53 de saída. Cada nome que não é local, do cluster nem reencaminhado é enviado a estes servidores por TLS na porta 853. Escreva cada servidor como IPv4#nome: aqui #nome é o nome TLS do servidor, não uma porta como em Reencaminhamento.",
+        "forward_tls_servers": "Servidores TLS",
+        "forward_tls_servers_helper": "Escreva cada servidor como IPv4#nome, por exemplo 9.9.9.9#dns.quad9.net. Aqui #nome é o nome TLS do servidor, verificado no seu certificado. Não é uma porta como em Reencaminhamento: a porta é sempre 853.",
+        "forward_tls_server_placeholder": "9.9.9.9#dns.quad9.net",
+        "add_tls_upstream": "Adicionar servidor",
+        "remove_tls_upstream": "Remover",
+        "forward_tls_servers_required": "Adicione pelo menos um servidor, ou desative o reencaminhamento por TLS",
+        "tls_name_required": "Adicione o nome TLS do servidor depois de #, por exemplo 9.9.9.9#dns.quad9.net",
+        "invalid_tls_name": "Nome TLS inválido. Use o nome de host do certificado do servidor, não uma porta",
+        "duplicate_server": "Este servidor já está na lista",
+        "invalid_server": "Servidor inválido. Use um endereço IPv4 seguido de #nome",
+        "ipv6_server_refused": "Os servidores IPv6 ainda não são suportados. Use um endereço IPv4",
+        "loopback_server_refused": "Endereços de loopback e 0.0.0.0 não são permitidos",
+        "own_address_refused": "Este endereço leva de volta a este servidor. Use o endereço de outro servidor DNS"
     },
     "common": {
         "required": "Required",
@@ -144,7 +159,13 @@
         "search_volumes": "Pesquisar volumes",
         "failed_services": "Serviços com falha",
         "all_services_running": "Todos os serviços estão em execução",
-        "no_failed_services": "Nenhum serviço com falha"
+        "no_failed_services": "Nenhum serviço com falha",
+        "forward_tls": "Servidor TLS {server}",
+        "tls_upstream_ok": "Acessível, certificado válido",
+        "tls_upstream_unreachable": "Inacessível",
+        "tls_upstream_certificate_invalid": "Certificado inválido",
+        "tls_upstreams_unreachable": "Servidores TLS inacessíveis",
+        "tls_upstreams_partial": "Alguns servidores TLS estão a falhar"
     },
     "about": {
         "title": "About"

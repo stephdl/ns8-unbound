@@ -199,3 +199,72 @@ def test_flush_runs_the_type_flushes_of_a_name(monkeypatch):
 def test_flush_fails_on_a_refusal(monkeypatch):
     monkeypatch.setattr(unbound_tools.unbound_local, "_exec", lambda *a, timeout=None: (1, "", "error"))
     assert unbound_tools.flush("example.com") == (False, "error")
+
+
+class _FakeSocket:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class _FakeContext:
+    def __init__(self, error=None):
+        self.error = error
+        self.sni = None
+
+    def wrap_socket(self, sock, server_hostname):
+        self.sni = server_hostname
+        if self.error:
+            raise self.error
+        return _FakeSocket()
+
+
+def _probe(monkeypatch, connect_error=None, wrap_error=None):
+    import socket
+    import ssl
+    calls = {}
+    context = _FakeContext(wrap_error)
+
+    def create_connection(address, timeout):
+        calls["address"] = address
+        if connect_error:
+            raise connect_error
+        return _FakeSocket()
+
+    def create_default_context(cadata=None):
+        calls["cadata"] = cadata
+        return context
+
+    monkeypatch.setattr(socket, "create_connection", create_connection)
+    monkeypatch.setattr(ssl, "create_default_context", create_default_context)
+    status = unbound_tools.probe_tls_upstream("9.9.9.9", "dns.quad9.net", "PEM")
+    return status, calls, context
+
+
+def test_probe_tls_upstream_ok(monkeypatch):
+    status, calls, context = _probe(monkeypatch)
+    assert status == "ok"
+    assert calls == {"address": ("9.9.9.9", 853), "cadata": "PEM"}
+    assert context.sni == "dns.quad9.net"
+
+
+def test_probe_tls_upstream_certificate_invalid(monkeypatch):
+    import ssl
+    status, _, _ = _probe(monkeypatch, wrap_error=ssl.SSLCertVerificationError("hostname mismatch"))
+    assert status == "certificate_invalid"
+
+
+def test_probe_tls_upstream_unreachable(monkeypatch):
+    import ssl
+    assert _probe(monkeypatch, connect_error=TimeoutError("timed out"))[0] == "unreachable"
+    assert _probe(monkeypatch, connect_error=ConnectionRefusedError())[0] == "unreachable"
+    assert _probe(monkeypatch, wrap_error=ssl.SSLError("handshake failure"))[0] == "unreachable"
+
+
+def test_pem_certificates_drops_the_comments():
+    pem = "-----BEGIN CERTIFICATE-----\nMIIB\nAQ==\n-----END CERTIFICATE-----"
+    text = f"# Certificat racine, Autorité\n{pem}\n\n# Zweite\n{pem}\n"
+    assert unbound_tools.pem_certificates(text) == f"{pem}\n{pem}"
+    assert unbound_tools.pem_certificates("garbage") == ""

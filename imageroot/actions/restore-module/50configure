@@ -33,6 +33,8 @@ response = agent.tasks.run(
         "doh_enabled": False,
         "log_queries": saved.get("LOG_QUERIES") == "True",
         "ipv6_recursion": saved.get("IPV6_RECURSION") == "True",
+        # The upstreams come back in dns.json, so the stored list is kept
+        "forward_tls": saved.get("FORWARD_TLS") == "True",
     },
 )
 agent.assert_exp(response['exit_code'] == 0, "configure-module failed")

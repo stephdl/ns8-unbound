@@ -15,8 +15,11 @@ import re
 import sys
 import json
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+import unbound_local
 import unbound_tools
+import unbound_zones
 
 # Root servers asked for the outgoing port 53 probe
 ROOT_SERVERS = ["198.41.0.4", "193.0.14.129"]
@@ -160,6 +163,42 @@ def certificate():
     return result
 
 
+def tls_bundle():
+    """Return the CA bundle of the unbound-server image, the one Unbound checks the upstreams with, or None."""
+    try:
+        proc = subprocess.run(
+            ["podman", "exec", "unbound-server", "cat", "/etc/ssl/certs/ca-certificates.crt"],
+            capture_output=True, text=True, timeout=10,
+        )
+    except Exception as ex:
+        print(f"cannot read the CA bundle of unbound-server: {ex}", file=sys.stderr)
+        return None
+    if proc.returncode != 0 or not proc.stdout.strip():
+        print(f"cannot read the CA bundle of unbound-server: {proc.stderr.strip()}", file=sys.stderr)
+        return None
+    return unbound_tools.pem_certificates(proc.stdout) or None
+
+
+def forward_tls():
+    """Return one {server, status} per forward over TLS upstream that Unbound uses."""
+    try:
+        servers, _ = unbound_zones.valid_tls_servers(unbound_local.read_state()["forward_tls_servers"])
+    except Exception as ex:
+        print(f"cannot read the forward over TLS upstreams: {ex}", file=sys.stderr)
+        return []
+    cadata = tls_bundle()
+
+    def probe(server):
+        if cadata is None:
+            return "unreachable"
+        address, _, name = server.partition("#")
+        return unbound_tools.probe_tls_upstream(address, name, cadata)
+
+    with ThreadPoolExecutor(max_workers=max(len(servers), 1)) as pool:
+        statuses = list(pool.map(probe, servers))
+    return [{"server": server, "status": status} for server, status in zip(servers, statuses)]
+
+
 infra_id = infra_container_id()
 server = container_health("unbound-server")
 
@@ -171,9 +210,12 @@ result = {
 }
 
 running = bool(server and server["running"])
+# In this mode port 53 may be blocked on purpose: the TLS upstreams are probed instead
+tls_mode = running and os.getenv("FORWARD_TLS") == "True"
 result["dns"] = {
     "dnssec": dnssec() if running else None,
-    "outgoing_53": outgoing_53() if running else None,
+    "outgoing_53": outgoing_53() if running and not tls_mode else None,
+    "forward_tls": forward_tls() if tls_mode else None,
     "trust_anchor_updated": trust_anchor_updated(),
 }
 

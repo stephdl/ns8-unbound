@@ -73,7 +73,7 @@ images+=("${repobase}/${reponame}")
 echo "Building the unbound-server image..."
 container=$(buildah from "docker.io/library/alpine:${alpine_version}")
 # The ~ pin accepts any Alpine -rN revision, old revisions are dropped from the mirrors
-buildah run "${container}" sh -c "apk add --no-cache unbound~${unbound_version} drill"
+buildah run "${container}" sh -c "apk add --no-cache unbound~${unbound_version} drill ca-certificates"
 buildah add "${container}" unbound/unbound.conf /etc/unbound/unbound.conf
 buildah add --chmod 0755 "${container}" unbound/entrypoint.sh /usr/local/bin/entrypoint.sh
 buildah add --chmod 0755 "${container}" unbound/install-tls /usr/local/bin/install-tls

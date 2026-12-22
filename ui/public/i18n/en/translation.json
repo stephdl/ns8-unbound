@@ -79,7 +79,13 @@
         "search_volumes": "Search volumes",
         "failed_services": "Failed services",
         "all_services_running": "All services are running",
-        "no_failed_services": "No failed services"
+        "no_failed_services": "No failed services",
+        "forward_tls": "TLS upstream {server}",
+        "tls_upstream_ok": "Reachable, certificate valid",
+        "tls_upstream_unreachable": "Unreachable",
+        "tls_upstream_certificate_invalid": "Certificate not valid",
+        "tls_upstreams_unreachable": "TLS upstreams unreachable",
+        "tls_upstreams_partial": "Some TLS upstreams are failing"
     },
     "settings": {
         "title": "Settings",
@@ -130,7 +136,22 @@
         "ipv6_recursion": "IPv6 recursion",
         "ipv6_recursion_helper": "Let the resolver reach the upstream DNS servers over IPv6. Clients still connect over IPv4.",
         "ipv6_unavailable_title": "IPv6 not available",
-        "ipv6_unavailable": "The node has no global IPv6 address or no default IPv6 route, so the resolver cannot use IPv6."
+        "ipv6_unavailable": "The node has no global IPv6 address or no default IPv6 route, so the resolver cannot use IPv6.",
+        "forward_tls": "Forward over TLS",
+        "forward_tls_helper": "For networks that block outgoing port 53. Every name that is not local, cluster or forwarded is sent to these servers over TLS on port 853. Write each server as IPv4#name: here #name is the TLS name of the server, not a port as in Forwarding.",
+        "forward_tls_servers": "TLS upstreams",
+        "forward_tls_servers_helper": "Write each server as IPv4#name, for example 9.9.9.9#dns.quad9.net. Here #name is the TLS name of the server, checked against its certificate. It is not a port as in Forwarding: the port is always 853.",
+        "forward_tls_server_placeholder": "9.9.9.9#dns.quad9.net",
+        "add_tls_upstream": "Add upstream",
+        "remove_tls_upstream": "Remove",
+        "forward_tls_servers_required": "Add at least one upstream, or turn off forward over TLS",
+        "tls_name_required": "Add the TLS name of the server after #, for example 9.9.9.9#dns.quad9.net",
+        "invalid_tls_name": "Invalid TLS name. Use the host name of the server certificate, not a port",
+        "duplicate_server": "This server is already in the list",
+        "invalid_server": "Invalid server. Use an IPv4 address followed by #name",
+        "ipv6_server_refused": "IPv6 servers are not supported yet. Use an IPv4 address",
+        "loopback_server_refused": "Loopback addresses and 0.0.0.0 are not allowed",
+        "own_address_refused": "This address leads back to this server. Use the address of another DNS server"
     },
     "about": {
         "title": "About"

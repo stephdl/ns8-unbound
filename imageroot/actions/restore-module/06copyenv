@@ -26,4 +26,6 @@ agent.mset_env({
     "LOG_QUERIES": saved.get("LOG_QUERIES", "False"),
     # Kept even on a node without IPv6: configure-module then writes do-ip6 off
     "IPV6_RECURSION": saved.get("IPV6_RECURSION", "False"),
+    # The upstreams come back in dns.json
+    "FORWARD_TLS": saved.get("FORWARD_TLS", "False"),
 })

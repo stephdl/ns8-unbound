@@ -11,6 +11,7 @@ import sys
 import agent
 import unbound_local
 import unbound_net
+import unbound_zones
 
 request = json.load(sys.stdin)
 enabled = request["enabled"]
@@ -38,6 +39,8 @@ log_queries = request.get("log_queries", os.getenv("LOG_QUERIES") == "True")
 ipv6_recursion = request.get("ipv6_recursion", os.getenv("IPV6_RECURSION") == "True")
 env["LOG_QUERIES"] = str(log_queries)
 env["IPV6_RECURSION"] = str(ipv6_recursion)
+forward_tls = request.get("forward_tls", os.getenv("FORWARD_TLS") == "True")
+env["FORWARD_TLS"] = str(forward_tls)
 new_env = {**os.environ, **env}
 agent.mset_env(env)
 
@@ -48,10 +51,24 @@ with open(os.path.join(confdir, "network.conf"), "w") as conf:
 with open(os.path.join(confdir, "doh.conf"), "w") as conf:
     conf.write(unbound_net.doh_conf(enabled and doh_enabled))
 
+with unbound_local.lock():
+    if "forward_tls_servers" in request:
+        state = unbound_local.updated_state({"forward_tls_servers": [
+            unbound_zones.normalize_tls_server(server) for server in request["forward_tls_servers"]]})
+        unbound_local.write_state(state)
+    stored_tls_servers = unbound_local.read_state()["forward_tls_servers"]
+# A restored or hand-edited list passed no input check: skip its bad rows, so a restore never fails
+tls_servers, errors = unbound_zones.valid_tls_servers(stored_tls_servers)
+for error in errors:
+    print(f"WARNING: forward over TLS upstream skipped, {error['value']!r}: {error['error']}", file=sys.stderr)
+if forward_tls and not tls_servers:
+    print("WARNING: forward over TLS is on without a valid upstream, the root zone is not written", file=sys.stderr)
+zone_servers = tls_servers if forward_tls else []
+
 # Written at every save, so do-ip6 follows the IPv6 of the node
 advanced_path = os.path.join(confdir, "advanced.conf")
 do_ip6 = ipv6_recursion and unbound_net.ipv6_available()
-advanced = unbound_net.advanced_conf(log_queries, do_ip6)
+advanced = unbound_net.advanced_conf(log_queries, do_ip6, zone_servers)
 try:
     with open(advanced_path) as conf:
         advanced_changed = conf.read() != advanced
@@ -65,7 +82,8 @@ with open(advanced_path, "w") as conf:
 marker = os.path.join(os.environ['AGENT_STATE_DIR'], "configure-module.reload")
 if (enabled and unbound_local.is_server_active()
         and unbound_net.reload_is_enough(os.environ, new_env, advanced_changed, do_ip6,
-                                         do_ip6 and unbound_net.running_pod_ipv6_ready())):
+                                         do_ip6 and unbound_net.running_pod_ipv6_ready(), zone_servers,
+                                         zone_servers and unbound_local.running_option("tls-cert-bundle"))):
     open(marker, "w").close()
 elif os.path.exists(marker):
     os.remove(marker)

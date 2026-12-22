@@ -10,6 +10,7 @@ import os
 import sys
 import unbound_local
 import unbound_net
+import unbound_zones
 
 listen_ip = os.getenv("LISTEN_IP", "")
 
@@ -36,6 +37,8 @@ config = {
     "doh_enabled": os.getenv("DOH_ENABLED") == "True",
     "log_queries": os.getenv("LOG_QUERIES") == "True",
     "ipv6_recursion": os.getenv("IPV6_RECURSION") == "True",
+    "forward_tls": os.getenv("FORWARD_TLS") == "True",
+    "forward_tls_servers": unbound_zones.normalize(unbound_local.read_state())["forward_tls_servers"],
     "ipv6_available": unbound_net.ipv6_available(),
     # A restore or clone on a node without the saved address, or a removed NIC
     "listen_ip_unavailable": listen_ip != "" and listen_ip not in [item["address"] for item in addresses],

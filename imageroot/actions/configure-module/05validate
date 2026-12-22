@@ -10,7 +10,9 @@ import os
 import sys
 import agent
 import agent.tasks
+import unbound_local
 import unbound_net
+import unbound_zones
 
 agent.set_weight(os.path.basename(__file__), 0)
 
@@ -43,6 +45,17 @@ if doh_enabled and (not lets_encrypt or not host):
 ipv6_recursion = request.get("ipv6_recursion", os.getenv("IPV6_RECURSION") == "True")
 if ipv6_recursion and os.getenv("IPV6_RECURSION") != "True" and not unbound_net.ipv6_available():
     fail('ipv6_recursion', ipv6_recursion, 'ipv6_unavailable')
+
+# Checked also when disabled, like ipv6_recursion. A restore or a clone sends the mode alone
+# with the stored value already set: its list is filtered by 10configure, so it never fails here.
+forward_tls = request.get("forward_tls", os.getenv("FORWARD_TLS") == "True")
+if "forward_tls_servers" in request or (forward_tls and os.getenv("FORWARD_TLS") != "True"):
+    tls_servers = request.get("forward_tls_servers", unbound_local.read_state()["forward_tls_servers"])
+    errors = unbound_zones.validate_tls_servers(tls_servers, forward_tls, unbound_net.tls_own_targets(listen_ip))
+    if errors:
+        agent.set_status('validation-failed')
+        json.dump(errors, fp=sys.stdout)
+        sys.exit(3)
 
 if not request["enabled"]:
     sys.exit(0)

@@ -79,7 +79,13 @@
         "search_volumes": "Пошук томів",
         "failed_services": "Збійні служби",
         "all_services_running": "Усі служби працюють",
-        "no_failed_services": "Немає збійних служб"
+        "no_failed_services": "Немає збійних служб",
+        "forward_tls": "TLS-сервер {server}",
+        "tls_upstream_ok": "Доступний, сертифікат дійсний",
+        "tls_upstream_unreachable": "Недоступний",
+        "tls_upstream_certificate_invalid": "Сертифікат недійсний",
+        "tls_upstreams_unreachable": "TLS-сервери недоступні",
+        "tls_upstreams_partial": "Деякі TLS-сервери не працюють"
     },
     "settings": {
         "title": "Налаштування",
@@ -130,7 +136,22 @@
         "ipv6_recursion": "Рекурсія IPv6",
         "ipv6_recursion_helper": "Дозволяє резолверу звертатися до вищих DNS-серверів через IPv6. Клієнти й надалі підключаються через IPv4.",
         "ipv6_unavailable_title": "IPv6 недоступний",
-        "ipv6_unavailable": "Вузол не має глобальної IPv6-адреси або типового маршруту IPv6, тому резолвер не може використовувати IPv6."
+        "ipv6_unavailable": "Вузол не має глобальної IPv6-адреси або типового маршруту IPv6, тому резолвер не може використовувати IPv6.",
+        "forward_tls": "Пересилання через TLS",
+        "forward_tls_helper": "Для мереж, що блокують вихідний порт 53. Кожне ім'я, яке не є локальним, кластерним або пересланим, надсилається на ці сервери через TLS на порт 853. Записуйте кожен сервер як IPv4#ім'я: тут #ім'я це TLS-ім'я сервера, а не порт, як у Пересиланні.",
+        "forward_tls_servers": "TLS-сервери",
+        "forward_tls_servers_helper": "Записуйте кожен сервер як IPv4#ім'я, наприклад 9.9.9.9#dns.quad9.net. Тут #ім'я це TLS-ім'я сервера, яке перевіряється за його сертифікатом. Це не порт, як у Пересиланні: порт завжди 853.",
+        "forward_tls_server_placeholder": "9.9.9.9#dns.quad9.net",
+        "add_tls_upstream": "Додати сервер",
+        "remove_tls_upstream": "Видалити",
+        "forward_tls_servers_required": "Додайте хоча б один сервер або вимкніть пересилання через TLS",
+        "tls_name_required": "Додайте TLS-ім'я сервера після #, наприклад 9.9.9.9#dns.quad9.net",
+        "invalid_tls_name": "Недійсне TLS-ім'я. Використовуйте ім'я хоста з сертифіката сервера, а не порт",
+        "duplicate_server": "Цей сервер уже є у списку",
+        "invalid_server": "Недійсний сервер. Використовуйте IPv4-адресу з #ім'ям після неї",
+        "ipv6_server_refused": "IPv6-сервери поки не підтримуються. Використовуйте IPv4-адресу",
+        "loopback_server_refused": "Адреси loopback і 0.0.0.0 не дозволені",
+        "own_address_refused": "Ця адреса веде назад на цей сервер. Використовуйте адресу іншого DNS-сервера"
     },
     "about": {
         "title": "Про застосунок"
