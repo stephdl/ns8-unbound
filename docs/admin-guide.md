@@ -66,6 +66,13 @@ you leave out keeps its saved value.
 Each address of the node in the **Listen address** list shows the state of port 53: "port 53
 free", "port 53 in use" or "port 53 used by this instance".
 
+On a node with a public address, such as a cloud server, the list also shows the addresses of
+the public interface. Choose the address of the private network when the clients are on it.
+Choose the public address only to serve DoT to devices on the Internet. Port 53 stays closed to
+public sources while **Answer queries from any network** is off. A query sent from the node itself
+to an address of the default route interface gets no answer, because pasta copies those addresses
+into the pod.
+
 A save restarts the pod, which empties the cache, except when only the advanced settings changed.
 See [architecture](architecture.md#live-apply). The switch of the Cluster nodes tab uses
 `set-cluster-names` instead, so it keeps the cache.
@@ -281,7 +288,8 @@ node, at an address of the network interface of the default route of the node, t
 loops: pasta copies that address into the pod, so the query never leaves the module and the
 realm does not resolve. Put the DC, or the listen address of the module, on another interface. Or
 add a manual forward for the realm to an address that the pod can reach. The manual forward
-replaces the automatic one.
+replaces the automatic one. This cannot happen when that interface has a public address:
+ns8-samba does not offer it for the DC.
 
 The recommended setup is to let the Samba DC forward its other questions to ns8-unbound.
 
