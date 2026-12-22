@@ -472,6 +472,13 @@ Privacy note, as the page shows it:
 The log goes to the node journal and to the cluster log with the cluster retention. Nothing is
 stored in the container, and the module has no log viewer.
 
+Failures are always logged, even with the query log off. When a name gets no answer, its reason
+shows in the journal, for example a DNSSEC signature that does not validate:
+
+```sh
+journalctl -t unbound-server | grep -E 'SERVFAIL|validation failure' | grep example.org
+```
+
 ## IPv6 recursion
 
 **IPv6 recursion** lets the resolver reach the upstream DNS servers over IPv6. Clients still
