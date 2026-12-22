@@ -335,6 +335,7 @@
         "tag_active_directory": "Active Directory",
         "automatic_help": "Переспрямування з позначкою Active Directory додаються автоматично з контролерів домену кластера. Переспрямування, яке ви додаєте для того самого домену, замінює їх.",
         "tag_replaced_by_manual": "Замінено переспрямуванням, доданим вручну",
+        "tag_leads_back": "Веде назад до цього сервера: {servers}",
         "search_forwards": "Пошук переадресацій"
     },
     "tools": {

@@ -335,6 +335,7 @@
         "tag_active_directory": "Active Directory",
         "automatic_help": "Os reencaminhamentos com a etiqueta Active Directory são adicionados automaticamente a partir dos controladores de domínio do cluster. Um reencaminhamento que adicione para o mesmo domínio substitui-os.",
         "tag_replaced_by_manual": "Substituído por um reencaminhamento manual",
+        "tag_leads_back": "Volta para este servidor: {servers}",
         "search_forwards": "Pesquisar encaminhamentos"
     },
     "tools": {

@@ -335,6 +335,7 @@
         "tag_active_directory": "Active Directory",
         "automatic_help": "Forwards tagged Active Directory are added for you from the domain controllers of the cluster. A forward you add for the same domain replaces them.",
         "tag_replaced_by_manual": "Replaced by a manual forward",
+        "tag_leads_back": "Leads back to this server: {servers}",
         "search_forwards": "Search forwards"
     },
     "tools": {

@@ -335,6 +335,7 @@
         "tag_active_directory": "Active Directory",
         "automatic_help": "تُضاف إعادات التوجيه الموسومة بـ Active Directory تلقائيًا من وحدات التحكم بالمجال في العنقود. إعادة التوجيه التي تضيفها للمجال نفسه تحل محلها.",
         "tag_replaced_by_manual": "استُبدل بإعادة توجيه يدوية",
+        "tag_leads_back": "يعيد إلى هذا الخادم: {servers}",
         "search_forwards": "بحث في عمليات إعادة التوجيه"
     },
     "tools": {

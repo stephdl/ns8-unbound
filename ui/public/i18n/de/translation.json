@@ -335,6 +335,7 @@
         "tag_active_directory": "Active Directory",
         "automatic_help": "Mit Active Directory markierte Weiterleitungen werden aus den Domänencontrollern des Clusters für Sie hinzugefügt. Eine Weiterleitung, die Sie für dieselbe Domäne hinzufügen, ersetzt sie.",
         "tag_replaced_by_manual": "Durch eine manuelle Weiterleitung ersetzt",
+        "tag_leads_back": "Führt zu diesem Server zurück: {servers}",
         "search_forwards": "Weiterleitungen suchen"
     },
     "tools": {

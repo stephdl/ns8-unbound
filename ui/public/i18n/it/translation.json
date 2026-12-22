@@ -335,6 +335,7 @@
         "tag_active_directory": "Active Directory",
         "automatic_help": "Gli inoltri con l'etichetta Active Directory vengono aggiunti per te dai domain controller del cluster. Un inoltro che aggiungi per lo stesso dominio li sostituisce.",
         "tag_replaced_by_manual": "Sostituito da un inoltro manuale",
+        "tag_leads_back": "Riporta a questo server: {servers}",
         "search_forwards": "Cerca inoltri"
     },
     "tools": {

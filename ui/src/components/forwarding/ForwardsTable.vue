@@ -93,6 +93,16 @@
                     size="sm"
                     :label="$t('forwarding.tag_replaced_by_manual')"
                   />
+                  <NsTag
+                    v-if="row.ownServers && row.ownServers.length"
+                    kind="red"
+                    size="sm"
+                    :label="
+                      $t('forwarding.tag_leads_back', {
+                        servers: row.ownServers.join(', '),
+                      })
+                    "
+                  />
                 </cv-data-table-cell>
                 <cv-data-table-cell class="break-word">{{
                   row.serversText
@@ -217,6 +227,8 @@ export default {
         domain: forward.domain,
         serversText: forward.servers.join(", "),
         overridden: forward.overridden,
+        // old backends do not send own_servers
+        ownServers: forward.own_servers || [],
         automatic: true,
         index: -1,
         key: `automatic-${index}`,
@@ -230,6 +242,11 @@ export default {
         row.domain,
         row.automatic && this.$t("forwarding.tag_active_directory"),
         row.overridden && this.$t("forwarding.tag_replaced_by_manual"),
+        row.ownServers &&
+          row.ownServers.length &&
+          this.$t("forwarding.tag_leads_back", {
+            servers: row.ownServers.join(", "),
+          }),
         row.serversText,
       ]);
     },

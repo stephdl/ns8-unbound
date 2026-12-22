@@ -335,6 +335,7 @@
         "tag_active_directory": "Active Directory",
         "automatic_help": "Los reenvíos con la etiqueta Active Directory se añaden por usted desde los controladores de dominio del clúster. Un reenvío que añada para el mismo dominio los reemplaza.",
         "tag_replaced_by_manual": "Reemplazado por un reenvío manual",
+        "tag_leads_back": "Vuelve a este servidor: {servers}",
         "search_forwards": "Buscar reenvíos"
     },
     "tools": {

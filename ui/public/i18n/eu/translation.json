@@ -335,6 +335,7 @@
         "tag_active_directory": "Active Directory",
         "automatic_help": "Active Directory etiketa duten birbideratzeak klusterreko domeinu-kontrolatzaileetatik gehitzen dira zuretzat. Domeinu berarentzat gehitzen duzun birbideratze batek ordezkatzen ditu.",
         "tag_replaced_by_manual": "Eskuzko birbideratze batek ordezkatua",
+        "tag_leads_back": "Zerbitzari honetara itzultzen da: {servers}",
         "search_forwards": "Bilatu birbidalketak"
     },
     "tools": {
