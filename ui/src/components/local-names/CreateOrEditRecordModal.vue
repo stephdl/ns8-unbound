@@ -62,7 +62,7 @@
         </cv-select>
         <NsTextInput
           v-model.trim="value"
-          :label="$t('local_names.value')"
+          :label="$t('local_names.value_label_' + typeKey)"
           :placeholder="$t('local_names.value_placeholder_' + typeKey)"
           :helper-text="$t('local_names.value_helper_' + typeKey)"
           :invalid-message="error.value"
@@ -115,11 +115,7 @@
 <script>
 import { mapState } from "vuex";
 import { UtilService } from "@nethserver/ns8-ui-lib";
-import {
-  splitValidationErrors,
-  plainDomains,
-  plainRecords,
-} from "./validationErrors";
+import { splitValidationErrors, plainRecords } from "./validationErrors";
 
 export default {
   name: "CreateOrEditRecordModal",
@@ -308,8 +304,7 @@ export default {
       } else {
         index = records.push(row) - 1;
       }
-      const sent = { domains: plainDomains(this.domains), records };
-      const result = await this.saveLocalNames(sent.domains, sent.records);
+      const result = await this.saveLocalNames(records);
 
       if (result.ok) {
         this.$emit("hide");
@@ -319,7 +314,7 @@ export default {
           result.validationErrors,
           "records",
           index,
-          sent
+          result.sent
         );
         // wait for the name and value watchers, which clear the field errors
         this.$nextTick(() => {

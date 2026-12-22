@@ -5,6 +5,11 @@
 <template>
   <div>
     <cv-grid class="no-padding">
+      <cv-row>
+        <cv-column>
+          <p class="records-help">{{ $t("local_names.records_help") }}</p>
+        </cv-column>
+      </cv-row>
       <cv-row class="toolbar">
         <cv-column>
           <NsButton
@@ -256,7 +261,6 @@ import { filterRows } from "@/lib/tableSearch";
 import {
   splitValidationErrors,
   splitClusterErrors,
-  plainDomains,
   plainRecords,
 } from "./validationErrors";
 
@@ -410,13 +414,11 @@ export default {
       this.isShownDeleteModal = true;
     },
     async deleteRecord() {
-      const sent = {
-        domains: plainDomains(this.domains),
-        records: plainRecords(
+      const result = await this.saveLocalNames(
+        plainRecords(
           this.records.filter((r, i) => i !== this.currentRecord.index)
-        ),
-      };
-      const result = await this.saveLocalNames(sent.domains, sent.records);
+        )
+      );
       this.isShownDeleteModal = false;
 
       if (result.validationErrors) {
@@ -425,7 +427,7 @@ export default {
           result.validationErrors,
           "",
           -1,
-          sent
+          result.sent
         ).topErrors;
       } else if (result.errorMessage) {
         this.deleteErrors = [result.errorMessage];
@@ -440,6 +442,10 @@ export default {
 
 .refresh-button {
   margin-left: $spacing-03;
+}
+
+.records-help {
+  margin-bottom: $spacing-05;
 }
 
 // Carbon makes these full width: cap them to keep the design proportions
