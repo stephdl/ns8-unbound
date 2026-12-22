@@ -59,7 +59,7 @@ buildah config --entrypoint=/ \
     --label="org.nethserver.max-per-node=1" \
     --label="org.nethserver.tcp-ports-demand=1" \
     --label="org.nethserver.rootfull=0" \
-    --label="org.nethserver.authorizations=node:fwadm" \
+    --label="org.nethserver.authorizations=node:fwadm cluster:reader traefik@any:reader samba@any:reader" \
     --label="org.nethserver.min-core=3.16.0" \
     --label="org.nethserver.images=${repobase}/unbound-server:${IMAGETAG:-latest}" \
     "${container}"

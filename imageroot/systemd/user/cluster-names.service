@@ -1,0 +1,14 @@
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+[Unit]
+Description=Refresh the cluster names of Unbound
+
+[Service]
+Type=oneshot
+# A node that does not answer must not hold the unit
+TimeoutStartSec=300
+ExecStart=/usr/local/bin/runagent refresh-cluster-names
+SyslogIdentifier=%u

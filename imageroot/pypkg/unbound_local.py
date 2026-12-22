@@ -5,6 +5,8 @@
 
 # Local names I/O: state/dns.json, unbound.d/local.conf and the live apply.
 
+import contextlib
+import fcntl
 import json
 import os
 import subprocess
@@ -33,19 +35,70 @@ def conf_path():
     return os.path.join(_state_dir(), "unbound.d", "local.conf")
 
 
+def snapshot_path():
+    return os.path.join(_state_dir(), "cluster-names.json")
+
+
+def lock_path():
+    return os.path.join(_state_dir(), "local-names.lock")
+
+
+# The lists of dns.json, each one empty when missing
+DNS_KEYS = ("domains", "records", "forwards", "cluster_exclusions", "node_overrides")
+
+
+@contextlib.contextmanager
+def lock():
+    """Serialize the writers of dns.json, cluster-names.json and local.conf."""
+    with open(lock_path(), "a") as fp:
+        fcntl.flock(fp, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(fp, fcntl.LOCK_UN)
+
+
+def read_snapshot():
+    """Return the cluster snapshot, empty when cluster-names.json is missing or unreadable."""
+    try:
+        with open(snapshot_path()) as fp:
+            data = json.load(fp)
+    except FileNotFoundError:
+        return {}
+    except ValueError as ex:
+        print(f"WARNING: cluster-names.json is malformed, no cluster name is used: {ex!r}", file=sys.stderr)
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def autofill_enabled():
+    """Read the switch from state/environment: a timer or event process may have loaded its
+    environment before a set-cluster-names that ran while it waited on the lock."""
+    import agent
+    try:
+        env = agent.read_envfile(os.path.join(_state_dir(), "environment"))
+    except FileNotFoundError:
+        env = {}
+    # A missing value is an instance created before the switch existed
+    return env.get("AUTOFILL_ENABLED", "True") == "True"
+
+
 def read_state():
-    """Return {domains, records, forwards} from dns.json, empty when the file is missing."""
+    """Return the lists of dns.json, empty when the file is missing, plus the cluster
+    snapshot and the auto-fill switch."""
     try:
         with open(dns_path()) as fp:
             data = json.load(fp)
     except FileNotFoundError:
-        return {"domains": [], "records": [], "forwards": []}
+        data = {"version": unbound_zones.VERSION}
     version = data.get("version")
     if version != unbound_zones.VERSION:
         # Migrations go in update-module.d
         raise RuntimeError(f"dns.json version {version} is not supported")
-    return {"domains": data.get("domains", []), "records": data.get("records", []),
-            "forwards": data.get("forwards", [])}
+    state = {key: data.get(key, []) for key in DNS_KEYS}
+    state["cluster"] = read_snapshot()
+    state["autofill"] = autofill_enabled()
+    return state
 
 
 def updated_state(changes):
@@ -70,10 +123,14 @@ def _replace_text(path, text):
     os.replace(tmp, path)
 
 
+def _state_text(state):
+    data = {"version": unbound_zones.VERSION}
+    data.update({key: state.get(key, []) for key in DNS_KEYS})
+    return json.dumps(data, indent=2) + "\n"
+
+
 def write_state(state):
-    data = {"version": unbound_zones.VERSION, "domains": state["domains"], "records": state["records"],
-            "forwards": state["forwards"]}
-    _replace_text(dns_path(), json.dumps(data, indent=2) + "\n")
+    _replace_text(dns_path(), _state_text(state))
 
 
 def _restore_state(old):
@@ -195,4 +252,15 @@ def apply(state):
         _restore_conf(old_conf)
         _restore_state(old_state)
         return False
+    return True
+
+
+def apply_if_changed(state):
+    """Apply state only when its compiled text differs from local.conf, else just save dns.json.
+    No unit is restarted. Return False when the apply failed."""
+    if unbound_zones.compile(state) != _read_text(conf_path()):
+        return apply(state)
+    # An exclusion of a name that is not compiled changes dns.json only
+    if _state_text(state) != _read_text(dns_path()):
+        write_state(state)
     return True

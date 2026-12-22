@@ -16,4 +16,6 @@ agent.mset_env({
     "ENABLED": saved.get("ENABLED", "False"),
     "LISTEN_IP": saved.get("LISTEN_IP", ""),
     "DNS_ANY_NETWORK": saved.get("DNS_ANY_NETWORK", "False"),
+    # A backup made before the switch existed had the names on
+    "AUTOFILL_ENABLED": saved.get("AUTOFILL_ENABLED", "True"),
 })

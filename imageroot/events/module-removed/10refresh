@@ -1,0 +1,17 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+exec 1>&2 # Redirect any output to the journal (stderr)
+
+removed=$(jq -r '.module // empty')
+# This instance is being removed: nothing to refresh
+if [[ -z "${removed}" || "${removed}" == "${MODULE_ID}" ]]; then
+    exit 0
+fi
+
+# Traefik may still list the routes of the removed module: leave them out
+timeout 300 "${AGENT_INSTALL_DIR}/bin/refresh-cluster-names" --skip-module "${removed}" || :

@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import json
+import sys
+import unbound_local
+import unbound_zones
+
+# The same rows compile reads, so the page shows what Unbound answers
+state = unbound_zones.normalize(unbound_local.read_state())
+json.dump({
+    "autofill_enabled": state["autofill"],
+    "nodes": unbound_zones.cluster_nodes(state),
+    "names": unbound_zones.cluster_rows(state),
+    "exclusions": state["cluster_exclusions"],
+    "node_overrides": state["node_overrides"],
+}, fp=sys.stdout)

@@ -5,18 +5,26 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
+import json
 import sys
 import unbound_local
 import unbound_zones
 
-# A restored or hand-edited dns.json passed no input check: skip its bad rows, so a restore never fails
-try:
-    state, errors = unbound_zones.drop_invalid(unbound_local.read_state())
-except (AttributeError, KeyError, TypeError, ValueError) as ex:
-    print(f"WARNING: dns.json is malformed, local names are not applied: {ex!r}", file=sys.stderr)
-    state, errors = {"domains": [], "records": [], "forwards": []}, []
-for error in errors:
-    print(f"WARNING: dns.json row skipped, {error['field']} {error['value']!r}: {error['error']}", file=sys.stderr)
+request = json.load(sys.stdin)
 
-# No reload here: 80start_services restarts the units
-unbound_local.write_conf(state)
+with unbound_local.lock():
+    stored = unbound_local.read_state()
+    # The environment of this step may predate the value 10configure saved
+    autofill = request.get("autofill_enabled", stored["autofill"])
+    # A restored or hand-edited dns.json passed no input check: skip its bad rows, so a restore never fails
+    try:
+        state, errors = unbound_zones.drop_invalid(stored)
+    except (AttributeError, KeyError, TypeError, ValueError) as ex:
+        print(f"WARNING: dns.json is malformed, local names are not applied: {ex!r}", file=sys.stderr)
+        state, errors = unbound_zones.normalize({"cluster": stored["cluster"]}), []
+    for error in errors:
+        print(f"WARNING: dns.json row skipped, {error['field']} {error['value']!r}: {error['error']}", file=sys.stderr)
+    state["autofill"] = autofill
+
+    # No reload here: 80start_services restarts the units
+    unbound_local.write_conf(state)

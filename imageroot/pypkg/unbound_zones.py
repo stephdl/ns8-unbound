@@ -88,7 +88,41 @@ def normalize(state):
             "subdomains": subdomains,
         })
     forwards = [_normalize_forward(item) for item in state.get("forwards", [])]
-    return {"domains": domains, "records": records, "forwards": forwards}
+    return {
+        "domains": domains,
+        "records": records,
+        "forwards": forwards,
+        "cluster_exclusions": _normalize_exclusions(state.get("cluster_exclusions", [])),
+        "node_overrides": [_normalize_override(item) for item in state.get("node_overrides", [])],
+        "cluster": state.get("cluster") if isinstance(state.get("cluster"), dict) else {},
+        "autofill": bool(state.get("autofill", True)),
+    }
+
+
+def _normalize_exclusions(names):
+    exclusions = []
+    for name in names:
+        name = normalize_name(name)
+        if name not in exclusions:
+            exclusions.append(name)
+    return exclusions
+
+
+def _node_id(value):
+    """Return value as a node id, None when it is not one."""
+    # bool is an int subclass: true would read as node 1
+    if isinstance(value, bool):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _normalize_override(item):
+    node_id = _node_id(item.get("node_id"))
+    return {"node_id": item.get("node_id") if node_id is None else node_id,
+            "address": _normalize_value("A", item.get("address") or "")}
 
 
 def is_valid_name(name):
@@ -311,6 +345,37 @@ def validate(state):
         if any(item["name"].endswith("." + alias) for alias in redirects):
             errors.append(_error(f"records.{i}.name", raw["name"], "name_below_cname_alias"))
 
+    return errors + validate_cluster(state)
+
+
+def _override_address_error(address):
+    error = _value_error("A", address)
+    if not error:
+        ip = ipaddress.IPv4Address(address)
+        if ip.is_loopback or ip.is_unspecified:
+            error = "loopback_address_refused"
+    return error
+
+
+def validate_cluster(state):
+    """Return the field errors of the cluster exclusions and node overrides."""
+    errors = []
+    for i, raw in enumerate(state.get("cluster_exclusions", [])):
+        error = _name_error(normalize_name(raw))
+        if error:
+            errors.append(_error(f"cluster_exclusions.{i}", raw, error))
+    seen = set()
+    for i, raw in enumerate(state.get("node_overrides", [])):
+        item = _normalize_override(raw)
+        if _node_id(raw.get("node_id")) is None:
+            errors.append(_error(f"node_overrides.{i}.node_id", raw.get("node_id"), "invalid_node_id"))
+        elif item["node_id"] in seen:
+            errors.append(_error(f"node_overrides.{i}.node_id", raw.get("node_id"), "duplicate_override"))
+        else:
+            seen.add(item["node_id"])
+        error = _override_address_error(item["address"])
+        if error:
+            errors.append(_error(f"node_overrides.{i}.address", raw.get("address"), error))
     return errors
 
 
@@ -379,11 +444,171 @@ def drop_invalid(state):
     # Checked against the kept rows, so a clash drops the local name and keeps the forward
     forward_errors = validate_forwards(state.get("forwards", []), domains, records=records)
     bad |= {tuple(e["field"].split(".")[:2]) for e in forward_errors}
+    exclusions = [name for i, name in enumerate(state.get("cluster_exclusions", []))
+                  if ("cluster_exclusions", str(i)) not in bad]
     return {
         "domains": domains,
         "records": records,
         "forwards": [item for i, item in enumerate(norm["forwards"]) if ("forwards", str(i)) not in bad],
+        "cluster_exclusions": _normalize_exclusions(exclusions),
+        "node_overrides": [item for i, item in enumerate(norm["node_overrides"])
+                           if ("node_overrides", str(i)) not in bad],
+        "cluster": norm["cluster"],
+        "autofill": norm["autofill"],
     }, errors + forward_errors
+
+
+# Cluster names. The snapshot of state/cluster-names.json comes from other modules,
+# so every value is checked here before it reaches local.conf.
+
+def usable_ipv4(value):
+    """Return value as an IPv4 address a client can reach, None otherwise."""
+    try:
+        ip = ipaddress.IPv4Address(str(value).strip())
+    except ValueError:
+        return None
+    if ip.is_loopback or ip.is_unspecified:
+        return None
+    return str(ip)
+
+
+def _cluster_name(value):
+    name = normalize_name(value) if isinstance(value, str) else ""
+    # A single label like localhost would replace a default zone of Unbound
+    if _name_error(name) or is_reverse(name) or "." not in name:
+        return None
+    return name
+
+
+def _snapshot_list(state, key):
+    items = state["cluster"].get(key)
+    return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+
+
+def cluster_nodes(state):
+    """Return the nodes of the snapshot sorted by id. address is the override, else main_ip,
+    empty when the node is unknown. known tells if main_ip is usable."""
+    state = normalize(state)
+    overrides = {item["node_id"]: item["address"] for item in state["node_overrides"]}
+    nodes = {}
+    for item in _snapshot_list(state, "nodes"):
+        node_id = _node_id(item.get("node_id"))
+        if node_id is None or node_id in nodes:
+            continue
+        main_ip = str(item.get("main_ip") or "")
+        override = overrides.get(node_id, "")
+        nodes[node_id] = {
+            "node_id": node_id,
+            "name": str(item.get("ui_name") or ""),
+            "fqdn": _cluster_name(item.get("fqdn")) or "",
+            "main_ip": main_ip,
+            "known": usable_ipv4(main_ip) is not None,
+            "override": override,
+            "address": usable_ipv4(override) or usable_ipv4(main_ip) or "",
+        }
+    return [nodes[node_id] for node_id in sorted(nodes)]
+
+
+def automatic_forwards(state):
+    """Return the forwards of the AD realms of the snapshot. overridden is true when a manual
+    forward or a local name takes the domain."""
+    state = normalize(state)
+    manual = {item["domain"] for item in state["forwards"]}
+    result = {}
+    for item in _snapshot_list(state, "realms"):
+        domain = _cluster_name(item.get("domain"))
+        servers = item.get("servers") if isinstance(item.get("servers"), list) else []
+        servers = sorted({usable_ipv4(server) for server in servers} - {None}, key=ipaddress.IPv4Address)
+        if domain is None or not servers or domain in result:
+            continue
+        clash = validate_forwards([{"domain": domain, "servers": servers}], state["domains"], records=state["records"])
+        result[domain] = {"domain": domain, "servers": servers, "overridden": domain in manual or bool(clash)}
+    return [result[domain] for domain in sorted(result)]
+
+
+def merge_realms(state):
+    """Return the manual forwards plus the realm forwards that no manual setting overrides."""
+    state = normalize(state)
+    realms = [{"domain": item["domain"], "servers": item["servers"]}
+              for item in automatic_forwards(state) if not item["overridden"]]
+    return state["forwards"] + realms
+
+
+def _external_aliases(state, forwards, targets):
+    """Return the CNAME aliases that get a redirect zone, as _cnames compiles them.
+    targets maps the cluster names a CNAME can be flattened to, to their addresses."""
+    records = state["records"]
+    cnames = {item["name"]: item["value"] for item in records if item["type"] == "CNAME"}
+    aliases = set()
+    for alias in cnames:
+        final, _ = _resolve(cnames, alias)
+        if any(item["name"] == final and item["type"] in ADDRESS_TYPES for item in records):
+            continue
+        if final in targets:
+            continue
+        if _wildcard_values(state["domains"], records, [item["domain"] for item in forwards], final):
+            continue
+        aliases.add(alias)
+    return aliases
+
+
+def _cluster_candidates(state):
+    """Return the cluster rows, overridden only by a manual row or a wildcard name."""
+    nodes = {node["node_id"]: node for node in cluster_nodes(state)}
+    candidates = [(node["fqdn"], node["node_id"], "node") for node in nodes.values() if node["fqdn"]]
+    for item in _snapshot_list(state, "hosts"):
+        name = _cluster_name(item.get("name"))
+        node_ids = item.get("node_ids") if isinstance(item.get("node_ids"), list) else []
+        if name is None:
+            continue
+        for node_id in sorted({_node_id(value) for value in node_ids} - {None}):
+            candidates.append((name, node_id, "traefik"))
+
+    # A manual row on the name, or a wildcard name, wins
+    manual = {item["name"] for item in state["records"]}
+    manual |= {item["name"] for item in state["domains"] if item["mode"] == "wildcard"}
+    exclusions = set(state["cluster_exclusions"])
+    rows = {}
+    for name, node_id, source in candidates:
+        node = nodes.get(node_id)
+        if node is None or not node["address"] or (name, node["address"]) in rows:
+            continue
+        rows[(name, node["address"])] = {
+            "name": name,
+            "address": node["address"],
+            "node_id": node_id,
+            "source": source,
+            "excluded": name in exclusions,
+            "overridden": name in manual,
+        }
+    return [rows[key] for key in sorted(rows)]
+
+
+def cluster_targets(state):
+    """Return {cluster name: [addresses]} of the names a manual CNAME is flattened to, empty
+    with auto-fill off. The rule of the names below an external alias is left out: it depends on
+    this map."""
+    state = normalize(state)
+    targets = {}
+    if not state["autofill"]:
+        return targets
+    for row in _cluster_candidates(state):
+        if not row["excluded"] and not row["overridden"]:
+            targets.setdefault(row["name"], []).append(row["address"])
+    return targets
+
+
+def cluster_rows(state):
+    """Return every cluster name with a known address, one row per name and address.
+    excluded and overridden tell why compile leaves a row out."""
+    state = normalize(state)
+    aliases = _external_aliases(state, merge_realms(state), cluster_targets(state))
+    rows = _cluster_candidates(state)
+    for row in rows:
+        # The redirect zone of an external alias answers its CNAME for every name below it
+        if any(_in_zone(row["name"], alias) for alias in aliases):
+            row["overridden"] = True
+    return rows
 
 
 def _longest_zone(zones, name):
@@ -455,6 +680,8 @@ def _cnames(model):
         values = [(item["type"], item["value"]) for item in records
                   if item["name"] == final and item["type"] in ADDRESS_TYPES]
         if not values:
+            values = [("A", address) for address in model["cluster_targets"].get(final, [])]
+        if not values:
             state = model["state"]
             values = _wildcard_values(state["domains"], records, [f["domain"] for f in state["forwards"]], final)
         if values:
@@ -465,6 +692,15 @@ def _cnames(model):
             # Unbound chases an external target only in a redirect zone
             _add_zone(model, alias, "redirect")
             _add_data(model, alias, "CNAME", f"{final}.")
+
+
+def _cluster(model):
+    if not model["state"]["autofill"]:
+        return
+    for row in model["cluster_rows"]:
+        # No PTR: one node address serves many names
+        if not row["excluded"] and not row["overridden"]:
+            _add_address(model, row["name"], "A", row["address"])
 
 
 def _ptrs(model):
@@ -495,7 +731,7 @@ def _exceptions(model):
             _add_zone(model, owner, "static")
 
 
-CONTRIBUTORS = [_domains, _wildcards, _records, _cnames, _ptrs, _forwards, _exceptions]
+CONTRIBUTORS = [_domains, _wildcards, _records, _cnames, _cluster, _ptrs, _forwards, _exceptions]
 
 
 def _forward_addr(server):
@@ -527,8 +763,12 @@ def _safe(text):
 
 def compile(state):
     """Return the text of unbound.d/local.conf for a valid state."""
+    norm = normalize(state)
     model = {
-        "state": normalize(state),
+        # The AD realms compile like manual forwards
+        "state": dict(norm, forwards=merge_realms(norm)),
+        "cluster_rows": cluster_rows(norm),
+        "cluster_targets": cluster_targets(norm),
         "domains": {},
         "wildcards": set(),
         "zones": {},

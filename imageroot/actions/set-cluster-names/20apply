@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+import json
+import sys
+import agent
+import unbound_cluster
+
+request = json.load(sys.stdin)
+autofill = request.get("autofill_enabled")
+
+try:
+    # Built without the lock, so a slow node does not hold the other saves
+    snapshot = unbound_cluster.build()
+except Exception as ex:
+    print(f"WARNING: cluster names not refreshed: {ex!r}", file=sys.stderr)
+    snapshot = None
+
+
+def save_switch():
+    # After the apply and under the lock: a refresh that waits on it reads the new value
+    if autofill is not None:
+        agent.set_env("AUTOFILL_ENABLED", str(autofill))
+
+
+# The snapshot is stored only when the apply succeeds, so a refused config leaves no trace
+applied = unbound_cluster.apply_settings(
+    {"cluster_exclusions": request["exclusions"], "node_overrides": request["node_overrides"]},
+    autofill=autofill, snapshot=snapshot, after=save_switch)
+agent.assert_exp(applied, "cluster names not applied")

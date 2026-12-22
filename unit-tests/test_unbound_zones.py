@@ -30,8 +30,10 @@ def wrecord(name, rtype, value):
     return {"name": name, "type": rtype, "value": value, "ptr": True, "subdomains": True}
 
 
-def state(domains=(), records=(), forwards=()):
-    return {"domains": list(domains), "records": list(records), "forwards": list(forwards)}
+def state(domains=(), records=(), forwards=(), exclusions=(), overrides=(), cluster=None, autofill=True):
+    return {"domains": list(domains), "records": list(records), "forwards": list(forwards),
+            "cluster_exclusions": list(exclusions), "node_overrides": list(overrides),
+            "cluster": cluster or {}, "autofill": autofill}
 
 
 def forward(name, *servers):
@@ -77,6 +79,30 @@ WILD_ALL = state(
     [forward("ad.home.arpa", "192.168.1.10#5300")],
 )
 
+def node(node_id, fqdn="", main_ip="192.0.2.10", ui_name=""):
+    return {"node_id": node_id, "ui_name": ui_name, "fqdn": fqdn, "main_ip": main_ip}
+
+
+def host(name, *node_ids):
+    return {"name": name, "node_ids": list(node_ids)}
+
+
+def realm(name, *servers):
+    return {"domain": name, "servers": list(servers)}
+
+
+def snap(nodes=(), hosts=(), realms=()):
+    return {"nodes": list(nodes), "hosts": list(hosts), "realms": list(realms)}
+
+
+CLUSTER = state(
+    [domain("lan.example"), wdomain("wild.example", "192.0.2.99")],
+    [record("manual.example.org", "A", "192.0.2.50", ptr=False)],
+    cluster=snap([node(1, "node1.example.org", "192.0.2.10"), node(2, "node2.example.org", "192.0.2.20")],
+                 [host("app.example.org", 1, 2), host("nas.lan.example", 1), host("x.wild.example", 2)],
+                 [realm("ad.example.com", "192.0.2.31", "192.0.2.30")]),
+)
+
 FIXTURES = [
     state(),
     HOME,
@@ -86,6 +112,7 @@ FIXTURES = [
                                            forward("1.168.192.in-addr.arpa", "192.168.1.10", "192.168.1.11")]),
     WILD,
     WILD_ALL,
+    CLUSTER,
 ]
 
 
@@ -361,8 +388,7 @@ def test_drop_invalid_keeps_the_good_rows():
         ("records.3.name", "invalid_name"),
         ("records.4.value", "invalid_ipv4"),
     ]
-    assert clean == {"domains": [domain("home.arpa")], "records": [dict(record("nas.home.arpa", "A", "192.168.1.10"), subdomains=False)],
-                     "forwards": []}
+    assert clean == state([domain("home.arpa")], [dict(record("nas.home.arpa", "A", "192.168.1.10"), subdomains=False)])
     assert "nas.home.arpa" in unbound_zones.compile(clean)
 
 
@@ -1016,3 +1042,243 @@ def test_cname_under_wildcard_stops_at_a_nearer_zone():
 def test_cname_target_unknown_in_closed_domain_still_refused():
     st = state([domain("home.arpa")], [record("w.home.arpa", "CNAME", "foo.home.arpa")])
     assert errors_of(st) == [("records.0.value", "cname_target_unknown")]
+
+
+# Cluster names
+
+def a_line(name, address):
+    return f'    local-data: "{name}. 300 IN A {address}"'
+
+
+def zone_line(name, ztype):
+    return f'    local-zone: "{name}." {ztype}'
+
+
+def cluster_state(hosts=(), nodes=None, **kwargs):
+    nodes = [node(1, "node1.example.org", "192.0.2.10")] if nodes is None else nodes
+    return state(cluster=snap(nodes, hosts, kwargs.pop("realms", ())), **kwargs)
+
+
+def test_cluster_name_outside_domains_is_transparent():
+    out = lines(unbound_zones.compile(cluster_state([host("app.example.org", 1)])))
+    assert zone_line("app.example.org", "transparent") in out
+    assert a_line("app.example.org", "192.0.2.10") in out
+    # The node FQDN too, and no PTR
+    assert a_line("node1.example.org", "192.0.2.10") in out
+    assert not any("PTR" in line for line in out)
+
+
+def test_cluster_name_inside_domain_gets_data_only():
+    for mode in ("closed", "open"):
+        out = lines(unbound_zones.compile(cluster_state([host("app.lan.example", 1)], domains=[domain("lan.example", mode)])))
+        assert a_line("app.lan.example", "192.0.2.10") in out
+        assert not any('"app.lan.example."' in line and "local-zone" in line for line in out)
+
+
+def test_cluster_name_below_wildcard_gets_static_exception():
+    st = cluster_state([host("app.wild.example", 1), host("x.apps.example.org", 1)],
+                       domains=[wdomain("wild.example", "192.0.2.99")],
+                       records=[wrecord("apps.example.org", "A", "192.0.2.98")])
+    out = lines(unbound_zones.compile(st))
+    assert zone_line("app.wild.example", "static") in out
+    assert a_line("app.wild.example", "192.0.2.10") in out
+    assert zone_line("x.apps.example.org", "static") in out
+    assert a_line("x.apps.example.org", "192.0.2.10") in out
+
+
+def test_manual_record_wins_over_cluster_name():
+    for rec in (record("app.example.org", "A", "192.0.2.50"), record("app.example.org", "AAAA", "fd00::50"),
+                record("app.example.org", "CNAME", "www.iana.org")):
+        st = cluster_state([host("app.example.org", 1)], records=[rec])
+        assert a_line("app.example.org", "192.0.2.10") not in lines(unbound_zones.compile(st)), rec
+        row = [r for r in unbound_zones.cluster_rows(st) if r["name"] == "app.example.org"][0]
+        assert row["overridden"] and not row["excluded"]
+
+
+def test_wildcard_name_wins_over_cluster_name():
+    st = cluster_state([host("wild.example", 1), host("apps.example.org", 1)],
+                       domains=[wdomain("wild.example", "192.0.2.99")],
+                       records=[wrecord("apps.example.org", "A", "192.0.2.98")])
+    out = lines(unbound_zones.compile(st))
+    assert a_line("wild.example", "192.0.2.10") not in out
+    assert a_line("apps.example.org", "192.0.2.10") not in out
+
+
+def test_cluster_name_below_external_cname_alias_is_skipped():
+    st = cluster_state([host("x.www.example.org", 1)], records=[record("www.example.org", "CNAME", "www.iana.org")])
+    assert a_line("x.www.example.org", "192.0.2.10") not in lines(unbound_zones.compile(st))
+    assert [r["overridden"] for r in unbound_zones.cluster_rows(st) if r["name"] == "x.www.example.org"] == [True]
+
+
+def test_exclusion_wins():
+    st = cluster_state([host("app.example.org", 1)], exclusions=["APP.example.org."])
+    out = lines(unbound_zones.compile(st))
+    assert a_line("app.example.org", "192.0.2.10") not in out
+    assert a_line("node1.example.org", "192.0.2.10") in out
+    row = [r for r in unbound_zones.cluster_rows(st) if r["name"] == "app.example.org"][0]
+    assert row["excluded"]
+
+
+def test_autofill_off_compiles_no_cluster_name_and_keeps_the_realm():
+    st = cluster_state([host("app.example.org", 1)], realms=[realm("ad.example.com", "192.0.2.30")], autofill=False)
+    text = unbound_zones.compile(st)
+    assert "example.org" not in text
+    assert 'name: "ad.example.com."' in text
+
+
+def test_two_serving_nodes_give_two_a_records():
+    st = cluster_state([host("app.example.org", 1, 2)],
+                       nodes=[node(1, "node1.example.org", "192.0.2.10"), node(2, "", "192.0.2.20")])
+    out = lines(unbound_zones.compile(st))
+    assert a_line("app.example.org", "192.0.2.10") in out
+    assert a_line("app.example.org", "192.0.2.20") in out
+    # An empty FQDN gives no name
+    assert [r["name"] for r in unbound_zones.cluster_rows(st) if r["source"] == "node"] == ["node1.example.org"]
+
+
+def test_unknown_node_names_are_absent():
+    for main_ip in ("127.0.0.1", "fd00::1", "", "0.0.0.0"):
+        st = cluster_state([host("app.example.org", 1)], nodes=[node(1, "node1.example.org", main_ip)])
+        assert "example.org" not in unbound_zones.compile(st), main_ip
+        assert unbound_zones.cluster_rows(st) == []
+        assert unbound_zones.cluster_nodes(st)[0]["known"] is False
+        # An override makes them present at its address
+        st["node_overrides"] = [{"node_id": 1, "address": "192.0.2.77"}]
+        assert a_line("app.example.org", "192.0.2.77") in lines(unbound_zones.compile(st))
+
+
+def test_override_wins_over_main_ip():
+    st = cluster_state([host("app.example.org", 1)], overrides=[{"node_id": "1", "address": " 192.0.2.77"}])
+    out = lines(unbound_zones.compile(st))
+    assert a_line("app.example.org", "192.0.2.77") in out
+    assert a_line("app.example.org", "192.0.2.10") not in out
+    assert unbound_zones.cluster_nodes(st) == [{
+        "node_id": 1, "name": "", "fqdn": "node1.example.org", "main_ip": "192.0.2.10",
+        "known": True, "override": "192.0.2.77", "address": "192.0.2.77"}]
+
+
+def test_host_of_an_unlisted_node_is_skipped():
+    st = cluster_state([host("app.example.org", 3)])
+    assert "app.example.org" not in unbound_zones.compile(st)
+
+
+def test_bad_snapshot_values_are_dropped():
+    bad = ["App.Example.org", "*.example.org", "printer.local", "a\nb.example.org", "a\\b.example.org",
+           'a"b.example.org', "localhost", "", None, 5]
+    st = cluster_state([host(name, 1) for name in bad] + [{"name": "ok.example.org", "node_ids": [1, "x", True]}, "junk"],
+                       nodes=[node(1, "node1.example.org\nx", "192.0.2.10"), node("x"), "junk"])
+    st["cluster"]["realms"] = [realm("bad realm", "192.0.2.30"), realm("ad.example.com", "x", "127.0.0.1"), "junk"]
+    text = unbound_zones.compile(st)
+    names = [r["name"] for r in unbound_zones.cluster_rows(st)]
+    # The uppercase name is normalized, not refused
+    assert names == ["app.example.org", "ok.example.org"]
+    assert "node1" not in text and "ad.example.com" not in text
+    # A snapshot of the wrong shape compiles as empty
+    for cluster in ([], "x", {"nodes": "x", "hosts": None}):
+        assert unbound_zones.compile(state(cluster=cluster)) == "server:\n"
+
+
+def test_realm_compiles_like_a_forward():
+    st = cluster_state(realms=[realm("AD.example.com", "192.0.2.31", "192.0.2.30", "192.0.2.30")], nodes=[])
+    out = lines(unbound_zones.compile(st))
+    assert '    domain-insecure: "ad.example.com."' in out
+    assert '    private-domain: "ad.example.com."' in out
+    assert zone_line("ad.example.com", "transparent") in out
+    assert out[out.index("forward-zone:"):] == ["forward-zone:", '    name: "ad.example.com."',
+                                                 "    forward-addr: 192.0.2.30", "    forward-addr: 192.0.2.31"]
+    assert unbound_zones.automatic_forwards(st) == [
+        {"domain": "ad.example.com", "servers": ["192.0.2.30", "192.0.2.31"], "overridden": False}]
+
+
+def test_manual_forward_wins_over_realm():
+    st = cluster_state(realms=[realm("ad.example.com", "192.0.2.30")], nodes=[],
+                       forwards=[forward("ad.example.com", "192.0.2.40")])
+    text = unbound_zones.compile(st)
+    assert "192.0.2.40" in text and "192.0.2.30" not in text
+    assert text.count('name: "ad.example.com."') == 1
+    assert unbound_zones.automatic_forwards(st)[0]["overridden"] is True
+
+
+def test_realm_equal_to_local_domain_is_skipped():
+    st = cluster_state(realms=[realm("ad.example.com", "192.0.2.30")], nodes=[], domains=[domain("ad.example.com")])
+    text = unbound_zones.compile(st)
+    assert "forward-zone" not in text
+    assert zone_line("ad.example.com", "static") in lines(text)
+    assert unbound_zones.automatic_forwards(st)[0]["overridden"] is True
+
+
+def test_cluster_settings_validation():
+    st = state(exclusions=["ok.example.org", "bad name", "x.local"],
+               overrides=[{"node_id": 1, "address": "127.0.0.1"}, {"node_id": 2, "address": "0.0.0.0"},
+                          {"node_id": 3, "address": "fd00::1"}, {"node_id": 3, "address": "192.0.2.5"},
+                          {"node_id": "x", "address": "192.0.2.6"}, {"node_id": 4, "address": "192.0.2.7"}])
+    assert errors_of(st) == [
+        ("cluster_exclusions.1", "invalid_name"),
+        ("cluster_exclusions.2", "local_domain_refused"),
+        ("node_overrides.0.address", "loopback_address_refused"),
+        ("node_overrides.1.address", "loopback_address_refused"),
+        ("node_overrides.2.address", "invalid_ipv4"),
+        ("node_overrides.3.node_id", "duplicate_override"),
+        ("node_overrides.4.node_id", "invalid_node_id"),
+    ]
+    clean, _ = unbound_zones.drop_invalid(st)
+    assert clean["cluster_exclusions"] == ["ok.example.org"]
+    assert clean["node_overrides"] == [{"node_id": 4, "address": "192.0.2.7"}]
+
+
+def test_normalize_keeps_the_cluster_keys():
+    st = state(exclusions=["A.example.org.", "a.example.org"], overrides=[{"node_id": "2", "address": "192.0.2.5"}],
+               cluster=snap([node(1)]), autofill=False)
+    norm = unbound_zones.normalize(st)
+    assert norm["cluster_exclusions"] == ["a.example.org"]
+    assert norm["node_overrides"] == [{"node_id": 2, "address": "192.0.2.5"}]
+    assert norm["cluster"] == snap([node(1)])
+    assert norm["autofill"] is False
+    # An old state gets the defaults
+    assert unbound_zones.normalize({"domains": [], "records": [], "forwards": []}) == state()
+
+
+def test_live_cluster_names(resolver):
+    port = resolver(CLUSTER)
+    assert sorted(_addresses(_answer(port, "app.example.org")[1])) == ["192.0.2.10", "192.0.2.20"]
+    assert _addresses(_answer(port, "nas.lan.example")[1]) == ["192.0.2.10"]
+    # A static exception below the wildcard domain
+    assert _addresses(_answer(port, "x.wild.example")[1]) == ["192.0.2.20"]
+    assert _answer(port, "y.x.wild.example")[0] == "NXDOMAIN"
+    assert _addresses(_answer(port, "node2.example.org")[1]) == ["192.0.2.20"]
+
+
+def test_cname_to_cluster_name_is_flattened():
+    st = cluster_state([host("app.example.org", 1)], records=[record("go.example.net", "CNAME", "app.example.org")])
+    out = lines(unbound_zones.compile(st))
+    assert a_line("go.example.net", "192.0.2.10") in out
+    assert zone_line("go.example.net", "transparent") in out
+    assert not any("CNAME" in line or "redirect" in line for line in out)
+    # Not an external alias: a cluster name below it is still compiled
+    st["cluster"]["hosts"].append(host("x.go.example.net", 1))
+    assert a_line("x.go.example.net", "192.0.2.10") in lines(unbound_zones.compile(st))
+    assert not [r for r in unbound_zones.cluster_rows(st) if r["overridden"]]
+
+
+def test_cname_to_cluster_name_of_two_nodes_gets_both_addresses():
+    st = cluster_state([host("app.example.org", 1, 2)], records=[record("go.example.net", "CNAME", "app.example.org")],
+                       nodes=[node(1, "", "192.0.2.10"), node(2, "", "192.0.2.20")])
+    out = lines(unbound_zones.compile(st))
+    assert a_line("go.example.net", "192.0.2.10") in out
+    assert a_line("go.example.net", "192.0.2.20") in out
+
+
+def test_cname_to_unused_cluster_name_stays_external():
+    for extra in ({"exclusions": ["app.example.org"]}, {"autofill": False}):
+        st = cluster_state([host("app.example.org", 1)], records=[record("go.example.net", "CNAME", "app.example.org")],
+                           **extra)
+        out = lines(unbound_zones.compile(st))
+        assert zone_line("go.example.net", "redirect") in out, extra
+        assert '    local-data: "go.example.net. 300 IN CNAME app.example.org."' in out
+
+
+def test_live_cname_to_cluster_name(resolver):
+    st = cluster_state([host("app.example.org", 1)], records=[record("go.example.net", "CNAME", "app.example.org")])
+    port = resolver(st)
+    assert _addresses(_answer(port, "go.example.net")[1]) == ["192.0.2.10"]
+
