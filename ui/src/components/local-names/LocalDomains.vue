@@ -47,6 +47,7 @@
             :allRows="tableRows"
             :columns="i18nTableColumns"
             :rawColumns="tableColumns"
+            :filterRowsCallback="searchDomains"
             :sortable="true"
             :pageSizes="[10, 25, 50, 100]"
             :overflow-menu="true"
@@ -157,6 +158,7 @@ import { mapState } from "vuex";
 import { UtilService, IconService } from "@nethserver/ns8-ui-lib";
 import Restart20 from "@carbon/icons-vue/es/restart/20";
 import CreateOrEditDomainModal from "./CreateOrEditDomainModal";
+import { filterRows } from "@/lib/tableSearch";
 import {
   splitValidationErrors,
   plainDomains,
@@ -202,6 +204,12 @@ export default {
     },
   },
   methods: {
+    searchDomains(query) {
+      return filterRows(this.tableRows, query, (row) => [
+        row.name,
+        this.$t("local_names.mode_" + row.mode),
+      ]);
+    },
     showCreateModal() {
       this.isEditing = false;
       this.currentDomain = null;

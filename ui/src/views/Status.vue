@@ -410,6 +410,7 @@
               :allRows="status.images"
               :columns="i18nImagesTableColumns"
               :rawColumns="imagesTableColumns"
+              :filterRowsCallback="searchImages"
               :sortable="true"
               :pageSizes="[5, 10, 25, 50, 100]"
               :overflow-menu="false"
@@ -475,6 +476,7 @@
               :allRows="status.volumes"
               :columns="i18nVolumesTableColumns"
               :rawColumns="volumesTableColumns"
+              :filterRowsCallback="searchVolumes"
               :sortable="true"
               :pageSizes="[5, 10, 25, 50, 100]"
               :overflow-menu="false"
@@ -535,6 +537,7 @@ import {
   UtilService,
   PageTitleService,
 } from "@nethserver/ns8-ui-lib";
+import { filterRows } from "@/lib/tableSearch";
 
 const LONG_RUNNING_SERVICES = ["unbound", "unbound-server"];
 
@@ -1035,6 +1038,20 @@ export default {
     this.listBackupRepositories();
   },
   methods: {
+    searchImages(query) {
+      return filterRows(this.status.images, query, (row) => [
+        row.name,
+        row.size,
+        row.created,
+      ]);
+    },
+    searchVolumes(query) {
+      return filterRows(this.status.volumes, query, (row) => [
+        row.name,
+        row.mount,
+        row.created,
+      ]);
+    },
     unknownState() {
       return { text: this.$t("status.state_unknown"), status: "unknown" };
     },
