@@ -166,11 +166,14 @@ def doh_conf(enabled):
     """Return the text of unbound.d/doh.conf, without settings while DoH is off."""
     lines = ["# Written by configure-module, do not edit"]
     if enabled:
-        # No access-control line: the pod publishes this port on the node
-        # loopback only, and Traefik reaches it from 127.0.0.1, already allowed
+        # Pasta delivers the 127.0.0.1 publish to the pod eth0 address, from a node
+        # address, so a loopback bind gets nothing. The pod publishes this port on
+        # the node loopback only, so the interface allows every client, and port 53
+        # keeps the access-control of network.conf.
         lines += [
             "server:",
-            f"    interface: 127.0.0.1@{DOH_PORT}",
+            f"    interface: 0.0.0.0@{DOH_PORT}",
+            f"    interface-action: 0.0.0.0@{DOH_PORT} allow",
             f"    https-port: {DOH_PORT}",
             "    http-notls-downstream: yes",
             f'    http-endpoint: "{DOH_PATH}"',

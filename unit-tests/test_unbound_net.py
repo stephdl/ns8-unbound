@@ -75,7 +75,8 @@ def test_doh_conf_on():
     lines = [line.strip() for line in unbound_net.doh_conf(True).splitlines()]
     assert lines[1:] == [
         "server:",
-        "interface: 127.0.0.1@5380",
+        "interface: 0.0.0.0@5380",
+        "interface-action: 0.0.0.0@5380 allow",
         "https-port: 5380",
         "http-notls-downstream: yes",
         'http-endpoint: "/dns-query"',

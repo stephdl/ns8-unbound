@@ -20,8 +20,6 @@ ${dot_traefik}    ${EMPTY}
 ${AD_QUERY}    b"\\x12\\x34\\x01\\x20\\x00\\x01"+b"\\x00"*6+b"\\x04iana\\x03org\\x00\\x00\\x01\\x00\\x01"
 # A DoH query for nlnetlabs.nl A, a name the health check does not ask, so the query log shows only this one
 ${DOH_QUERY}    b"\\x56\\x78\\x01\\x20\\x00\\x01"+b"\\x00"*6+b"\\x09nlnetlabs\\x02nl\\x00\\x00\\x01\\x00\\x01"
-# The client address Unbound sees for the queries Traefik sends through the pod port
-${DOH_SOURCE}    127.0.0.1
 ${UNAVAILABLE_IP}    192.0.2.1
 # A closed and an open domain, a record with PTR on both families, one with PTR off
 ${LOCAL_NAMES}    {"domains":[{"name":"home.arpa","mode":"closed"},{"name":"iana.org","mode":"open"}],
@@ -286,9 +284,9 @@ Unblock outgoing 53
     Execute Command    nft delete table inet unbound_test
 
 Unbound logged the query of
-    [Arguments]    ${client}    ${name}=iana.org.
+    [Arguments]    ${client}
     ${output} =    Execute Command    runagent -m ${module_id} podman logs --since 5m unbound-server 2>&1
-    Should Contain    ${output}    ${client} ${name} A IN
+    Should Contain    ${output}    ${client} iana.org. A IN
 
 Remove the query log
     Execute Command    runagent -m ${module_id} rm -f unbound.d/zz-test.conf
@@ -815,7 +813,11 @@ Port 853 is open to any network
     Should Be Equal    ${rules}    ${expected}
 
 DoH route
-    ${traefik} =    Default Traefik
+    [Arguments]    ${traefik}=${EMPTY}
+    # Default Traefik reads the node from the module: pass it once the module is removed
+    IF    not $traefik
+        ${traefik} =    Default Traefik
+    END
     ${output}  ${rc} =    Execute Command    api-cli run module/${traefik}/get-route --data '{"instance":"${module_id}"}'
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0    msg=${output}
@@ -823,8 +825,8 @@ DoH route
     RETURN    ${route}
 
 DoH request
-    [Arguments]    ${method}
-    # Sent on the node to the loopback address of Traefik, the test certificate is the only trusted CA
+    [Arguments]    ${method}    ${address}=127.0.0.1
+    # Sent on the node to Traefik on address, the test certificate is the only trusted CA
     ${query} =    Evaluate    ${DOH_QUERY}
     ${dns} =    Evaluate    base64.urlsafe_b64encode($query).rstrip(b'=').decode()    modules=base64
     ${body} =    Evaluate    base64.b64encode($query).decode()    modules=base64
@@ -834,10 +836,10 @@ DoH request
     IF    $method == 'POST'
         Execute Command    echo ${body} | base64 -d > ${dir}/query
         ${status} =    Execute Command
-        ...    curl -sS --max-time 10 --resolve ${DOT_HOST}:443:127.0.0.1 --cacert ${dir}/ca.pem -o ${dir}/answer -w '\%{http_code} \%{content_type}' -H 'content-type: application/dns-message' --data-binary @${dir}/query https://${DOT_HOST}/dns-query
+        ...    curl -sS --max-time 10 --resolve ${DOT_HOST}:443:${address} --cacert ${dir}/ca.pem -o ${dir}/answer -w '\%{http_code} \%{content_type}' -H 'content-type: application/dns-message' --data-binary @${dir}/query https://${DOT_HOST}/dns-query
     ELSE
         ${status} =    Execute Command
-        ...    curl -sS --max-time 10 --resolve ${DOT_HOST}:443:127.0.0.1 --cacert ${dir}/ca.pem -o ${dir}/answer -w '\%{http_code} \%{content_type}' 'https://${DOT_HOST}/dns-query?dns=${dns}'
+        ...    curl -sS --max-time 10 --resolve ${DOT_HOST}:443:${address} --cacert ${dir}/ca.pem -o ${dir}/answer -w '\%{http_code} \%{content_type}' 'https://${DOT_HOST}/dns-query?dns=${dns}'
     END
     ${answer} =    Execute Command    base64 -w0 ${dir}/answer
     Execute Command    rm -rf ${dir}
@@ -845,8 +847,8 @@ DoH request
     RETURN    ${status.strip()}    ${answer}
 
 DoH answers
-    [Arguments]    ${method}
-    ${status}  ${answer} =    DoH request    ${method}
+    [Arguments]    ${method}    ${address}=127.0.0.1
+    ${status}  ${answer} =    DoH request    ${method}    ${address}
     Should Be Equal    ${status}    200 application/dns-message
     Should Be Equal As Integers    ${{ $answer[3] & 0x0f }}    0    msg=rcode is not NOERROR
     Should Be True    int.from_bytes($answer[6:8], 'big') > 0    msg=the answer has no record
@@ -858,6 +860,23 @@ DoH is refused by Traefik
 DoH is not served
     ${status}  ${answer} =    DoH request    GET
     Should Not Start With    ${status}    200
+
+Pod source addresses
+    # The addresses of the default route interface, which pasta copies into the pod
+    ${output} =    Execute Command
+    ...    runagent -m ${module_id} python3 -c 'import unbound_net; print(" ".join(unbound_net.pod_addresses()))'
+    ${sources} =    Evaluate    $output.split()
+    Should Not Be Empty    ${sources}
+    RETURN    ${sources}
+
+Unbound logged the DoH query from
+    [Arguments]    ${sources}
+    ${logged} =    Execute Command
+    ...    runagent -m ${module_id} podman logs --since 5m unbound-server 2>&1 | grep 'nlnetlabs.nl. A IN'
+    Log    Unbound saw the DoH query as: ${logged}    console=True
+    ${seen} =    Evaluate    re.findall(r'info: (\\S+) nlnetlabs\\.nl\\. A IN', $logged)    modules=re
+    Should Not Be Empty    ${seen}
+    Should Be True    all(map(lambda a, s=$sources: a in s, $seen))    msg=${seen} is not in ${sources}
 
 DoH is saved as
     [Arguments]    ${doh_enabled}
@@ -1462,10 +1481,9 @@ Check if Traefik reaches Unbound from the expected address
     Should Be Equal As Integers    ${rc}  0
     Wait Until Keyword Succeeds    60s    2s    Unbound server is active
     Wait Until Keyword Succeeds    60s    5s    DoH answers    GET
-    ${logged} =    Execute Command
-    ...    runagent -m ${module_id} podman logs --since 5m unbound-server 2>&1 | grep 'nlnetlabs.nl. A IN'
-    Log    Unbound saw the DoH query as: ${logged}    console=True
-    Wait Until Keyword Succeeds    30s    5s    Unbound logged the query of    ${DOH_SOURCE}    nlnetlabs.nl.
+    # Pasta hands the connection to the pod eth0 address from a node address, not from 127.0.0.1
+    ${sources} =    Pod source addresses
+    Wait Until Keyword Succeeds    30s    5s    Unbound logged the DoH query from    ${sources}
     [Teardown]    Remove the query log
 
 Check if the DoH port is on loopback only
@@ -1476,8 +1494,12 @@ Check if the DoH port is on loopback only
     Should Be Equal    ${bindings}    ${{ [('127.0.0.1', $port)] }}
     ${sockets} =    Execute Command    ss -Hlnt | awk '{print $4}' | grep -E ':(5380|${port})$' | sort -u
     Should Be Equal    ${sockets.strip()}    127.0.0.1:${port}
-    Connection is refused    ${ip}    ${port}
-    Connection is refused    ${ip}    5380
+    ${config} =    Read configuration
+    ${addresses} =    Set Variable    ${config}[addresses]
+    FOR    ${item}    IN    @{addresses}
+        Connection is refused    ${item}[address]    ${port}
+        Connection is refused    ${item}[address]    5380
+    END
 
 Check if the DoH route follows allowed networks
     Enable on the address    false
@@ -1486,6 +1508,12 @@ Check if the DoH route follows allowed networks
     Should Be Equal    ${{ sorted($route['ip_allowlist']) }}    ${{ sorted($PRIVATE_NETWORKS) }}
     # The node loopback is not a private network
     Wait Until Keyword Succeeds    30s    5s    DoH is refused by Traefik
+    # A private client passes the route, and Unbound answers the node address pasta gives it
+    ${private} =    Evaluate    ipaddress.ip_address($ip).is_private    modules=ipaddress
+    IF    $private
+        Wait Until Keyword Succeeds    60s    5s    DoH answers    GET    ${ip}
+        DoH answers    POST    ${ip}
+    END
     Enable on the address    true
     ${route} =    DoH route
     Should Not Contain    ${route}    ip_allowlist
@@ -1640,10 +1668,11 @@ Check if unbound is removed correctly
     # DoH on, so the removal has a route to delete
     Set the DoT environment    True
     Enable on the address
-    ${route} =    DoH route
+    ${traefik} =    Default Traefik
+    ${route} =    DoH route    ${traefik}
     Should Not Be Empty    ${route}
     ${rc} =    Execute Command    remove-module --no-preserve ${module_id}
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
-    ${route} =    DoH route
+    ${route} =    DoH route    ${traefik}
     Should Be Empty    ${route}
