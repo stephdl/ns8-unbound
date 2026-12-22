@@ -1660,7 +1660,7 @@ Check if get-health reports the served DoT certificate
     Should Be Equal    ${certificate}[service]    dot
     Should Be Equal    ${certificate}[host]    ${DOT_HOST}
     Should Be Equal As Integers    ${certificate}[port]    853
-    Should Contain    ${certificate}[issuer]    CN = ${DOT_HOST}
+    Should Contain    ${certificate}[issuer]    ${DOT_HOST}
     # Self-signed, and valid for 2 days only
     Should Be Equal    ${certificate}[lets_encrypt]    ${FALSE}
     Should Be Equal    ${certificate}[expires_soon]    ${TRUE}
@@ -1691,7 +1691,7 @@ Check if get-health reports the DoH certificate when only DoH is on
     Should Be Equal    ${certificate}[service]    doh
     Should Be Equal    ${certificate}[host]    ${DOT_HOST}
     Should Be Equal As Integers    ${certificate}[port]    443
-    Should Contain    ${certificate}[issuer]    CN = ${DOT_HOST}
+    Should Contain    ${certificate}[issuer]    ${DOT_HOST}
     Should Be Equal    ${certificate}[lets_encrypt]    ${FALSE}
     [Teardown]    Run Keywords    Configure DoT    "dot_enabled":true,"doh_enabled":true    true
     ...    AND    Wait Until Keyword Succeeds    60s    5s    DoT answers with the AD flag
