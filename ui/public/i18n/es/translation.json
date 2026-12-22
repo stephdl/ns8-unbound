@@ -104,7 +104,9 @@
         "get-local-names": "Obtener nombres locales",
         "set-local-names": "Guardar nombres locales",
         "get-forwards": "Obtener reenvíos",
-        "set-forwards": "Guardar reenvíos"
+        "set-forwards": "Guardar reenvíos",
+        "get-cluster-names": "Obtener nombres del clúster",
+        "set-cluster-names": "Guardar nombres del clúster"
     },
     "task": {
         "cannot_create_task": "No se puede crear la tarea {action}"
@@ -195,7 +197,18 @@
         "subdomains_on_cname": "Un alias no puede responder por los subdominios",
         "duplicate_wildcard": "Este nombre ya tiene un comodín",
         "wildcard_is_domain": "Este nombre es un dominio. Usa el modo Comodín del dominio",
-        "wildcard_is_forwarded": "Este nombre está reenviado. Elimina primero su reenvío en Reenvío"
+        "wildcard_is_forwarded": "Este nombre está reenviado. Elimina primero su reenvío en Reenvío",
+        "tab_cluster": "Nodos del clúster",
+        "column_source": "Origen",
+        "source_manual": "Manual",
+        "source_cluster": "Clúster",
+        "filter_source": "Origen",
+        "filter_all": "Todos",
+        "exclude_name": "Excluir",
+        "include_name": "Incluir",
+        "tag_excluded": "Excluido",
+        "tag_replaced_by_manual": "Reemplazado por un registro manual",
+        "no_record_for_source": "Ningún registro de este origen"
     },
     "forwarding": {
         "title": "Reenvío",
@@ -234,6 +247,35 @@
         "loopback_server_refused": "No se permiten direcciones de loopback ni 0.0.0.0",
         "invalid_port": "Puerto no válido. Usa un número de 1 a 65535",
         "own_address_refused": "Esta dirección vuelve a este servidor. Usa la dirección de otro servidor DNS",
-        "forward_is_wildcard": "Este nombre es un registro comodín en Nombres locales. Elimínalo primero allí"
+        "forward_is_wildcard": "Este nombre es un registro comodín en Nombres locales. Elimínalo primero allí",
+        "tag_active_directory": "Active Directory",
+        "automatic_help": "Los reenvíos con la etiqueta Active Directory se añaden por usted desde los controladores de dominio del clúster. Un reenvío que añada para el mismo dominio los reemplaza.",
+        "tag_replaced_by_manual": "Reemplazado por un reenvío manual"
+    },
+    "cluster_nodes": {
+        "autofill": "Rellenar nombres desde el clúster",
+        "autofill_helper": "Responde a los nombres de host de las rutas del clúster y al FQDN de cada nodo con la dirección del nodo. El cambio se aplica al momento y conserva la caché.",
+        "autofill_off_title": "Relleno automático desactivado",
+        "autofill_off_description": "Los nombres del clúster no reciben respuesta. El reenvío de Active Directory se mantiene.",
+        "nodes_help": "La dirección de cada nodo viene del clúster. Defina una sustitución cuando sea incorrecta o desconocida.",
+        "column_node": "Nodo",
+        "column_fqdn": "FQDN",
+        "column_main_ip": "Dirección del clúster",
+        "column_override": "Sustitución",
+        "column_address": "Dirección en uso",
+        "node_label": "Nodo {id}",
+        "unknown": "desconocida",
+        "edit_override": "Editar sustitución",
+        "edit_override_title": "Dirección de sustitución de {node}",
+        "override": "Dirección de sustitución",
+        "override_placeholder": "192.168.1.10",
+        "override_helper": "Dirección IPv4 del nodo en la LAN. Déjela vacía para usar la dirección del clúster",
+        "no_node": "Ningún nodo",
+        "no_node_description": "Los nodos del clúster aparecen aquí cuando se lee la lista.",
+        "save": "Guardar",
+        "error_on_override": "Nodo {node}: {message}",
+        "invalid_ipv4": "Dirección IPv4 no válida",
+        "loopback_address_refused": "No se permiten direcciones de loopback ni 0.0.0.0",
+        "duplicate_override": "Este nodo ya tiene una sustitución"
     }
 }

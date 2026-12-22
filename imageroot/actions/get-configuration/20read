@@ -8,6 +8,7 @@
 import json
 import os
 import sys
+import unbound_local
 import unbound_net
 
 listen_ip = os.getenv("LISTEN_IP", "")
@@ -26,6 +27,7 @@ config = {
     "enabled": os.getenv("ENABLED") == "True",
     "listen_ip": listen_ip,
     "dns_any_network": os.getenv("DNS_ANY_NETWORK") == "True",
+    "autofill_enabled": unbound_local.autofill_enabled(),
     # A restore or clone on a node without the saved address, or a removed NIC
     "listen_ip_unavailable": listen_ip != "" and listen_ip not in [item["address"] for item in addresses],
     "addresses": addresses,

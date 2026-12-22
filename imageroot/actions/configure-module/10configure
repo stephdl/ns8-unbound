@@ -16,12 +16,15 @@ enabled = request["enabled"]
 listen_ip = request["listen_ip"]
 any_network = request["dns_any_network"]
 
-agent.mset_env({
+env = {
     "ENABLED": str(enabled),
     "LISTEN_IP": listen_ip,
     "DNS_ANY_NETWORK": str(any_network),
     "DNS_PUBLISH": unbound_net.publish_args(listen_ip, 53) if enabled else "",
-})
+}
+if "autofill_enabled" in request:
+    env["AUTOFILL_ENABLED"] = str(request["autofill_enabled"])
+agent.mset_env(env)
 
 confdir = os.path.join(os.environ['AGENT_STATE_DIR'], "unbound.d")
 os.makedirs(confdir, exist_ok=True)

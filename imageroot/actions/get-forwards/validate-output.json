@@ -19,12 +19,22 @@
                         "192.168.1.10"
                     ]
                 }
+            ],
+            "automatic_forwards": [
+                {
+                    "domain": "ad.example.com",
+                    "servers": [
+                        "192.168.1.20"
+                    ],
+                    "overridden": false
+                }
             ]
         }
     ],
     "type": "object",
     "required": [
-        "forwards"
+        "forwards",
+        "automatic_forwards"
     ],
     "properties": {
         "forwards": {
@@ -52,6 +62,39 @@
                             "minLength": 1,
                             "title": "IPv4 address of a DNS server, IP or IP#port"
                         }
+                    }
+                }
+            }
+        },
+        "automatic_forwards": {
+            "type": "array",
+            "description": "Forwards of the Active Directory realms of the cluster, read only",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "domain",
+                    "servers",
+                    "overridden"
+                ],
+                "properties": {
+                    "domain": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "AD realm, without the trailing dot"
+                    },
+                    "servers": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "type": "string",
+                            "format": "ipv4",
+                            "title": "IPv4 address of a domain controller"
+                        }
+                    },
+                    "overridden": {
+                        "type": "boolean",
+                        "title": "True when a manual forward or a local name takes the domain, so this forward is not applied"
                     }
                 }
             }

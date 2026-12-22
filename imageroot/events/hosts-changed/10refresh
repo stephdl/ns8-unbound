@@ -1,0 +1,12 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+exec 1>&2 # Redirect any output to the journal (stderr)
+
+# The script never fails, timeout bounds a node that does not answer.
+# Traefik sends the event before its API lists a new route: a second refresh catches it.
+timeout 300 "${AGENT_INSTALL_DIR}/bin/refresh-cluster-names" --settle 10 || :

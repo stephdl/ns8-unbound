@@ -1,0 +1,64 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "set-cluster-names input",
+    "$id": "http://schema.nethserver.org/unbound/set-cluster-names-input.json",
+    "description": "Replace the excluded cluster names and the node address overrides, optionally switch auto-fill, then apply with a reload that keeps the cache",
+    "examples": [
+        {
+            "exclusions": [
+                "app.example.org"
+            ],
+            "node_overrides": [
+                {
+                    "node_id": 2,
+                    "address": "192.168.1.12"
+                }
+            ],
+            "autofill_enabled": true
+        }
+    ],
+    "type": "object",
+    "required": [
+        "exclusions",
+        "node_overrides"
+    ],
+    "properties": {
+        "exclusions": {
+            "type": "array",
+            "title": "Cluster names that are never answered",
+            "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 254
+            }
+        },
+        "node_overrides": {
+            "type": "array",
+            "title": "Address used for the names of a node, in place of its main address",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "node_id",
+                    "address"
+                ],
+                "properties": {
+                    "node_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "address": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 45,
+                        "title": "IPv4 address, not loopback"
+                    }
+                }
+            }
+        },
+        "autofill_enabled": {
+            "type": "boolean",
+            "title": "Answer the names of the cluster. When missing, the current value is kept"
+        }
+    }
+}

@@ -15,4 +15,5 @@ agent.mset_env({
     "DNS_ANY_NETWORK": "False",
     "DNS_PUBLISH": "",
     "DNS_FW_ADDRESS": "",
+    "AUTOFILL_ENABLED": "True",
 })

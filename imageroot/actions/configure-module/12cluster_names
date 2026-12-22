@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Best effort: a cluster that does not answer keeps the last names, the action goes on.
+# 15local_names compiles the snapshot, so only the file is written here.
+
+import sys
+import unbound_cluster
+import unbound_local
+
+try:
+    # Built without the lock, so a slow node does not hold the other saves
+    snapshot = unbound_cluster.build()
+    with unbound_local.lock():
+        unbound_cluster.store(snapshot)
+except Exception as ex:
+    print(f"WARNING: cluster names not refreshed: {ex!r}", file=sys.stderr)

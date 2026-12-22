@@ -8,6 +8,7 @@
             "enabled": true,
             "listen_ip": "192.168.1.10",
             "dns_any_network": false,
+            "autofill_enabled": true,
             "listen_ip_unavailable": false,
             "addresses": [
                 {
@@ -28,6 +29,7 @@
         "enabled",
         "listen_ip",
         "dns_any_network",
+        "autofill_enabled",
         "listen_ip_unavailable",
         "addresses"
     ],
@@ -41,6 +43,10 @@
         },
         "dns_any_network": {
             "type": "boolean"
+        },
+        "autofill_enabled": {
+            "type": "boolean",
+            "description": "True when the names of the cluster are answered"
         },
         "listen_ip_unavailable": {
             "type": "boolean",

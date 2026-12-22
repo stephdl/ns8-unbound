@@ -1,0 +1,184 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "get-cluster-names output",
+    "$id": "http://schema.nethserver.org/unbound/get-cluster-names-output.json",
+    "description": "Get the cluster nodes, the cluster names and their settings",
+    "examples": [
+        {
+            "autofill_enabled": true,
+            "nodes": [
+                {
+                    "node_id": 1,
+                    "name": "leader",
+                    "fqdn": "node1.example.org",
+                    "main_ip": "192.168.1.11",
+                    "known": true,
+                    "override": "",
+                    "address": "192.168.1.11"
+                },
+                {
+                    "node_id": 2,
+                    "name": "",
+                    "fqdn": "node2.example.org",
+                    "main_ip": "127.0.0.1",
+                    "known": false,
+                    "override": "192.168.1.12",
+                    "address": "192.168.1.12"
+                }
+            ],
+            "names": [
+                {
+                    "name": "app.example.org",
+                    "address": "192.168.1.11",
+                    "node_id": 1,
+                    "source": "traefik",
+                    "excluded": true,
+                    "overridden": false
+                },
+                {
+                    "name": "node1.example.org",
+                    "address": "192.168.1.11",
+                    "node_id": 1,
+                    "source": "node",
+                    "excluded": false,
+                    "overridden": false
+                }
+            ],
+            "exclusions": [
+                "app.example.org"
+            ],
+            "node_overrides": [
+                {
+                    "node_id": 2,
+                    "address": "192.168.1.12"
+                }
+            ]
+        }
+    ],
+    "type": "object",
+    "required": [
+        "autofill_enabled",
+        "nodes",
+        "names",
+        "exclusions",
+        "node_overrides"
+    ],
+    "properties": {
+        "autofill_enabled": {
+            "type": "boolean"
+        },
+        "nodes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "node_id",
+                    "name",
+                    "fqdn",
+                    "main_ip",
+                    "known",
+                    "override",
+                    "address"
+                ],
+                "properties": {
+                    "node_id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string",
+                        "title": "UI name of the node, empty when not set"
+                    },
+                    "fqdn": {
+                        "type": "string",
+                        "title": "FQDN of the node, empty when unknown or not a valid name"
+                    },
+                    "main_ip": {
+                        "type": "string",
+                        "title": "Main address reported by list-nodes, 127.0.0.1 when the metrics are not available"
+                    },
+                    "known": {
+                        "type": "boolean",
+                        "title": "True when main_ip is a usable IPv4 address"
+                    },
+                    "override": {
+                        "type": "string",
+                        "title": "Override address, empty for none"
+                    },
+                    "address": {
+                        "type": "string",
+                        "title": "Address of the names of the node, the override or main_ip, empty when unknown"
+                    }
+                }
+            }
+        },
+        "names": {
+            "type": "array",
+            "title": "Cluster names with a known address, also the excluded and overridden ones",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "name",
+                    "address",
+                    "node_id",
+                    "source",
+                    "excluded",
+                    "overridden"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "address": {
+                        "type": "string",
+                        "format": "ipv4"
+                    },
+                    "node_id": {
+                        "type": "integer"
+                    },
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "traefik",
+                            "node"
+                        ]
+                    },
+                    "excluded": {
+                        "type": "boolean"
+                    },
+                    "overridden": {
+                        "type": "boolean",
+                        "title": "True when a manual record or a wildcard takes the name"
+                    }
+                }
+            }
+        },
+        "exclusions": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "node_overrides": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "node_id",
+                    "address"
+                ],
+                "properties": {
+                    "node_id": {
+                        "type": "integer"
+                    },
+                    "address": {
+                        "type": "string"
+                    }
+                }
+            }
+        }
+    }
+}

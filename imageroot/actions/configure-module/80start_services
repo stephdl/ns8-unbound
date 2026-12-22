@@ -8,6 +8,9 @@
 set -e
 exec 1>&2 # Redirect any output to the journal (stderr)
 
+# Idempotent, it also covers the instances created before the timer existed
+systemctl --user enable --now cluster-names.timer
+
 # If the control reaches this step, the request is valid
 if [[ "$(jq -r .enabled)" == "true" ]]; then
     systemctl --user enable unbound.service unbound-server.service

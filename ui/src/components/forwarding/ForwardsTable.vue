@@ -60,17 +60,33 @@
             <template slot="data">
               <cv-data-table-row
                 v-for="row in tablePage"
-                :key="row.index"
-                :value="`${row.index}`"
+                :key="row.key"
+                :value="row.key"
               >
-                <cv-data-table-cell class="break-word">{{
-                  row.domain
-                }}</cv-data-table-cell>
+                <cv-data-table-cell class="break-word"
+                  >{{ row.domain }}
+                  <NsTag
+                    v-if="row.automatic"
+                    kind="blue"
+                    size="sm"
+                    :label="$t('forwarding.tag_active_directory')"
+                  />
+                  <NsTag
+                    v-if="row.overridden"
+                    kind="purple"
+                    size="sm"
+                    :label="$t('forwarding.tag_replaced_by_manual')"
+                  />
+                </cv-data-table-cell>
                 <cv-data-table-cell class="break-word">{{
                   row.serversText
                 }}</cv-data-table-cell>
                 <cv-data-table-cell class="table-overflow-menu-cell">
-                  <cv-overflow-menu flip-menu class="table-overflow-menu">
+                  <cv-overflow-menu
+                    v-if="!row.automatic"
+                    flip-menu
+                    class="table-overflow-menu"
+                  >
                     <cv-overflow-menu-item
                       :disabled="isSaving"
                       @click="showEditModal(row)"
@@ -143,6 +159,7 @@ export default {
   mixins: [UtilService, IconService],
   props: {
     forwards: { type: Array, required: true },
+    automaticForwards: { type: Array, default: () => [] },
     isLoading: Boolean,
     loadError: { type: String, default: "" },
     isSaving: Boolean,
@@ -167,14 +184,24 @@ export default {
         this.$t("forwarding.column_servers"),
       ];
     },
-    // each row keeps its index in the stored list, so sorting does not
-    // break edit, delete and field errors
+    // each manual row keeps its index in the stored list, so sorting does
+    // not break edit, delete and field errors
     tableRows() {
-      return this.forwards.map((forward, index) => ({
+      const manual = this.forwards.map((forward, index) => ({
         ...forward,
         serversText: forward.servers.join(", "),
         index,
+        key: `manual-${index}`,
       }));
+      const automatic = this.automaticForwards.map((forward, index) => ({
+        domain: forward.domain,
+        serversText: forward.servers.join(", "),
+        overridden: forward.overridden,
+        automatic: true,
+        index: -1,
+        key: `automatic-${index}`,
+      }));
+      return manual.concat(automatic);
     },
   },
   methods: {

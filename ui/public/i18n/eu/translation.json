@@ -104,7 +104,9 @@
         "get-local-names": "Lortu izen lokalak",
         "set-local-names": "Gorde izen lokalak",
         "get-forwards": "Lortu birbidalketak",
-        "set-forwards": "Gorde birbidalketak"
+        "set-forwards": "Gorde birbidalketak",
+        "get-cluster-names": "Lortu klusterreko izenak",
+        "set-cluster-names": "Gorde klusterreko izenak"
     },
     "task": {
         "cannot_create_task": "Cannot create task {action}"
@@ -195,7 +197,18 @@
         "subdomains_on_cname": "Alias batek ezin du azpidomeinuentzat erantzun",
         "duplicate_wildcard": "Izen honek komodin bat du dagoeneko",
         "wildcard_is_domain": "Izen hau domeinu bat da. Erabili domeinuaren Komodina modua",
-        "wildcard_is_forwarded": "Izen hau birbidali egiten da. Ezabatu lehenik bere birbidalketa Birbidalketa atalean"
+        "wildcard_is_forwarded": "Izen hau birbidali egiten da. Ezabatu lehenik bere birbidalketa Birbidalketa atalean",
+        "tab_cluster": "Klusterreko nodoak",
+        "column_source": "Jatorria",
+        "source_manual": "Eskuzkoa",
+        "source_cluster": "Klusterra",
+        "filter_source": "Jatorria",
+        "filter_all": "Guztiak",
+        "exclude_name": "Baztertu",
+        "include_name": "Sartu",
+        "tag_excluded": "Baztertua",
+        "tag_replaced_by_manual": "Eskuzko erregistro batek ordezkatua",
+        "no_record_for_source": "Ez dago jatorri honetako erregistrorik"
     },
     "forwarding": {
         "title": "Birbidaltzea",
@@ -234,6 +247,35 @@
         "loopback_server_refused": "Loopback helbideak eta 0.0.0.0 ez dira onartzen",
         "invalid_port": "Ataka baliogabea. Erabili 1etik 65535erako zenbaki bat",
         "own_address_refused": "Helbide honek zerbitzari honetara itzultzen du. Erabili beste DNS zerbitzari baten helbidea",
-        "forward_is_wildcard": "Izen hau komodin erregistro bat da Tokiko izenak atalean. Ezabatu lehenik han"
+        "forward_is_wildcard": "Izen hau komodin erregistro bat da Tokiko izenak atalean. Ezabatu lehenik han",
+        "tag_active_directory": "Active Directory",
+        "automatic_help": "Active Directory etiketa duten birbideratzeak klusterreko domeinu-kontrolatzaileetatik gehitzen dira zuretzat. Domeinu berarentzat gehitzen duzun birbideratze batek ordezkatzen ditu.",
+        "tag_replaced_by_manual": "Eskuzko birbideratze batek ordezkatua"
+    },
+    "cluster_nodes": {
+        "autofill": "Bete izenak klusterretik",
+        "autofill_helper": "Klusterreko bideen ostalari-izenei eta nodo bakoitzaren FQDNari erantzuten die nodoaren helbidearekin. Aldaketa berehala aplikatzen da eta cachea gordetzen du.",
+        "autofill_off_title": "Betetze automatikoa desgaituta",
+        "autofill_off_description": "Klusterreko izenei ez zaie erantzuten. Active Directoryren birbideratzeak jarraitzen du.",
+        "nodes_help": "Nodo bakoitzaren helbidea klusterretik dator. Ezarri ordezkapen bat okerra edo ezezaguna denean.",
+        "column_node": "Nodoa",
+        "column_fqdn": "FQDN",
+        "column_main_ip": "Klusterreko helbidea",
+        "column_override": "Ordezkapena",
+        "column_address": "Erabilitako helbidea",
+        "node_label": "{id}. nodoa",
+        "unknown": "ezezaguna",
+        "edit_override": "Editatu ordezkapena",
+        "edit_override_title": "{node} nodoaren ordezko helbidea",
+        "override": "Ordezko helbidea",
+        "override_placeholder": "192.168.1.10",
+        "override_helper": "Nodoaren IPv4 helbidea LANean. Utzi hutsik klusterreko helbidea erabiltzeko",
+        "no_node": "Ez dago nodorik",
+        "no_node_description": "Klusterreko nodoak hemen agertzen dira zerrenda irakurtzen denean.",
+        "save": "Gorde",
+        "error_on_override": "{node}. nodoa: {message}",
+        "invalid_ipv4": "IPv4 helbide baliogabea",
+        "loopback_address_refused": "Loopback helbideak eta 0.0.0.0 ez dira onartzen",
+        "duplicate_override": "Nodo honek badu ordezkapen bat"
     }
 }

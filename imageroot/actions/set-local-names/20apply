@@ -12,6 +12,8 @@ import unbound_local
 import unbound_zones
 
 request = json.load(sys.stdin)
-# Fails on a dns.json of an unknown version, instead of overwriting it
-state = unbound_zones.normalize(unbound_local.updated_state({"domains": request["domains"], "records": request["records"]}))
-agent.assert_exp(unbound_local.apply(state), "local names not applied")
+# The refresh of the cluster names writes the same files
+with unbound_local.lock():
+    # Fails on a dns.json of an unknown version, instead of overwriting it
+    state = unbound_zones.normalize(unbound_local.updated_state({"domains": request["domains"], "records": request["records"]}))
+    agent.assert_exp(unbound_local.apply(state), "local names not applied")

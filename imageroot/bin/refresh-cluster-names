@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Rebuild state/cluster-names.json and apply the local names when they change.
+# Always exit 0: event handlers and the timer must never fail on a cluster that does not answer.
+
+import argparse
+import sys
+import unbound_cluster
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--skip-module", help="leave out the routes and the DC of this removed module")
+parser.add_argument("--settle", type=int, default=0, metavar="SECONDS",
+                    help="refresh again after SECONDS, once Traefik has loaded a new route")
+args = parser.parse_args()
+
+if args.skip_module:
+    print(f"cluster names: the routes of module {args.skip_module} are left out", file=sys.stderr)
+
+try:
+    # refresh() takes the lock only to write and apply
+    if args.settle > 0:
+        done = unbound_cluster.refresh_settled(args.settle, skip_module=args.skip_module)
+    else:
+        done = unbound_cluster.refresh(skip_module=args.skip_module)
+    if done:
+        print("cluster names refreshed", file=sys.stderr)
+    else:
+        print("WARNING: cluster names refresh incomplete, the last names are kept", file=sys.stderr)
+except Exception as ex:
+    print(f"WARNING: cluster names refresh failed: {ex!r}", file=sys.stderr)

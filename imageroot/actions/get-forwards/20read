@@ -8,5 +8,10 @@
 import json
 import sys
 import unbound_local
+import unbound_zones
 
-json.dump({"forwards": unbound_local.read_state()["forwards"]}, fp=sys.stdout)
+state = unbound_local.read_state()
+json.dump({
+    "forwards": state["forwards"],
+    "automatic_forwards": unbound_zones.automatic_forwards(state),
+}, fp=sys.stdout)

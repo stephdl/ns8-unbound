@@ -23,6 +23,7 @@ response = agent.tasks.run(
         "enabled": enabled,
         "listen_ip": saved.get("LISTEN_IP", ""),
         "dns_any_network": saved.get("DNS_ANY_NETWORK") == "True",
+        "autofill_enabled": saved.get("AUTOFILL_ENABLED", "True") == "True",
     },
 )
 agent.assert_exp(response['exit_code'] == 0, "configure-module failed")

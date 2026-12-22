@@ -24,8 +24,12 @@
         <cv-tile light>
           <p>{{ $t("forwarding.help") }}</p>
           <p class="exceptions-help">{{ $t("forwarding.exceptions_help") }}</p>
+          <p v-if="automaticForwards.length" class="exceptions-help">
+            {{ $t("forwarding.automatic_help") }}
+          </p>
           <ForwardsTable
             :forwards="forwards"
+            :automaticForwards="automaticForwards"
             :isLoading="loading.getForwards"
             :loadError="error.getForwards"
             :isSaving="loading.setForwards"
@@ -69,6 +73,7 @@ export default {
       },
       urlCheckInterval: null,
       forwards: [],
+      automaticForwards: [],
       isResolverDisabled: false,
       loading: {
         getForwards: false,
@@ -163,6 +168,7 @@ export default {
     },
     getForwardsCompleted(taskContext, taskResult) {
       this.forwards = taskResult.output.forwards;
+      this.automaticForwards = taskResult.output.automatic_forwards || [];
       this.loading.getForwards = false;
     },
     // Every call sends the full list.

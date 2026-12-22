@@ -15,6 +15,26 @@
             >{{ $t("local_names.add_record") }}
           </NsButton>
         </cv-column>
+        <cv-column class="source-filter">
+          <cv-dropdown
+            v-model="sourceFilter"
+            :label="$t('local_names.filter_source')"
+            :inline="true"
+          >
+            <cv-dropdown-item
+              v-for="option in sourceOptions"
+              :key="option"
+              :value="option"
+              >{{
+                $t(
+                  option === "all"
+                    ? "local_names.filter_all"
+                    : "local_names.source_" + option
+                )
+              }}</cv-dropdown-item
+            >
+          </cv-dropdown>
+        </cv-column>
       </cv-row>
       <cv-row v-if="deleteErrors.length">
         <cv-column>
@@ -23,6 +43,18 @@
             :key="index"
             kind="error"
             :title="$t('action.set-local-names')"
+            :description="message"
+            :showCloseButton="false"
+          />
+        </cv-column>
+      </cv-row>
+      <cv-row v-if="clusterErrors.length">
+        <cv-column>
+          <NsInlineNotification
+            v-for="(message, index) in clusterErrors"
+            :key="index"
+            kind="error"
+            :title="$t('action.set-cluster-names')"
             :description="message"
             :showCloseButton="false"
           />
@@ -51,7 +83,11 @@
             @updatePage="tablePage = $event"
           >
             <template slot="empty-state">
-              <NsEmptyState :title="$t('local_names.no_record')">
+              <NsEmptyState
+                v-if="allRows.length"
+                :title="$t('local_names.no_record_for_source')"
+              />
+              <NsEmptyState v-else :title="$t('local_names.no_record')">
                 <template #description>
                   <div>{{ $t("local_names.no_record_description") }}</div>
                 </template>
@@ -60,8 +96,8 @@
             <template slot="data">
               <cv-data-table-row
                 v-for="row in tablePage"
-                :key="row.index"
-                :value="`${row.index}`"
+                :key="row.key"
+                :value="row.key"
               >
                 <cv-data-table-cell class="break-word">{{
                   row.name
@@ -74,8 +110,50 @@
                   subdomainsLabel(row)
                 }}</cv-data-table-cell>
                 <cv-data-table-cell>{{ ptrLabel(row) }}</cv-data-table-cell>
+                <cv-data-table-cell>
+                  <NsTag
+                    kind="gray"
+                    size="sm"
+                    :label="$t('local_names.source_' + row.source)"
+                  />
+                  <NsTag
+                    v-if="row.excluded"
+                    kind="red"
+                    size="sm"
+                    :label="$t('local_names.tag_excluded')"
+                  />
+                  <NsTag
+                    v-if="row.overridden"
+                    kind="purple"
+                    size="sm"
+                    :label="$t('local_names.tag_replaced_by_manual')"
+                  />
+                </cv-data-table-cell>
                 <cv-data-table-cell class="table-overflow-menu-cell">
-                  <cv-overflow-menu flip-menu class="table-overflow-menu">
+                  <cv-overflow-menu
+                    v-if="row.source === 'cluster'"
+                    flip-menu
+                    class="table-overflow-menu"
+                  >
+                    <cv-overflow-menu-item
+                      :disabled="isSaving"
+                      @click="setExcluded(row, !row.excluded)"
+                    >
+                      <NsMenuItem
+                        :icon="row.excluded ? View20 : ViewOff20"
+                        :label="
+                          row.excluded
+                            ? $t('local_names.include_name')
+                            : $t('local_names.exclude_name')
+                        "
+                      />
+                    </cv-overflow-menu-item>
+                  </cv-overflow-menu>
+                  <cv-overflow-menu
+                    v-else
+                    flip-menu
+                    class="table-overflow-menu"
+                  >
                     <cv-overflow-menu-item
                       :disabled="isSaving"
                       @click="showEditModal(row)"
@@ -142,9 +220,12 @@
 <script>
 import { mapState } from "vuex";
 import { UtilService, IconService } from "@nethserver/ns8-ui-lib";
+import View20 from "@carbon/icons-vue/es/view/20";
+import ViewOff20 from "@carbon/icons-vue/es/view--off/20";
 import CreateOrEditRecordModal from "./CreateOrEditRecordModal";
 import {
   splitValidationErrors,
+  splitClusterErrors,
   plainDomains,
   plainRecords,
 } from "./validationErrors";
@@ -156,15 +237,22 @@ export default {
   props: {
     domains: { type: Array, required: true },
     records: { type: Array, required: true },
+    cluster: { type: Object, required: true },
     isLoading: Boolean,
     loadError: { type: String, default: "" },
     isSaving: Boolean,
     saveLocalNames: { type: Function, required: true },
+    saveClusterNames: { type: Function, required: true },
   },
   data() {
     return {
+      View20,
+      ViewOff20,
       tablePage: [],
-      tableColumns: ["name", "type", "value", "subdomains", "ptr"],
+      tableColumns: ["name", "type", "value", "subdomains", "ptr", "source"],
+      sourceOptions: ["all", "manual", "cluster"],
+      sourceFilter: "all",
+      clusterErrors: [],
       currentRecord: null,
       isEditing: false,
       isShownModal: false,
@@ -179,13 +267,54 @@ export default {
         this.$t("local_names.column_" + column)
       );
     },
-    // each row keeps its index in the stored list, so sorting does not
-    // break edit, delete and field errors
+    // each manual row keeps its index in the stored list, so sorting does
+    // not break edit, delete and field errors
+    allRows() {
+      const manual = this.records.map((record, index) => ({
+        ...record,
+        index,
+        key: `manual-${index}`,
+        source: "manual",
+      }));
+      // with auto-fill off no cluster name is served, so none is listed
+      const names = this.cluster.autofill_enabled ? this.cluster.names : [];
+      const cluster = names.map((item, index) => ({
+        name: item.name,
+        type: "A",
+        value: item.address,
+        index: -1,
+        key: `cluster-${index}`,
+        source: "cluster",
+        excluded: item.excluded,
+        overridden: item.overridden,
+      }));
+      return manual.concat(cluster);
+    },
     tableRows() {
-      return this.records.map((record, index) => ({ ...record, index }));
+      if (this.sourceFilter === "all") {
+        return this.allRows;
+      }
+      return this.allRows.filter((row) => row.source === this.sourceFilter);
     },
   },
   methods: {
+    async setExcluded(row, excluded) {
+      this.clusterErrors = [];
+      const others = this.cluster.exclusions.filter((n) => n !== row.name);
+      const exclusions = excluded ? others.concat(row.name) : others;
+      const result = await this.saveClusterNames({ exclusions });
+
+      if (result.validationErrors) {
+        this.clusterErrors = splitClusterErrors(
+          this,
+          result.validationErrors,
+          -1,
+          result.sent
+        ).topErrors;
+      } else if (result.errorMessage) {
+        this.clusterErrors = [result.errorMessage];
+      }
+    },
     subdomainsLabel(row) {
       if (row.type === "CNAME") {
         return this.$t("local_names.ptr_not_applicable");
@@ -245,4 +374,9 @@ export default {
 
 <style scoped lang="scss">
 @import "../../styles/carbon-utils";
+
+.source-filter {
+  display: flex;
+  justify-content: flex-end;
+}
 </style>
