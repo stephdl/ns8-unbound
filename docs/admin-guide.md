@@ -167,8 +167,8 @@ A record has a name, a type and a value:
 
 Example: the name `nas.home.arpa` with the address `192.0.2.20`.
 
-A name outside every private domain answers alone, and the other names of its parent still come
-from the Internet.
+A record needs no domain. A name answers alone, and the other names of its parent still come from
+the Internet, unless a domain set on the command line covers it (see Domains below).
 
 **Answer reverse lookups (PTR)** adds a reverse record for an `A` or `AAAA` record, so a lookup
 of the address returns the name. An alias has no reverse lookup.
@@ -184,10 +184,10 @@ Rules for the rows:
 
 - An alias is alone on its name (`cname_not_alone`).
 - Aliases cannot point to each other (`cname_loop`).
-- An alias to a name in a private domain needs a record for that target (`cname_target_unknown`).
+- An alias to a name in a closed domain needs a record for that target (`cname_target_unknown`).
 - An alias that points outside this server hides the names below it (`name_below_cname_alias`).
-- A name cannot be both a private domain and a record that answers for all sub-domains
-  (`wildcard_is_domain`).
+- A name cannot be both a domain set on the command line and a record that answers for all
+  sub-domains (`wildcard_is_domain`).
 - The same record twice (`duplicate_record`) or two wildcards on one name (`duplicate_wildcard`)
   are refused.
 - A name that is forwarded cannot be an alias or a wildcard (`cname_is_forwarded`,
@@ -201,36 +201,6 @@ checks of the page:
   (`invalid_ipv6`). An IPv6 address with a `%` scope is refused.
 - An alias target that is not a valid name (`invalid_cname_target`).
 - An alias with **Also answer for all sub-domains** (`subdomains_on_cname`).
-
-### Private domains
-
-You do not need a private domain to give a name an IP address. A record is enough. A private
-domain is for names that exist only on your network. In it, a name without a record does not
-exist, and is never looked up on the Internet.
-
-The Records tab has a closed fold, **Advanced: private domains**. Open it, type the name and
-select **Add**. Use `home.arpa`, or a sub-domain of a domain you own, such as `lan.example.org`.
-These are refused:
-
-- `.local`, which is reserved for mDNS (`local_domain_refused`).
-- Reverse domains such as `168.192.in-addr.arpa` (`reverse_domain_refused`). The reverse lookups
-  are made from your records, see above.
-- A domain that is also forwarded (`domain_is_forwarded`). Delete its forward first.
-- A domain listed twice (`duplicate_domain`).
-
-Deleting a private domain keeps its records. The names without a record then follow a parent
-domain, a wildcard record or an alias if there is one. Otherwise they are looked up on the
-Internet.
-
-The command line still accepts open and wildcard domains, and the fold lists them with a tag. An
-open domain looks up its other names on the Internet. A wildcard domain answers one IPv4 address,
-and an optional IPv6 address, for every name of the domain. Records are the preferred way for
-both. Plain records replace an open domain: delete the domain and keep your records, and the
-names without a record are then looked up on the Internet, as before. A record with **Also answer
-for all sub-domains** replaces a wildcard domain: it answers for its name and every name below
-it. Do not use that box to replace an open domain, because every name below the record would
-answer its address. You can delete an open or wildcard domain in the fold. A save of a record or
-of a private domain keeps it.
 
 ### Command line
 
@@ -250,6 +220,41 @@ api-cli run module/unbound1/set-local-names --data - <<EOF
 }
 EOF
 ```
+
+#### Domains
+
+A domain tells what happens to the names you did not add. A record needs none, and most
+installations have none. The page does not show the domains. It keeps them when you add, edit or
+delete a record. Choose a mode:
+
+- **closed**: only the records you add exist. Other names of the domain do not exist and answer
+  NXDOMAIN, they are never looked up on the Internet.
+- **open**: your records answer first. Other names of the domain are looked up on the Internet.
+  Plain records without a domain do the same and are the preferred way.
+- **wildcard**: every name of the domain answers one IPv4 address, and an optional IPv6 address
+  (`address` and `address6`). Without the IPv6 address, an IPv6 lookup returns an empty answer.
+  A record with **Also answer for all sub-domains** does the same and is the preferred way.
+
+Unbound already answers NXDOMAIN for the names of `home.arpa` that have no record, so `home.arpa`
+needs no closed domain. Use a sub-domain of a domain you own, such as `lan.example.org`, for
+another one. These are refused:
+
+- `.local`, which is reserved for mDNS (`local_domain_refused`).
+- Reverse domains such as `168.192.in-addr.arpa` (`reverse_domain_refused`). The reverse lookups
+  are made from your records.
+- A domain that is also forwarded (`domain_is_forwarded`). Delete its forward first.
+- A domain listed twice (`duplicate_domain`).
+
+To list the domains, run `get-local-names`. It returns the `domains` and the `records`:
+
+```sh
+api-cli run module/unbound1/get-local-names --data '{}'
+```
+
+To remove a domain, send both full lists again without it. `set-local-names` replaces both lists,
+so copy the records from the output too, or they are erased. Removing a domain keeps its records.
+The names without a record then follow a parent domain, a wildcard record or an alias if there is
+one. Otherwise they are looked up on the Internet.
 
 ## Forwarding
 
