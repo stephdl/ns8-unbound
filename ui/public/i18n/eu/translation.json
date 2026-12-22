@@ -62,7 +62,22 @@
         "ipv6_recursion": "IPv6 errekurtsioa",
         "ipv6_recursion_helper": "Ebazleari goiko DNS zerbitzariekin IPv6 bidez konektatzea ahalbidetzen dio. Bezeroak IPv4 bidez konektatzen jarraitzen dute.",
         "ipv6_unavailable_title": "IPv6 ez dago erabilgarri",
-        "ipv6_unavailable": "Nodoak ez du IPv6 helbide globalik edo IPv6 bide lehenetsirik, beraz ebazleak ezin du IPv6 erabili."
+        "ipv6_unavailable": "Nodoak ez du IPv6 helbide globalik edo IPv6 bide lehenetsirik, beraz ebazleak ezin du IPv6 erabili.",
+        "forward_tls": "Birbidali TLS bidez",
+        "forward_tls_helper": "Irteerako 53 ataka blokeatzen duten sareetarako. Tokikoa, klusterrekoa edo birbidalia ez den izen oro zerbitzari hauetara bidaltzen da TLS bidez, 853 atakan. Idatzi zerbitzari bakoitza IPv4#izena gisa: hemen #izena zerbitzariaren TLS izena da, ez ataka bat Birbidalketan bezala.",
+        "forward_tls_servers": "TLS zerbitzariak",
+        "forward_tls_servers_helper": "Idatzi zerbitzari bakoitza IPv4#izena gisa, adibidez 9.9.9.9#dns.quad9.net. Hemen #izena zerbitzariaren TLS izena da, bere ziurtagiriarekin egiaztatua. Ez da ataka bat Birbidalketan bezala: ataka beti 853 da.",
+        "forward_tls_server_placeholder": "9.9.9.9#dns.quad9.net",
+        "add_tls_upstream": "Gehitu zerbitzaria",
+        "remove_tls_upstream": "Kendu",
+        "forward_tls_servers_required": "Gehitu zerbitzari bat gutxienez, edo desaktibatu TLS bidezko birbidalketa",
+        "tls_name_required": "Gehitu zerbitzariaren TLS izena # ondoren, adibidez 9.9.9.9#dns.quad9.net",
+        "invalid_tls_name": "TLS izen baliogabea. Erabili zerbitzariaren ziurtagiriaren ostalari izena, ez ataka bat",
+        "duplicate_server": "Zerbitzari hau dagoeneko zerrendan dago",
+        "invalid_server": "Zerbitzari baliogabea. Erabili IPv4 helbide bat eta ondoren #izena",
+        "ipv6_server_refused": "IPv6 zerbitzariak ez dira oraindik onartzen. Erabili IPv4 helbide bat",
+        "loopback_server_refused": "Loopback helbideak eta 0.0.0.0 ez dira onartzen",
+        "own_address_refused": "Helbide honek zerbitzari honetara itzultzen du. Erabili beste DNS zerbitzari baten helbidea"
     },
     "common": {
         "required": "Beharrezkoa",
@@ -144,7 +159,13 @@
         "search_volumes": "Bilatu bolumenak",
         "failed_services": "Huts egindako zerbitzuak",
         "all_services_running": "Zerbitzu guztiak martxan daude",
-        "no_failed_services": "Huts egindako zerbitzurik ez"
+        "no_failed_services": "Huts egindako zerbitzurik ez",
+        "forward_tls": "TLS zerbitzaria {server}",
+        "tls_upstream_ok": "Eskuragarri, ziurtagiri baliozkoa",
+        "tls_upstream_unreachable": "Ez dago eskuragarri",
+        "tls_upstream_certificate_invalid": "Ziurtagiri baliogabea",
+        "tls_upstreams_unreachable": "TLS zerbitzariak ez daude eskuragarri",
+        "tls_upstreams_partial": "TLS zerbitzari batzuek huts egiten dute"
     },
     "about": {
         "title": "Honi buruz"

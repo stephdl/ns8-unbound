@@ -79,7 +79,13 @@
         "search_volumes": "Cerca volumi",
         "failed_services": "Servizi in errore",
         "all_services_running": "Tutti i servizi sono in esecuzione",
-        "no_failed_services": "Nessun servizio in errore"
+        "no_failed_services": "Nessun servizio in errore",
+        "forward_tls": "Upstream TLS {server}",
+        "tls_upstream_ok": "Raggiungibile, certificato valido",
+        "tls_upstream_unreachable": "Non raggiungibile",
+        "tls_upstream_certificate_invalid": "Certificato non valido",
+        "tls_upstreams_unreachable": "Upstream TLS non raggiungibili",
+        "tls_upstreams_partial": "Alcuni upstream TLS non funzionano"
     },
     "settings": {
         "save": "Salva",
@@ -130,7 +136,22 @@
         "ipv6_recursion": "Ricorsione IPv6",
         "ipv6_recursion_helper": "Consente al resolver di raggiungere i server DNS upstream tramite IPv6. I client si connettono comunque in IPv4.",
         "ipv6_unavailable_title": "IPv6 non disponibile",
-        "ipv6_unavailable": "Il nodo non ha un indirizzo IPv6 globale o una route IPv6 predefinita, quindi il resolver non può usare IPv6."
+        "ipv6_unavailable": "Il nodo non ha un indirizzo IPv6 globale o una route IPv6 predefinita, quindi il resolver non può usare IPv6.",
+        "forward_tls": "Inoltro su TLS",
+        "forward_tls_helper": "Per le reti che bloccano la porta 53 in uscita. Ogni nome che non è locale, del cluster o inoltrato viene inviato a questi server su TLS, porta 853. Scrivi ogni server come IPv4#nome: qui #nome è il nome TLS del server, non una porta come in Inoltro.",
+        "forward_tls_servers": "Server upstream TLS",
+        "forward_tls_servers_helper": "Scrivi ogni server come IPv4#nome, per esempio 9.9.9.9#dns.quad9.net. Qui #nome è il nome TLS del server, verificato sul suo certificato. Non è una porta come in Inoltro: la porta è sempre 853.",
+        "forward_tls_server_placeholder": "9.9.9.9#dns.quad9.net",
+        "add_tls_upstream": "Aggiungi upstream",
+        "remove_tls_upstream": "Rimuovi",
+        "forward_tls_servers_required": "Aggiungi almeno un upstream, o disattiva l'inoltro su TLS",
+        "tls_name_required": "Aggiungi il nome TLS del server dopo #, per esempio 9.9.9.9#dns.quad9.net",
+        "invalid_tls_name": "Nome TLS non valido. Usa il nome host del certificato del server, non una porta",
+        "duplicate_server": "Questo server è già nella lista",
+        "invalid_server": "Server non valido. Usa un indirizzo IPv4 seguito da #nome",
+        "ipv6_server_refused": "I server IPv6 non sono ancora supportati. Usa un indirizzo IPv4",
+        "loopback_server_refused": "Gli indirizzi di loopback e 0.0.0.0 non sono ammessi",
+        "own_address_refused": "Questo indirizzo riporta a questo server. Usa l'indirizzo di un altro server DNS"
     },
     "error": {
         "error": "Errore",

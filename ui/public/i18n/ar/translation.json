@@ -94,7 +94,22 @@
         "ipv6_recursion": "التكرار عبر IPv6",
         "ipv6_recursion_helper": "يسمح للمحلل بالوصول إلى خوادم DNS العليا عبر IPv6. يبقى اتصال العملاء عبر IPv4.",
         "ipv6_unavailable_title": "IPv6 غير متاح",
-        "ipv6_unavailable": "لا تملك العقدة عنوان IPv6 عامًا أو مسار IPv6 افتراضيًا، لذلك لا يمكن للمحلل استخدام IPv6."
+        "ipv6_unavailable": "لا تملك العقدة عنوان IPv6 عامًا أو مسار IPv6 افتراضيًا، لذلك لا يمكن للمحلل استخدام IPv6.",
+        "forward_tls": "التحويل عبر TLS",
+        "forward_tls_helper": "للشبكات التي تحجب المنفذ 53 الصادر. كل اسم ليس محليًا ولا من العنقود ولا محوّلًا يُرسل إلى هذه الخوادم عبر TLS على المنفذ 853. اكتب كل خادم بصيغة IPv4#الاسم: هنا #الاسم هو اسم TLS للخادم، وليس منفذًا كما في التحويل.",
+        "forward_tls_servers": "خوادم TLS",
+        "forward_tls_servers_helper": "اكتب كل خادم بصيغة IPv4#الاسم، مثل 9.9.9.9#dns.quad9.net. هنا #الاسم هو اسم TLS للخادم، ويُتحقق منه مقابل شهادته. وهو ليس منفذًا كما في التحويل: المنفذ دائمًا 853.",
+        "forward_tls_server_placeholder": "9.9.9.9#dns.quad9.net",
+        "add_tls_upstream": "إضافة خادم",
+        "remove_tls_upstream": "إزالة",
+        "forward_tls_servers_required": "أضف خادمًا واحدًا على الأقل، أو أوقف التحويل عبر TLS",
+        "tls_name_required": "أضف اسم TLS للخادم بعد #، مثل 9.9.9.9#dns.quad9.net",
+        "invalid_tls_name": "اسم TLS غير صالح. استخدم اسم المضيف في شهادة الخادم، وليس منفذًا",
+        "duplicate_server": "هذا الخادم موجود بالفعل في القائمة",
+        "invalid_server": "خادم غير صالح. استخدم عنوان IPv4 يليه #الاسم",
+        "ipv6_server_refused": "خوادم IPv6 غير مدعومة بعد. استخدم عنوان IPv4",
+        "loopback_server_refused": "عناوين loopback و 0.0.0.0 غير مسموح بها",
+        "own_address_refused": "هذا العنوان يعود إلى هذا الخادم. استخدم عنوان خادم DNS آخر"
     },
     "status": {
         "title": "الحالة",
@@ -170,7 +185,13 @@
         "search_volumes": "بحث في وحدات التخزين",
         "failed_services": "الخدمات الفاشلة",
         "all_services_running": "جميع الخدمات قيد التشغيل",
-        "no_failed_services": "لا توجد خدمات فاشلة"
+        "no_failed_services": "لا توجد خدمات فاشلة",
+        "forward_tls": "خادم TLS {server}",
+        "tls_upstream_ok": "متاح، الشهادة صالحة",
+        "tls_upstream_unreachable": "غير متاح",
+        "tls_upstream_certificate_invalid": "الشهادة غير صالحة",
+        "tls_upstreams_unreachable": "خوادم TLS غير متاحة",
+        "tls_upstreams_partial": "بعض خوادم TLS لا تعمل"
     },
     "local_names": {
         "title": "الأسماء المحلية",

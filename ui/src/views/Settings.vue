@@ -264,6 +264,83 @@
                         :showCloseButton="false"
                       />
                     </div>
+                    <div ref="forward_tls" tabindex="-1">
+                      <NsToggle
+                        value="forwardTls"
+                        :label="$t('settings.forward_tls')"
+                        v-model="isForwardTls"
+                        :disabled="isFormDisabled"
+                        class="mg-bottom"
+                      >
+                        <template slot="tooltip">{{
+                          $t("settings.forward_tls_helper")
+                        }}</template>
+                        <template slot="text-left">{{
+                          core.$t("common.disabled")
+                        }}</template>
+                        <template slot="text-right">{{
+                          core.$t("common.enabled")
+                        }}</template>
+                      </NsToggle>
+                      <template v-if="isForwardTls">
+                        <div class="bx--label">
+                          {{ $t("settings.forward_tls_servers") }}
+                        </div>
+                        <div class="bx--form__helper-text tls-servers-helper">
+                          {{ $t("settings.forward_tls_servers_helper") }}
+                        </div>
+                        <div
+                          v-for="(server, index) in forwardTlsServers"
+                          :key="index"
+                          class="tls-server-row"
+                        >
+                          <NsTextInput
+                            v-model.trim="forwardTlsServers[index]"
+                            label=""
+                            :placeholder="
+                              $t('settings.forward_tls_server_placeholder')
+                            "
+                            :invalid-message="tlsServerErrors[index]"
+                            :disabled="isFormDisabled"
+                            :ref="'forward_tls_servers.' + index"
+                            @input="$set(tlsServerErrors, index, '')"
+                            class="tls-server-input"
+                          />
+                          <NsButton
+                            kind="ghost"
+                            size="field"
+                            :icon="TrashCan20"
+                            :disabled="isFormDisabled"
+                            class="tls-server-remove"
+                            @click.prevent="removeTlsServer(index)"
+                            >{{ $t("settings.remove_tls_upstream") }}</NsButton
+                          >
+                        </div>
+                        <NsInlineNotification
+                          v-if="error.forward_tls_servers"
+                          kind="error"
+                          :title="$t('settings.forward_tls_servers')"
+                          :description="error.forward_tls_servers"
+                          :showCloseButton="false"
+                        />
+                        <NsButton
+                          kind="tertiary"
+                          size="field"
+                          :icon="Add20"
+                          :disabled="isFormDisabled"
+                          class="mg-bottom"
+                          @click.prevent="addTlsServer"
+                          >{{ $t("settings.add_tls_upstream") }}</NsButton
+                        >
+                      </template>
+                      <NsInlineNotification
+                        v-if="error.forward_tls"
+                        kind="error"
+                        :title="$t('settings.forward_tls')"
+                        :description="error.forward_tls"
+                        :showCloseButton="false"
+                      />
+                    </div>
                   </template>
                 </cv-accordion-item>
               </cv-accordion>
@@ -334,6 +411,10 @@ export default {
       isLogQueries: false,
       isIpv6Recursion: false,
       isIpv6Available: false,
+      isForwardTls: false,
+      forwardTlsServers: [],
+      // one message per row, kept apart from error because clearErrors cannot reset array items reactively
+      tlsServerErrors: [],
       // folded on load, opened only to show a validation error inside it
       isAdvancedOpen: false,
       addresses: [],
@@ -352,6 +433,8 @@ export default {
         dot_enabled: "",
         doh_enabled: "",
         ipv6_recursion: "",
+        forward_tls: "",
+        forward_tls_servers: "",
       },
     };
   },
@@ -403,6 +486,10 @@ export default {
     },
     isIpv6Recursion() {
       this.error.ipv6_recursion = "";
+    },
+    isForwardTls() {
+      this.error.forward_tls = "";
+      this.error.forward_tls_servers = "";
     },
   },
   beforeRouteEnter(to, from, next) {
@@ -479,9 +566,13 @@ export default {
       this.isLogQueries = !!config.log_queries;
       this.isIpv6Recursion = !!config.ipv6_recursion;
       this.isIpv6Available = !!config.ipv6_available;
+      this.isForwardTls = !!config.forward_tls;
+      this.forwardTlsServers = [...(config.forward_tls_servers || [])];
+      this.tlsServerErrors = [];
     },
     validateConfigureModule() {
       this.clearErrors(this);
+      this.tlsServerErrors = [];
       let isValidationOk = true;
 
       if (this.isEnabled && !this.listenIp) {
@@ -489,7 +580,35 @@ export default {
         this.focusElement("listen_ip");
         isValidationOk = false;
       }
+      if (this.isForwardTls && !this.forwardTlsServers.length) {
+        this.error.forward_tls_servers = this.$t(
+          "settings.forward_tls_servers_required"
+        );
+        this.isAdvancedOpen = true;
+        if (isValidationOk) {
+          this.focusElement("forward_tls");
+        }
+        isValidationOk = false;
+      }
       return isValidationOk;
+    },
+    addTlsServer() {
+      this.forwardTlsServers.push("");
+      this.error.forward_tls_servers = "";
+      this.focusTlsServer(this.forwardTlsServers.length - 1);
+    },
+    removeTlsServer(index) {
+      this.forwardTlsServers.splice(index, 1);
+      this.tlsServerErrors.splice(index, 1);
+    },
+    // refs inside v-for are arrays, which focusElement does not handle
+    focusTlsServer(index) {
+      this.$nextTick(() => {
+        const refs = this.$refs["forward_tls_servers." + index];
+        if (refs && refs.length) {
+          refs[0].focus();
+        }
+      });
     },
     configureModuleValidationFailed(validationErrors) {
       this.loading.configureModule = false;
@@ -498,7 +617,20 @@ export default {
       for (const validationError of validationErrors) {
         const field = validationError.field;
 
-        if (field !== "(root)") {
+        const tlsRow = /^forward_tls_servers\.(\d+)$/.exec(field);
+        if (tlsRow) {
+          const index = Number(tlsRow[1]);
+          this.$set(
+            this.tlsServerErrors,
+            index,
+            this.$t("settings." + validationError.error)
+          );
+          this.isAdvancedOpen = true;
+          if (!focusAlreadySet) {
+            this.focusTlsServer(index);
+            focusAlreadySet = true;
+          }
+        } else if (field !== "(root)") {
           // the schema reports a bad host name by validator name, not by key
           const errorKey =
             field === "host" &&
@@ -507,7 +639,11 @@ export default {
               : validationError.error;
           this.error[field] = this.$t("settings." + errorKey);
 
-          if (field === "ipv6_recursion") {
+          if (
+            ["ipv6_recursion", "forward_tls", "forward_tls_servers"].includes(
+              field
+            )
+          ) {
             this.isAdvancedOpen = true;
           }
 
@@ -559,6 +695,11 @@ export default {
             doh_enabled: this.isDohEnabled,
             log_queries: this.isLogQueries,
             ipv6_recursion: this.isIpv6Recursion,
+            forward_tls: this.isForwardTls,
+            // hidden rows are not sent, so they cannot fail where no error shows
+            ...(this.isForwardTls && {
+              forward_tls_servers: this.forwardTlsServers,
+            }),
           },
           extra: {
             title: this.$t("settings.configure_instance", {
@@ -598,5 +739,21 @@ export default {
 
 .mg-bottom {
   margin-bottom: $spacing-06;
+}
+
+.tls-servers-helper {
+  margin-top: 0;
+  margin-bottom: $spacing-03;
+}
+
+.tls-server-row {
+  display: flex;
+  align-items: flex-start;
+  gap: $spacing-03;
+  margin-bottom: $spacing-05;
+}
+
+.tls-server-input {
+  flex: 1;
 }
 </style>

@@ -62,7 +62,22 @@
         "ipv6_recursion": "IPv6-Rekursion",
         "ipv6_recursion_helper": "Erlaubt dem Resolver, die Upstream-DNS-Server über IPv6 zu erreichen. Clients verbinden sich weiterhin über IPv4.",
         "ipv6_unavailable_title": "IPv6 nicht verfügbar",
-        "ipv6_unavailable": "Der Knoten hat keine globale IPv6-Adresse oder keine IPv6-Standardroute, daher kann der Resolver IPv6 nicht verwenden."
+        "ipv6_unavailable": "Der Knoten hat keine globale IPv6-Adresse oder keine IPv6-Standardroute, daher kann der Resolver IPv6 nicht verwenden.",
+        "forward_tls": "Weiterleitung über TLS",
+        "forward_tls_helper": "Für Netzwerke, die ausgehenden Port 53 sperren. Jeder Name, der nicht lokal, im Cluster oder weitergeleitet ist, geht über TLS auf Port 853 an diese Server. Schreibe jeden Server als IPv4#Name: hier ist #Name der TLS-Name des Servers, kein Port wie bei Weiterleitung.",
+        "forward_tls_servers": "TLS-Upstreams",
+        "forward_tls_servers_helper": "Schreibe jeden Server als IPv4#Name, zum Beispiel 9.9.9.9#dns.quad9.net. Hier ist #Name der TLS-Name des Servers, geprüft gegen sein Zertifikat. Es ist kein Port wie bei Weiterleitung: der Port ist immer 853.",
+        "forward_tls_server_placeholder": "9.9.9.9#dns.quad9.net",
+        "add_tls_upstream": "Upstream hinzufügen",
+        "remove_tls_upstream": "Entfernen",
+        "forward_tls_servers_required": "Füge mindestens einen Upstream hinzu oder schalte die Weiterleitung über TLS aus",
+        "tls_name_required": "Füge den TLS-Namen des Servers nach # hinzu, zum Beispiel 9.9.9.9#dns.quad9.net",
+        "invalid_tls_name": "Ungültiger TLS-Name. Verwende den Hostnamen des Serverzertifikats, keinen Port",
+        "duplicate_server": "Dieser Server ist bereits in der Liste",
+        "invalid_server": "Ungültiger Server. Verwende eine IPv4-Adresse gefolgt von #Name",
+        "ipv6_server_refused": "IPv6-Server werden noch nicht unterstützt. Verwende eine IPv4-Adresse",
+        "loopback_server_refused": "Loopback-Adressen und 0.0.0.0 sind nicht erlaubt",
+        "own_address_refused": "Diese Adresse führt zurück zu diesem Server. Verwende die Adresse eines anderen DNS-Servers"
     },
     "common": {
         "required": "Erforderlich",
@@ -144,7 +159,13 @@
         "search_volumes": "Volumes suchen",
         "failed_services": "Fehlgeschlagene Dienste",
         "all_services_running": "Alle Dienste laufen",
-        "no_failed_services": "Keine fehlgeschlagenen Dienste"
+        "no_failed_services": "Keine fehlgeschlagenen Dienste",
+        "forward_tls": "TLS-Upstream {server}",
+        "tls_upstream_ok": "Erreichbar, Zertifikat gültig",
+        "tls_upstream_unreachable": "Nicht erreichbar",
+        "tls_upstream_certificate_invalid": "Zertifikat ungültig",
+        "tls_upstreams_unreachable": "TLS-Upstreams nicht erreichbar",
+        "tls_upstreams_partial": "Einige TLS-Upstreams fallen aus"
     },
     "about": {
         "title": "Über"

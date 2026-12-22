@@ -62,7 +62,22 @@
         "ipv6_recursion": "Recursión IPv6",
         "ipv6_recursion_helper": "Permite al resolvedor llegar a los servidores DNS superiores por IPv6. Los clientes siguen conectándose por IPv4.",
         "ipv6_unavailable_title": "IPv6 no disponible",
-        "ipv6_unavailable": "El nodo no tiene una dirección IPv6 global o una ruta IPv6 predeterminada, por lo que el resolvedor no puede usar IPv6."
+        "ipv6_unavailable": "El nodo no tiene una dirección IPv6 global o una ruta IPv6 predeterminada, por lo que el resolvedor no puede usar IPv6.",
+        "forward_tls": "Reenvío por TLS",
+        "forward_tls_helper": "Para redes que bloquean el puerto 53 de salida. Cada nombre que no es local, del clúster ni reenviado se envía a estos servidores por TLS en el puerto 853. Escribe cada servidor como IPv4#nombre: aquí #nombre es el nombre TLS del servidor, no un puerto como en Reenvío.",
+        "forward_tls_servers": "Servidores TLS",
+        "forward_tls_servers_helper": "Escribe cada servidor como IPv4#nombre, por ejemplo 9.9.9.9#dns.quad9.net. Aquí #nombre es el nombre TLS del servidor, comprobado con su certificado. No es un puerto como en Reenvío: el puerto es siempre 853.",
+        "forward_tls_server_placeholder": "9.9.9.9#dns.quad9.net",
+        "add_tls_upstream": "Añadir servidor",
+        "remove_tls_upstream": "Quitar",
+        "forward_tls_servers_required": "Añade al menos un servidor, o desactiva el reenvío por TLS",
+        "tls_name_required": "Añade el nombre TLS del servidor después de #, por ejemplo 9.9.9.9#dns.quad9.net",
+        "invalid_tls_name": "Nombre TLS no válido. Usa el nombre de host del certificado del servidor, no un puerto",
+        "duplicate_server": "Este servidor ya está en la lista",
+        "invalid_server": "Servidor no válido. Usa una dirección IPv4 seguida de #nombre",
+        "ipv6_server_refused": "Los servidores IPv6 aún no están soportados. Usa una dirección IPv4",
+        "loopback_server_refused": "No se permiten direcciones de loopback ni 0.0.0.0",
+        "own_address_refused": "Esta dirección lleva de vuelta a este servidor. Usa la dirección de otro servidor DNS"
     },
     "common": {
         "required": "Obligatorio",
@@ -144,7 +159,13 @@
         "search_volumes": "Buscar volúmenes",
         "failed_services": "Servicios fallidos",
         "all_services_running": "Todos los servicios están en ejecución",
-        "no_failed_services": "Ningún servicio fallido"
+        "no_failed_services": "Ningún servicio fallido",
+        "forward_tls": "Servidor TLS {server}",
+        "tls_upstream_ok": "Accesible, certificado válido",
+        "tls_upstream_unreachable": "No accesible",
+        "tls_upstream_certificate_invalid": "Certificado no válido",
+        "tls_upstreams_unreachable": "Servidores TLS no accesibles",
+        "tls_upstreams_partial": "Algunos servidores TLS fallan"
     },
     "about": {
         "title": "Acerca de"

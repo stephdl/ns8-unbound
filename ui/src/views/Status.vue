@@ -136,7 +136,9 @@
                     class="health-group"
                   >
                     <div v-for="row in group" :key="row.key" class="health-row">
-                      <span class="health-label">{{ $t(row.label) }}</span>
+                      <span class="health-label">{{
+                        $t(row.label, row.labelParams)
+                      }}</span>
                       <span
                         :class="[
                           'health-value',
@@ -689,7 +691,7 @@ export default {
       if (!dns) {
         return this.unknownState();
       }
-      if (dns.outgoing_53 === "blocked") {
+      if (dns.outgoing_53 === "blocked" || this.isTlsDown) {
         return { text: this.$t("status.not_checked"), status: "off" };
       }
       if (dns.dnssec === "ok") {
@@ -712,6 +714,54 @@ export default {
         return { text: this.$t("status.internet_blocked"), status: "error" };
       }
       return this.unknownState();
+    },
+    // null when forward over TLS is off
+    tlsUpstreams() {
+      const dns = this.health && this.health.dns;
+      return dns && Array.isArray(dns.forward_tls) ? dns.forward_tls : null;
+    },
+    isTlsDown() {
+      const upstreams = this.tlsUpstreams;
+      return (
+        !!upstreams &&
+        upstreams.length > 0 &&
+        upstreams.every((upstream) => upstream.status !== "ok")
+      );
+    },
+    isTlsPartial() {
+      const upstreams = this.tlsUpstreams;
+      return (
+        !!upstreams &&
+        !this.isTlsDown &&
+        upstreams.some((upstream) => upstream.status !== "ok")
+      );
+    },
+    // a failed upstream is only a warning while another one still answers
+    tlsRows() {
+      const texts = {
+        ok: "status.tls_upstream_ok",
+        unreachable: "status.tls_upstream_unreachable",
+        certificate_invalid: "status.tls_upstream_certificate_invalid",
+      };
+      return (this.tlsUpstreams || []).map((upstream, index) => {
+        let state;
+        if (upstream.status === "ok") {
+          state = { text: this.$t(texts.ok), status: "success" };
+        } else if (texts[upstream.status]) {
+          state = {
+            text: this.$t(texts[upstream.status]),
+            status: this.isTlsDown ? "error" : "warning",
+          };
+        } else {
+          state = this.unknownState();
+        }
+        return {
+          key: "forward_tls_" + index,
+          label: "status.forward_tls",
+          labelParams: { server: upstream.server },
+          ...state,
+        };
+      });
     },
     trustAnchorText() {
       const value =
@@ -848,11 +898,16 @@ export default {
         ],
         [
           { key: "dnssec", label: "status.dnssec", ...this.dnssecState },
-          {
-            key: "outgoing_53",
-            label: "status.outgoing_53",
-            ...this.outgoingState,
-          },
+          // forward over TLS may run with port 53 blocked on purpose
+          ...(this.tlsUpstreams
+            ? this.tlsRows
+            : [
+                {
+                  key: "outgoing_53",
+                  label: "status.outgoing_53",
+                  ...this.outgoingState,
+                },
+              ]),
           {
             key: "trust_anchor",
             label: "status.trust_anchor_updated",
@@ -874,7 +929,7 @@ export default {
       const server = this.health.unbound_server;
       return !server || !server.running;
     },
-    // fixed order: server down, blocked network, DNSSEC, then container problems
+    // fixed order: server down, blocked network or TLS upstreams, DNSSEC, then container problems
     healthSummary() {
       if (this.isServerDown) {
         return {
@@ -883,7 +938,13 @@ export default {
         };
       }
       const dns = this.health && this.health.dns;
-      if (dns && dns.outgoing_53 === "blocked") {
+      if (this.isTlsDown) {
+        return {
+          ...this.healthIcons.error,
+          text: this.$t("status.tls_upstreams_unreachable"),
+        };
+      }
+      if (!this.tlsUpstreams && dns && dns.outgoing_53 === "blocked") {
         return {
           ...this.healthIcons.error,
           text: this.$t("status.internet_blocked"),
@@ -910,6 +971,16 @@ export default {
         return {
           ...this.healthIcons.success,
           text: this.$t("status.health_ok"),
+        };
+      }
+      const tlsProblems = this.tlsRows.filter(
+        (row) => row.status === "warning"
+      ).length;
+      // named only when the failed upstreams are the sole problems
+      if (this.isTlsPartial && problems === tlsProblems) {
+        return {
+          ...this.healthIcons.warning,
+          text: this.$t("status.tls_upstreams_partial"),
         };
       }
       const kind = statuses.includes("error") ? "error" : "warning";
