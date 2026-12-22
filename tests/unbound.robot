@@ -837,14 +837,17 @@ Check if the module has the cluster grants
     ${label} =    Execute Command
     ...    podman image inspect --format '{{index .Labels "org.nethserver.authorizations"}}' ${IMAGE_URL}
     ${grants} =    Evaluate    $label.split()
-    FOR    ${grant}    IN    cluster:reader    traefik@any:reader    samba@any:reader
+    # One Traefik grant: the core keeps a single role per agent, so a reader grant on any Traefik
+    # next to fulladm on the node one would replace it in no fixed order. fulladm holds list-routes.
+    FOR    ${grant}    IN    cluster:reader    traefik@any:fulladm    samba@any:reader
         Should Contain    ${grants}    ${grant}
     END
+    Should Not Contain    ${grants}    traefik@any:reader
     ${traefik} =    Default Traefik
     ${role} =    Execute Command    redis-cli hget roles/module/${module_id} cluster
     Should Be Equal    ${role.strip()}    reader
     ${role} =    Execute Command    redis-cli hget roles/module/${module_id} module/${traefik}
-    Should Be Equal    ${role.strip()}    reader
+    Should Be Equal    ${role.strip()}    fulladm
 
 Check if auto-fill is on after install
     ${config} =    Read configuration

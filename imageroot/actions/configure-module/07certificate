@@ -24,9 +24,14 @@ requested = old_lets_encrypt and old_host != ""
 
 # Traefik keeps one request per module: a new host replaces the old one
 if wanted and (not requested or host != old_host):
-    response = agent.set_certificate({"fqdn": host, "lets_encrypt": True}, error_passthrough=False)
-    if response['exit_code'] != 0:
-        print(agent.SD_ERR + f"set-certificate failed for {host}: {response.get('error', '')}", file=sys.stderr)
+    try:
+        response = agent.set_certificate({"fqdn": host, "lets_encrypt": True}, error_passthrough=False)
+        error = response.get('error', '') if response['exit_code'] != 0 else None
+    except Exception as ex:
+        # For example a 403 from the API server when the Traefik grant is missing
+        error = repr(ex)
+    if error is not None:
+        print(agent.SD_ERR + f"set-certificate failed for {host}: {error}", file=sys.stderr)
         agent.set_status('validation-failed')
         json.dump([{'field': 'lets_encrypt', 'parameter': 'lets_encrypt', 'value': lets_encrypt, 'error': 'lets_encrypt_failed'}], fp=sys.stdout)
         sys.exit(3)
@@ -41,6 +46,11 @@ elif requested and not wanted:
     if in_use:
         print(f"Let's Encrypt request of {old_host} kept, a Traefik route uses the name", file=sys.stderr)
     else:
-        response = agent.set_certificate({"fqdn": old_host, "lets_encrypt": False}, error_passthrough=False)
-        if response['exit_code'] != 0:
-            print(agent.SD_WARNING + f"cannot remove the Let's Encrypt request of {old_host}", file=sys.stderr)
+        # A failure must not block turning Let's Encrypt and DoT off
+        try:
+            response = agent.set_certificate({"fqdn": old_host, "lets_encrypt": False}, error_passthrough=False)
+            error = response.get('error', '') if response['exit_code'] != 0 else None
+        except Exception as ex:
+            error = repr(ex)
+        if error is not None:
+            print(agent.SD_WARNING + f"cannot remove the Let's Encrypt request of {old_host}: {error}", file=sys.stderr)
