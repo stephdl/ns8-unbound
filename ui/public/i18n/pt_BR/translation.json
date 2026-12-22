@@ -81,7 +81,9 @@
         "get-name": "Get name",
         "get-health": "Obter saúde",
         "get-local-names": "Obter nomes locais",
-        "set-local-names": "Salvar nomes locais"
+        "set-local-names": "Salvar nomes locais",
+        "get-forwards": "Obter encaminhamentos",
+        "set-forwards": "Salvar encaminhamentos"
     },
     "task": {
         "cannot_create_task": "Cannot create task {action}"
@@ -173,6 +175,46 @@
         "cname_target_unknown": "O destino está em um domínio fechado e não tem registro",
         "name_below_cname_alias": "Este nome está abaixo de um alias que aponta para fora deste servidor. Remova o alias ou escolha outro nome.",
         "duplicate_domain": "Este domínio já existe",
-        "duplicate_record": "Este registro já existe"
+        "duplicate_record": "Este registro já existe",
+        "domain_is_forwarded": "Este domínio é encaminhado. Exclua primeiro o encaminhamento dele em Encaminhamento",
+        "cname_is_forwarded": "Este nome é encaminhado para outro servidor DNS. Remova o encaminhamento ou escolha outro nome."
+    },
+    "forwarding": {
+        "title": "Encaminhamento",
+        "disabled_title": "Resolver desativado",
+        "disabled_description": "Os encaminhamentos são salvos agora. Eles respondem quando o resolver for ativado nas Configurações.",
+        "help": "Envie as consultas sobre um domínio para um servidor DNS indicado, em vez de procurar na Internet. Use para nomes que existem só na sua rede: um domínio Active Directory, os nomes dados pelo DHCP do seu roteador, as consultas reversas da sua LAN, um site remoto via VPN. Todos os outros nomes continuam sendo resolvidos por este servidor.",
+        "exceptions_help": "O módulo configura para você as exceções de DNSSEC e de endereços privados e a zona reversa.",
+        "add_forward": "Adicionar encaminhamento",
+        "edit_forward": "Editar encaminhamento {domain}",
+        "delete_forward": "Excluir encaminhamento",
+        "delete_forward_description": "O encaminhamento de {domain} será excluído. Seus nomes passam a ser procurados na Internet.",
+        "no_forward": "Nenhum encaminhamento ainda",
+        "no_forward_description": "Adicione um encaminhamento, por exemplo ad.example.org para o seu controlador de domínio 192.168.1.10.",
+        "column_domain": "Domínio",
+        "column_servers": "Servidores",
+        "domain": "Domínio",
+        "domain_placeholder": "ad.example.org",
+        "domain_helper": "As consultas sobre este domínio e seus subdomínios vão para os servidores abaixo",
+        "network": "Rede",
+        "network_placeholder": "192.168.1.0/24",
+        "network_helper": "Opcional. Digite uma rede da sua LAN para preencher Domínio com sua zona reversa",
+        "network_hint": "Use uma rede /8, /16 ou /24",
+        "servers": "Servidores",
+        "servers_placeholder": "192.168.1.10, 192.168.1.11#5300",
+        "servers_helper": "Endereço IPv4, ou endereço#porta. Separe vários servidores com vírgulas ou espaços",
+        "save": "Salvar",
+        "error_on_forward": "Encaminhamento {domain}: {message}",
+        "error_on_server": "{server}: {message}",
+        "invalid_name": "Nome inválido. Use letras, dígitos e hífens, separados por pontos",
+        "local_domain_refused": ".local é reservado para mDNS. Use home.arpa ou um domínio seu",
+        "duplicate_forward": "Este domínio já é encaminhado",
+        "forward_is_local_domain": "Este domínio está declarado em Nomes locais. Exclua-o lá primeiro",
+        "forward_is_cname_alias": "Este domínio é um alias em Nomes locais. Remova o alias ou escolha outro domínio.",
+        "invalid_server": "Servidor inválido. Use um endereço IPv4, ou endereço#porta",
+        "ipv6_server_refused": "Servidores IPv6 ainda não são suportados. Use um endereço IPv4",
+        "loopback_server_refused": "Endereços de loopback e 0.0.0.0 não são permitidos",
+        "invalid_port": "Porta inválida. Use um número de 1 a 65535",
+        "own_address_refused": "Este endereço volta para este servidor. Use o endereço de outro servidor DNS"
     }
 }

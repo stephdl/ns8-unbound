@@ -9,12 +9,15 @@ import json
 import os
 import sys
 import agent
+import unbound_local
 import unbound_zones
 
 agent.set_weight(os.path.basename(__file__), 0)
 
 request = json.load(sys.stdin)
-errors = unbound_zones.validate(request)
+# The stored forwards, for the domain_is_forwarded and cname_is_forwarded checks
+state = unbound_local.updated_state({"domains": request["domains"], "records": request["records"]})
+errors = unbound_zones.validate(state)
 if errors:
     agent.set_status('validation-failed')
     json.dump(errors, fp=sys.stdout)

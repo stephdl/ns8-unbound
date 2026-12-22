@@ -9,4 +9,5 @@ import json
 import sys
 import unbound_local
 
-json.dump(unbound_local.read_state(), fp=sys.stdout)
+state = unbound_local.read_state()
+json.dump({"domains": state["domains"], "records": state["records"]}, fp=sys.stdout)

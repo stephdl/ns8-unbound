@@ -9,11 +9,16 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 import unbound_zones
 
 SERVICE = "unbound-server.service"
 CONTAINER = "unbound-server"
+# Each probe is bounded, so a hung exec cannot stretch the wait
+CONTROL_PROBE_TIMEOUT = 5
+# The entrypoint runs unbound-anchor for up to 20 s before Unbound starts
+CONTROL_WAIT = 30
 
 
 def _state_dir():
@@ -29,17 +34,25 @@ def conf_path():
 
 
 def read_state():
-    """Return {domains, records} from dns.json, empty when the file is missing."""
+    """Return {domains, records, forwards} from dns.json, empty when the file is missing."""
     try:
         with open(dns_path()) as fp:
             data = json.load(fp)
     except FileNotFoundError:
-        return {"domains": [], "records": []}
+        return {"domains": [], "records": [], "forwards": []}
     version = data.get("version")
     if version != unbound_zones.VERSION:
         # Migrations go in update-module.d
         raise RuntimeError(f"dns.json version {version} is not supported")
-    return {"domains": data.get("domains", []), "records": data.get("records", [])}
+    return {"domains": data.get("domains", []), "records": data.get("records", []),
+            "forwards": data.get("forwards", [])}
+
+
+def updated_state(changes):
+    """Return the stored state with the lists of changes replaced, so each action keeps the lists of the others."""
+    state = read_state()
+    state.update(changes)
+    return state
 
 
 def _read_text(path):
@@ -58,7 +71,8 @@ def _replace_text(path, text):
 
 
 def write_state(state):
-    data = {"version": unbound_zones.VERSION, "domains": state["domains"], "records": state["records"]}
+    data = {"version": unbound_zones.VERSION, "domains": state["domains"], "records": state["records"],
+            "forwards": state["forwards"]}
     _replace_text(dns_path(), json.dumps(data, indent=2) + "\n")
 
 
@@ -96,9 +110,12 @@ def is_server_active():
     return proc.returncode == 0
 
 
-def _exec(*args):
-    proc = subprocess.run(["podman", "exec", CONTAINER, *args],
-                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+def _exec(*args, timeout=None):
+    try:
+        proc = subprocess.run(["podman", "exec", CONTAINER, *args],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return 124, "", f"timed out after {timeout} s"
     return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
 
 
@@ -136,6 +153,18 @@ def _control(command):
     return False
 
 
+def wait_control_socket(timeout):
+    """Wait until Unbound answers on its control socket. Return False when it still does not at timeout."""
+    deadline = time.monotonic() + timeout
+    while True:
+        # A socket file left by a container restarted in place exists before Unbound listens on it
+        if _exec("unbound-control", "status", timeout=CONTROL_PROBE_TIMEOUT)[0] == 0:
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(1)
+
+
 def reload():
     """Reload Unbound and keep its cache. Return True on success."""
     if _control("reload_keep_cache"):
@@ -157,6 +186,10 @@ def apply(state):
         return False
     old_state = _read_text(dns_path())
     write_state(state)
+    if active and not wait_control_socket(CONTROL_WAIT):
+        # The unit is active but Unbound is still starting: it reads the new files when it gets there
+        print("WARNING: Unbound does not answer on its control socket, the new files are kept without a reload", file=sys.stderr)
+        return True
     if active and not reload():
         # The saved state must match what Unbound runs
         _restore_conf(old_conf)
