@@ -21,6 +21,10 @@ PRIVATE_SOURCES = [
     "fe80::/10",
 ]
 
+# Unbound serves DoH without TLS here, Traefik holds the certificate
+DOH_PORT = 5380
+DOH_PATH = "/dns-query"
+
 FREE = "free"
 IN_USE = "in_use"
 IN_USE_BY_MODULE = "in_use_by_module"
@@ -139,6 +143,39 @@ def tls_settings(request, env):
     else:
         dot_enabled = env.get("DOT_ENABLED") == "True"
     return host, lets_encrypt, dot_enabled
+
+
+def doh_setting(request, env):
+    """Return doh_enabled of a configure-module request, with the rule of
+    dot_enabled in tls_settings."""
+    if "doh_enabled" in request:
+        return request["doh_enabled"]
+    if request.get("lets_encrypt") is False:
+        return False
+    return env.get("DOH_ENABLED") == "True"
+
+
+def host_used_by_other_route(routes, host, module_id):
+    """Return True when a Traefik route of list-routes with expand_list,
+    other than the one of module_id, serves host."""
+    return any(route.get("instance") != module_id and (route.get("host") or "").lower() == host.lower()
+               for route in routes)
+
+
+def doh_conf(enabled):
+    """Return the text of unbound.d/doh.conf, without settings while DoH is off."""
+    lines = ["# Written by configure-module, do not edit"]
+    if enabled:
+        # No access-control line: the pod publishes this port on the node
+        # loopback only, and Traefik reaches it from 127.0.0.1, already allowed
+        lines += [
+            "server:",
+            f"    interface: 127.0.0.1@{DOH_PORT}",
+            f"    https-port: {DOH_PORT}",
+            "    http-notls-downstream: yes",
+            f'    http-endpoint: "{DOH_PATH}"',
+        ]
+    return "\n".join(lines) + "\n"
 
 
 def network_conf(any_network):

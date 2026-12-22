@@ -44,3 +44,54 @@ def test_forward_to_pod_addresses_refused():
         assert check(server) == ["own_address_refused"], server
     # Another interface reaches the target, outside the listen port
     assert check("10.135.0.3#5300") == []
+
+
+def test_doh_setting_kept_when_missing():
+    assert unbound_net.doh_setting({}, {"DOH_ENABLED": "True"}) is True
+    assert unbound_net.doh_setting({"lets_encrypt": True}, {"DOH_ENABLED": "True"}) is True
+    assert unbound_net.doh_setting({}, {"DOH_ENABLED": "False"}) is False
+    # An install made before DoH existed
+    assert unbound_net.doh_setting({}, {}) is False
+
+
+def test_doh_setting_explicit():
+    assert unbound_net.doh_setting({"doh_enabled": True}, {}) is True
+    assert unbound_net.doh_setting({"doh_enabled": False}, {"DOH_ENABLED": "True"}) is False
+    # The field wins, so 05validate can refuse it
+    assert unbound_net.doh_setting({"lets_encrypt": False, "doh_enabled": True}, {}) is True
+
+
+def test_doh_setting_lets_encrypt_off_turns_doh_off():
+    assert unbound_net.doh_setting({"lets_encrypt": False}, {"DOH_ENABLED": "True"}) is False
+
+
+def test_doh_conf_off():
+    conf = unbound_net.doh_conf(False)
+    assert "server:" not in conf
+    assert "interface" not in conf
+
+
+def test_doh_conf_on():
+    lines = [line.strip() for line in unbound_net.doh_conf(True).splitlines()]
+    assert lines[1:] == [
+        "server:",
+        "interface: 127.0.0.1@5380",
+        "https-port: 5380",
+        "http-notls-downstream: yes",
+        'http-endpoint: "/dns-query"',
+    ]
+    assert not any(line.startswith("access-control") for line in lines)
+
+
+def test_host_used_by_other_route():
+    routes = [
+        {"instance": "unbound1", "host": "dns.example.org", "path": "/dns-query"},
+        {"instance": "nextcloud1", "host": "Cloud.Example.org"},
+        {"instance": "api-path", "path": "/foo"},
+    ]
+    # The own DoH route does not count
+    assert not unbound_net.host_used_by_other_route(routes, "dns.example.org", "unbound1")
+    assert unbound_net.host_used_by_other_route(routes, "dns.example.org", "unbound2")
+    assert unbound_net.host_used_by_other_route(routes, "cloud.example.org", "unbound1")
+    assert not unbound_net.host_used_by_other_route(routes, "free.example.org", "unbound1")
+    assert not unbound_net.host_used_by_other_route([], "dns.example.org", "unbound1")

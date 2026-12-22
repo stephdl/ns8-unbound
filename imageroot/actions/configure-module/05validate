@@ -9,6 +9,7 @@ import json
 import os
 import sys
 import agent
+import agent.tasks
 import unbound_net
 
 agent.set_weight(os.path.basename(__file__), 0)
@@ -16,6 +17,7 @@ agent.set_weight(os.path.basename(__file__), 0)
 request = json.load(sys.stdin)
 listen_ip = request["listen_ip"]
 host, lets_encrypt, dot_enabled = unbound_net.tls_settings(request, os.environ)
+doh_enabled = unbound_net.doh_setting(request, os.environ)
 
 
 def fail(field, value, error):
@@ -32,6 +34,10 @@ if lets_encrypt and not host:
 if dot_enabled and (not lets_encrypt or not host):
     fail('dot_enabled', dot_enabled, 'dot_requires_lets_encrypt')
 
+# The Traefik route serves the Let's Encrypt certificate of host
+if doh_enabled and (not lets_encrypt or not host):
+    fail('doh_enabled', doh_enabled, 'doh_requires_lets_encrypt')
+
 if not request["enabled"]:
     sys.exit(0)
 
@@ -47,3 +53,20 @@ if unbound_net.port_state(listen_ip, 53, own) == unbound_net.IN_USE:
 own_dot = unbound_net.owned_by_module_dot(listen_ip, os.environ)
 if dot_enabled and unbound_net.port_state(listen_ip, 853, own_dot, tcp_only=True) == unbound_net.IN_USE:
     fail('dot_enabled', dot_enabled, 'port_853_in_use')
+
+# The DoH route has priority over a route of another module on the same host,
+# so it would take /dns-query from it. Checked when DoH is turned on or the host changes.
+doh_was_on = (os.getenv("ENABLED") == "True" and os.getenv("DOH_ENABLED") == "True"
+              and os.getenv("TRAEFIK_HOST", "").lower() == host.lower())
+if doh_enabled and not doh_was_on:
+    try:
+        traefik_id = agent.resolve_agent_id('traefik@node')
+        response = agent.tasks.run(agent_id=traefik_id, action='list-routes', data={'expand_list': True})
+        error = response.get('error', '') if response['exit_code'] != 0 else None
+    except Exception as ex:
+        error = repr(ex)
+    if error is not None:
+        print(agent.SD_ERR + f"Traefik list-routes failed: {error}", file=sys.stderr)
+        fail('doh_enabled', doh_enabled, 'doh_route_failed')
+    if unbound_net.host_used_by_other_route(response['output'], host, os.environ['MODULE_ID']):
+        fail('host', host, 'domain_already_used_in_traefik')
