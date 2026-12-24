@@ -1,7 +1,8 @@
 *** Settings ***
 Documentation    Expects the disabled instance with the local names and the forwards saved by
 ...    20_disabled. Enables the module on ip and checks the health report, the
-...    trust anchor and the persistent root.key. Leaves the module enabled, private networks only.
+...    trust anchor, the persistent root.key and a start without Internet. Leaves the module
+...    enabled, private networks only.
 Library    SSHLibrary
 Resource    unbound.resource
 
@@ -61,8 +62,65 @@ Unbound server keeps root.key across a restart
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
 
+Check if a start without Internet does not restart Unbound
+    # The anchor update at start uses 80 and 443
+    Block outgoing 53 of the module user    53, 80, 443
+    ${rc} =    Execute Command    runagent -m ${module_id} systemctl --user restart unbound.service unbound-server.service
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    # unbound-anchor can take 20 s before Unbound starts
+    Wait Until Keyword Succeeds    60s    2s    Query answers    nas.home.arpa A    A    192.168.1.10
+    ${instance} =    Unbound server instance
+    # A health check that needs the Internet restarts the container before 200 s
+    ${age} =    Unbound server age
+    WHILE    ${age} < 60    limit=NONE
+        Local name answers without a restart    ${instance}
+        Sleep    5s
+        ${age} =    Unbound server age
+    END
+    # In the middle of the outage: the probes ask signed names, which may stay bogus for 30 s after it
+    Outgoing 53 is    blocked
+    WHILE    ${age} < 200    limit=NONE
+        Local name answers without a restart    ${instance}
+        Sleep    5s
+        ${age} =    Unbound server age
+    END
+    Local name answers without a restart    ${instance}
+    ${health} =    Read health
+    Should Be Equal    ${health}[unbound_server][health]    healthy
+    Unblock outgoing 53
+    # A signed name no earlier case asks, so nothing is cached
+    Wait Until Keyword Succeeds    30s    2s    Query answers with the AD flag    www.nic.cz
+    ${after} =    Unbound server instance
+    Should Be Equal    ${after}    ${instance}
+    [Teardown]    Run Keywords    Unblock outgoing 53
+    ...    AND    Wait Until Keyword Succeeds    90s    5s    Health is fully checked
+
 Check if a save again keeps the module running
     Enable on the address
     Wait Until Keyword Succeeds    30s    2s    Port 53 is listening on the address
     ${state} =    Port 53 state of the address
     Should Be Equal    ${state}    in_use_by_module
+
+*** Keywords ***
+Unbound server age
+    ${age}  ${rc} =    Execute Command
+    ...    started=$(runagent -m ${module_id} podman inspect -f '{{.State.StartedAt.Unix}}' unbound-server) && echo $(( $(date +%s) - started ))
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    RETURN    ${{ int($age) }}
+
+Local name answers without a restart
+    [Arguments]    ${instance}
+    Query answers    nas.home.arpa A    A    192.168.1.10
+    ${now} =    Unbound server instance
+    Should Be Equal    ${now}    ${instance}
+
+Query answers with the AD flag
+    [Arguments]    ${name}
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec unbound-server timeout 5 drill -D ${name} A @127.0.0.1
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    Should Match Regexp    ${output}    rcode: NOERROR
+    Should Match Regexp    ${output}    ;; flags:[a-z ]* ad[ ;]
