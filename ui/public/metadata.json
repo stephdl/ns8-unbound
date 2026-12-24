@@ -6,13 +6,14 @@
     "de": "Privater rekursiver DNS-Resolver mit DNSSEC-Validierung",
     "es": "Resolutor DNS recursivo privado con validación DNSSEC",
     "eu": "DNS ebazle errekurtsibo pribatua, DNSSEC balidazioarekin",
+    "fr": "Résolveur DNS récursif privé avec validation DNSSEC",
     "it": "Risolutore DNS ricorsivo privato con validazione DNSSEC",
     "pt": "Resolvedor DNS recursivo privado com validação DNSSEC",
     "pt_BR": "Resolvedor DNS recursivo privado com validação DNSSEC",
     "ta": "DNSSEC சரிபார்ப்புடன் கூடிய தனிப்பட்ட மீள்சுழல் DNS தீர்வி",
     "uk": "Приватний рекурсивний DNS-резолвер із перевіркою DNSSEC"
   },
-  "categories": [],
+  "categories": ["system_administration"],
   "authors": [
     {
       "name": "Stephane de Labrusse",
@@ -20,7 +21,7 @@
     }
   ],
   "docs": {
-    "documentation_url": "https://github.com/stephdl/ns8-unbound",
+    "documentation_url": "https://github.com/stephdl/ns8-unbound/blob/main/docs/admin-guide.md",
     "bug_url": "https://github.com/stephdl/dev/issues",
     "code_url": "https://github.com/stephdl/ns8-unbound"
   },
