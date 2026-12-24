@@ -200,6 +200,26 @@ A renewed DoT certificate is put in use by the `certificate-changed` handler. It
 files, runs `install-tls` in the container and reloads. If that fails, it restarts
 `unbound-server.service`.
 
+## Update
+
+The core action `update-module` does this, in order:
+
+1. It pulls the new images, installs the new `imageroot`, reloads the systemd units and updates
+   `state/environment`.
+2. It runs the scripts of `imageroot/update-module.d/` in alphabetical order. A script that fails
+   gives a warning in the journal, and the next one runs. A script that is not executable is
+   skipped.
+3. It removes the `unbound-server` image of the replaced version.
+
+`20restart` runs `try-restart` on `unbound.service` and `unbound-server.service`. A running
+instance moves to the new image, and its cache is lost. An instance that is down stays down, if it
+is disabled, stopped by hand or failed.
+
+An update does not write the generated files again. These are `network.conf`, `doh.conf`,
+`advanced.conf` and the variables `DNS_PUBLISH`, `DOT_PUBLISH` and `DOH_PUBLISH`. A change of their
+template must ship a script in `imageroot/update-module.d/` that writes them again, with a number
+lower than `20restart`. `local.conf` needs no script, because the hourly refresh compiles it again.
+
 ## Cluster names
 
 The auto-fill feature keeps a snapshot of the cluster in `state/cluster-names.json`. The snapshot
@@ -335,3 +355,5 @@ The first release has no migration: `dns.json` starts at version 1.
   command.
 - `tests/` holds the Robot Framework suite, split by area, run on a node by the NS8 test
   infrastructure.
+  The CI runs it in two scenarios: `install` installs the image under test, and `update` installs
+  the last release, then updates it to that image.
