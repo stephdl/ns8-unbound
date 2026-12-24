@@ -331,11 +331,12 @@ Outgoing 53 is
     Should Be Equal    ${health}[dns][outgoing_53]    ${expected}
 
 Block outgoing 53 of the module user
+    [Arguments]    ${ports}=53
     ${uid} =    Execute Command    id -u ${module_id}
     Execute Command    nft add table inet unbound_test
     Execute Command    nft add chain inet unbound_test out '{ type filter hook output priority 0; policy accept; }'
     ${rc} =    Execute Command
-    ...    nft add rule inet unbound_test out meta skuid ${uid.strip()} meta l4proto { udp, tcp } th dport 53 drop
+    ...    nft add rule inet unbound_test out meta skuid ${uid.strip()} meta l4proto { udp, tcp } th dport '{ ${ports} }' drop
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
 
