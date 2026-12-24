@@ -357,10 +357,10 @@
         "flush_name_placeholder": "www.example.org",
         "flush": "Flush",
         "flush_all_title": "Flush all",
-        "flush_all_help": "Drops every cached answer. Unbound keeps running and the statistics are kept.",
+        "flush_all_help": "Drops the cached answers that have not expired. The statistics are kept.",
         "flush_all": "Flush all",
         "flush_all_modal_title": "Flush all the cache",
-        "flush_all_modal_description": "Every cached answer will be dropped. The next queries are slower until the cache fills again.",
+        "flush_all_modal_description": "The next queries are slower until the cache fills again.",
         "invalid_name": "Invalid name. Use letters, digits and hyphens, separated by dots",
         "local_domain_refused": ".local is reserved for mDNS. Use home.arpa or a domain you own",
         "server_not_running": "Unbound is not running. Check the Health card on the Status page."

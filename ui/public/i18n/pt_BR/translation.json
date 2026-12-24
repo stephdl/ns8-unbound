@@ -357,10 +357,10 @@
         "flush_name_placeholder": "www.example.org",
         "flush": "Limpar",
         "flush_all_title": "Limpar tudo",
-        "flush_all_help": "Descarta todas as respostas em cache. O Unbound continua em execução e as estatísticas são mantidas.",
+        "flush_all_help": "Descarta as respostas em cache que ainda não expiraram. As estatísticas são mantidas.",
         "flush_all": "Limpar tudo",
         "flush_all_modal_title": "Limpar todo o cache",
-        "flush_all_modal_description": "Todas as respostas em cache serão descartadas. As próximas consultas ficam mais lentas até o cache encher de novo.",
+        "flush_all_modal_description": "As próximas consultas ficam mais lentas até o cache encher de novo.",
         "invalid_name": "Nome inválido. Use letras, dígitos e hifens, separados por pontos",
         "local_domain_refused": ".local é reservado ao mDNS. Use home.arpa ou um domínio seu",
         "server_not_running": "O Unbound não está em execução. Verifique o cartão Saúde na página Status."

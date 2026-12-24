@@ -357,10 +357,10 @@
         "flush_name_placeholder": "www.example.org",
         "flush": "Svuota",
         "flush_all_title": "Svuota tutto",
-        "flush_all_help": "Elimina ogni risposta in cache. Unbound resta in esecuzione e le statistiche vengono mantenute.",
+        "flush_all_help": "Elimina le risposte in cache non ancora scadute. Le statistiche vengono mantenute.",
         "flush_all": "Svuota tutto",
         "flush_all_modal_title": "Svuota tutta la cache",
-        "flush_all_modal_description": "Ogni risposta in cache verrà eliminata. Le query successive sono più lente finché la cache non si riempie di nuovo.",
+        "flush_all_modal_description": "Le query successive sono più lente finché la cache non si riempie di nuovo.",
         "invalid_name": "Nome non valido. Usa lettere, cifre e trattini, separati da punti",
         "local_domain_refused": ".local è riservato a mDNS. Usa home.arpa o un dominio di tua proprietà",
         "server_not_running": "Unbound non è in esecuzione. Controlla la scheda Salute nella pagina Stato."
