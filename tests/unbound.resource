@@ -773,6 +773,31 @@ Journal of the module shows since
     ...    journalctl --since @${since} --no-pager | grep 'agent@${module_id}' | grep -c '${text}'
     Should Be True    int($count) > 0    msg=no "${text}" in the journal of ${module_id} since ${since}
 
+Journal of the module lacks since
+    [Arguments]    ${since}    ${text}
+    ${count} =    Execute Command
+    ...    journalctl --since @${since} --no-pager | grep 'agent@${module_id}' | grep -c '${text}'
+    Should Be Equal As Integers    ${count}    0    msg="${text}" in the journal of ${module_id} since ${since}
+
+Wait for the running refreshes to end
+    # An earlier event may still be refreshing, its lines must stay before the returned time
+    Wait Until Keyword Succeeds    60s    2s    No refresh is running
+    Sleep    1s
+    ${since} =    Execute Command    date +%s
+    RETURN    ${since.strip()}
+
+No refresh is running
+    ${output}  ${rc} =    Execute Command    pgrep -u ${module_id} -f refresh-cluster-names    return_rc=True
+    Should Be Equal As Integers    ${rc}    1    msg=refresh-cluster-names still runs: ${output}
+
+Publish a LDAP service change
+    [Arguments]    ${source}
+    ${node} =    Node of the module
+    ${output}  ${rc} =    Execute Command
+    ...    redis-cli publish module/${source}/event/service-ldap-changed '{"domain":"robot.test","node":${node},"key":"module/${source}/srv/tcp/ldap"}'
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}    0    msg=${output}
+
 Node main address
     ${names} =    Read cluster names
     ${node} =    Node of the module
