@@ -62,6 +62,8 @@ ${UPSTREAM_CONF}    SEPARATOR=\n
 ...    local-zone: "corp.example." static
 ...    local-data: "pub.corp.example. 300 IN A 198.51.100.10"
 ...    local-data: "dc1.corp.example. 300 IN A 192.168.1.30"
+...    local-data: "short.corp.example. 5 IN A 198.51.100.21"
+...    local-data: "second.corp.example. 5 IN A 198.51.100.22"
 ...    local-zone: "1.168.192.in-addr.arpa." static
 ...    local-data: "30.1.168.192.in-addr.arpa. 300 IN PTR dc1.corp.example."
 ...    local-zone: "ctl1.example." static
@@ -460,11 +462,11 @@ Local names are
     Should Be Equal    ${{ $key($names['records']) }}    ${{ $key($fill_records($expected['records'])) }}
 
 Local query
-    [Arguments]    ${query}
+    [Arguments]    ${query}    ${command}=drill
     # Inside the container, so the answer does not depend on the firewall or the runner network.
     # The query comes before the server: musl getopt stops at @127.0.0.1 and would drop -x.
     ${output}  ${rc} =    Execute Command
-    ...    runagent -m ${module_id} podman exec unbound-server drill ${query} @127.0.0.1
+    ...    runagent -m ${module_id} podman exec unbound-server ${command} ${query} @127.0.0.1
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0    msg=${output}
     ${rcode} =    Evaluate    re.search(r'rcode: (\\w+)', $output).group(1)    modules=re
@@ -477,6 +479,23 @@ Query answers
     ${rcode}  ${answers} =    Local query    ${query}
     Should Be Equal    ${rcode}    NOERROR
     Should Contain    ${answers}    ${{ ($type, $value) }}
+
+Query answers in time
+    [Arguments]    ${query}    ${type}    ${value}
+    # An expired answer waits 1.8 s for a fresh one, drill alone would wait much longer
+    ${rcode}  ${answers} =    Local query    ${query}    timeout 3 drill
+    Should Be Equal    ${rcode}    NOERROR
+    Should Contain    ${answers}    ${{ ($type, $value) }}
+
+Query does not give
+    [Arguments]    ${query}
+    # With the server down the answer is SERVFAIL, or none in time
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec unbound-server timeout 3 drill ${query} @127.0.0.1
+    ...    return_rc=True
+    # 124 and 143 are the codes of a timeout, any other failure is a broken test
+    Should Contain    ${{ [0, 124, 143] }}    ${rc}    msg=${output}
+    IF    ${rc} == 0    Should Contain    ${output}    rcode: SERVFAIL
 
 Query gives NXDOMAIN
     [Arguments]    ${query}

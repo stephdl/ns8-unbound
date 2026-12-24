@@ -1,7 +1,9 @@
 *** Settings ***
 Documentation    Expects the enabled instance with the local names LOCAL_NAMES saved. Checks that
-...    an edit keeps the cache, the two flushes and the statistics. Leaves the edited names
-...    LOCAL_NAMES_EDITED saved, so 50_forwarding saves LOCAL_NAMES again.
+...    an edit keeps the cache, the two flushes and the statistics. Then, with the forwards
+...    FORWARDS saved and the fake upstream, checks the expired answers while the server is
+...    down. Leaves the edited names LOCAL_NAMES_EDITED saved, so 50_forwarding saves
+...    LOCAL_NAMES again.
 Library    SSHLibrary
 Resource    unbound.resource
 
@@ -55,3 +57,53 @@ Check if get-statistics counts queries
     Reload Unbound
     ${after} =    Run action    get-statistics
     Should Be True    $after['queries'] < $stats['queries']    msg=${stats} then ${after}
+
+Check if a changed value is answered after the TTL
+    [Setup]    Start the fake upstream
+    Wait Until Keyword Succeeds    30s    2s    Query answers    short.corp.example A    A    198.51.100.21
+    ${changed} =    Evaluate    $UPSTREAM_CONF.replace('198.51.100.21', '198.51.100.23')
+    Write a module file    robot-upstream.conf    ${changed}
+    ${rc} =    Execute Command    runagent -m ${module_id} podman kill --signal HUP robot-upstream
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Wait Until Keyword Succeeds    30s    2s    Fake upstream gives    short.corp.example    198.51.100.23
+    # Longer than the TTL of the name
+    Sleep    6s
+    # Asked once: the old value must not come first
+    Query answers    short.corp.example A    A    198.51.100.23
+
+Check if an expired name answers while its server is down
+    Query answers    short.corp.example A    A    198.51.100.23
+    Query answers    second.corp.example A    A    198.51.100.22
+    Query answers    dc1.corp.example A    A    192.168.1.30
+    ${rc} =    Execute Command    runagent -m ${module_id} podman stop robot-upstream
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    # The TTL of short and second ends, the one of dc1 keeps running
+    Sleep    6s
+    ${expired_before} =    Unbound stat    total.num.expired
+    Query answers in time    short.corp.example A    A    198.51.100.23
+    Query answers in time    second.corp.example A    A    198.51.100.22
+    ${expired_after} =    Unbound stat    total.num.expired
+    Should Be True    ${expired_after} > ${expired_before}    msg=total.num.expired ${expired_before} then ${expired_after}
+
+Check if flush of one name drops the expired answer
+    Run action    flush-cache    {"name":"short.corp.example"}
+    Query does not give    short.corp.example A
+    Query answers in time    second.corp.example A    A    198.51.100.22
+
+Check if flush all keeps only the expired answers
+    Run action    flush-cache    {"all":true}
+    Query answers in time    second.corp.example A    A    198.51.100.22
+    Query does not give    dc1.corp.example A
+    [Teardown]    Remove the fake upstream
+
+*** Keywords ***
+Fake upstream gives
+    [Arguments]    ${name}    ${address}
+    # Asked to the upstream itself, so the cache of the module is not involved
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman exec unbound-server drill -p 5300 ${name} @${UPSTREAM_IP}
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    Should Contain    ${output}    ${address}

@@ -357,10 +357,10 @@
         "flush_name_placeholder": "www.example.org",
         "flush": "Garbitu",
         "flush_all_title": "Garbitu dena",
-        "flush_all_help": "Cacheko erantzun guztiak baztertzen ditu. Unbound martxan jarraitzen du eta estatistikak gordetzen dira.",
+        "flush_all_help": "Iraungi ez diren cacheko erantzunak baztertzen ditu. Estatistikak gordetzen dira.",
         "flush_all": "Garbitu dena",
         "flush_all_modal_title": "Garbitu cache osoa",
-        "flush_all_modal_description": "Cacheko erantzun guztiak baztertuko dira. Hurrengo galderak mantsoagoak izango dira cachea berriro bete arte.",
+        "flush_all_modal_description": "Hurrengo galderak mantsoagoak izango dira cachea berriro bete arte.",
         "invalid_name": "Izen baliogabea. Erabili letrak, zifrak eta gidoiak, puntuz bereizita",
         "local_domain_refused": ".local mDNSrako gordeta dago. Erabili home.arpa edo zure domeinu bat",
         "server_not_running": "Unbound ez dago martxan. Egiaztatu Osasuna txartela Egoera orrian."

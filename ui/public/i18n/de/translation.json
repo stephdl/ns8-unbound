@@ -357,10 +357,10 @@
         "flush_name_placeholder": "www.example.org",
         "flush": "Leeren",
         "flush_all_title": "Alles leeren",
-        "flush_all_help": "Verwirft jede zwischengespeicherte Antwort. Unbound läuft weiter und die Statistiken bleiben erhalten.",
+        "flush_all_help": "Verwirft die zwischengespeicherten Antworten, die noch nicht abgelaufen sind. Die Statistiken bleiben erhalten.",
         "flush_all": "Alles leeren",
         "flush_all_modal_title": "Den gesamten Cache leeren",
-        "flush_all_modal_description": "Jede zwischengespeicherte Antwort wird verworfen. Die nächsten Abfragen sind langsamer, bis sich der Cache wieder füllt.",
+        "flush_all_modal_description": "Die nächsten Abfragen sind langsamer, bis sich der Cache wieder füllt.",
         "invalid_name": "Ungültiger Name. Verwenden Sie Buchstaben, Ziffern und Bindestriche, getrennt durch Punkte",
         "local_domain_refused": ".local ist für mDNS reserviert. Verwenden Sie home.arpa oder eine eigene Domain",
         "server_not_running": "Unbound läuft nicht. Prüfen Sie die Karte Zustand auf der Statusseite."
