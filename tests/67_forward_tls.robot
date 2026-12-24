@@ -89,8 +89,9 @@ Check if a public TLS upstream answers
     Block outgoing 53 of the module user
     Save advanced settings
     ...    "forward_tls":true,"forward_tls_servers":["9.9.9.9#dns.quad9.net","1.1.1.1#cloudflare-dns.com"]
-    # The cache may hold the name from the recursion of the other files
-    Run action    flush-cache    {"all":true}
+    # The cache may hold the name from the recursion of the other files. By name:
+    # an expired answer survives flush all
+    Run action    flush-cache    {"name":"nlnetlabs.nl"}
     Wait Until Keyword Succeeds    60s    5s    Query answers from the Internet    nlnetlabs.nl A    A
     Wait Until Keyword Succeeds    60s    5s    TLS upstreams are    ok    ok
     ${health} =    Read health
