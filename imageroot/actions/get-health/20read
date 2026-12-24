@@ -100,6 +100,11 @@ def outgoing_53():
 
 def dnssec():
     """ok when a signed name is validated and a broken signed name is refused."""
+    # An expired answer keeps its ad flag, so ask for a fresh one
+    ok, message = unbound_tools.flush("iana.org")
+    if not ok:
+        print(f"cannot flush iana.org: {message}", file=sys.stderr)
+        return "failure"
     signed = drill(["-D", "iana.org", "A", "@127.0.0.1"], 5)
     if signed is None:
         return "failure"

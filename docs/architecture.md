@@ -174,6 +174,15 @@ character outside letters, digits, dot, colon and hyphen raises an error, so a h
 call it at the input step. A restored or hand-edited `dns.json` has passed no input check, so
 `drop_invalid` skips each bad row with a warning, and a restore never fails on it.
 
+## Expired answers
+
+`serve-expired: yes` keeps an answer usable for 86400 seconds after its TTL (`serve-expired-ttl`).
+Unbound first tries for a fresh one for 1800 ms (`serve-expired-client-timeout`), then sends the
+old one with a TTL of 30 at most (`serve-expired-reply-ttl`). A timeout of 0 would send old answers
+every day, even with the servers up. `reload_keep_cache` keeps the old answers, a restart or a
+full `reload` drops them. "Flush all" (`flush_zone .`) drops only the answers whose TTL still runs.
+`get-health` flushes `iana.org` first, so an old answer cannot prove DNSSEC.
+
 ## Live apply
 
 `set-local-names`, `set-forwards`, `set-cluster-names`, the hourly refresh and the cluster
@@ -359,8 +368,8 @@ The first release has no migration: `dns.json` starts at version 1.
 
 ## Tests
 
-- `unit-tests/` holds pytest tests of `imageroot/pypkg`, the compiler first. `AGENTS.md` gives the
-  command.
+- `unit-tests/` holds pytest tests of `imageroot/pypkg`, the compiler first, and of
+  `unbound/unbound.conf`. `AGENTS.md` gives the command.
 - `tests/` holds the Robot Framework suite, split by area, run on a node by the NS8 test
   infrastructure.
   The CI runs it in two scenarios: `install` installs the image under test, and `update` installs

@@ -461,7 +461,12 @@ cache. The result shows:
 - The query time.
 
 **Flush the cache** drops one name from the cache, so the next query fetches it again. **Flush
-all** drops every cached answer. Unbound keeps running and the statistics are kept.
+all** drops the cached answers that have not expired. Unbound keeps running and the statistics are
+kept.
+
+When no fresh answer comes, Unbound serves the last known one, for up to one day after it expired.
+So avoid **Flush all** during an outage. An old answer can also hide a domain whose DNSSEC is
+broken: flush its name to see the failure.
 
 Both tools fail with `server_not_running` when the resolver is off. From the command line:
 
