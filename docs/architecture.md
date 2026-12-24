@@ -63,8 +63,16 @@ Two systemd user units run it:
   the start while `ENABLED` is not `True`.
 - `unbound-server.service` runs the container in the pod. It is bound to `unbound.service`. It
   mounts the `unbound` volume on `/var/lib/unbound`, and `state/unbound.d` and `state/tls-certs`
-  read only. A `drill` health check runs every 30 seconds and restarts the container after three
-  failures. This recovers Unbound after a start without Internet.
+  read only.
+  - A `drill` health check asks for the version, `version.bind`, every 30 seconds. Unbound
+    answers it by itself with a refusal, without Internet. Any answer passes, and no local name
+    or forward can change it.
+  - After three failures, podman restarts the container, in about 2 to 3 minutes. This is for a
+    frozen Unbound. The pod stays.
+  - An outage does not restart the container. `get-health` reports it.
+  - The container still restarts after a crash (`Restart=always`), a save that needs it, an
+    update, or a certificate reload that fails.
+  - `unbound-anchor` runs only at start, so an old trust anchor may need a restart by hand.
 
 Two more units help:
 
