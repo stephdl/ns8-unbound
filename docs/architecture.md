@@ -259,6 +259,8 @@ The snapshot is rebuilt:
 - By the events `hosts-changed` and `fqdn-changed`. The first one refreshes a second time after
   10 seconds, because Traefik sends the event before its API lists the new route.
 - By `module-removed`, which leaves out the routes and the DC of the removed module.
+- By `service-ldap-changed` of a Samba module, when a DC is created or changes its address.
+  OpenLDAP sends the same event, and it is ignored.
 - By `configure-module` and `set-cluster-names`.
 
 A refresh is best effort. If a call to the cluster fails, the last snapshot stays and the action
@@ -361,7 +363,8 @@ The last one is wide on purpose. The core keeps one role per agent, so the pair
 | `lookup`, `flush-cache` | Tools page |
 | `restore-module`, `clone-module` | See [State](#state) |
 
-Events: `hosts-changed`, `fqdn-changed`, `module-removed` refresh the cluster names.
+Events: `hosts-changed`, `fqdn-changed`, `module-removed`, `service-ldap-changed` refresh the
+cluster names.
 `certificate-changed` reloads the DoT certificate.
 
 The first release has no migration: `dns.json` starts at version 1.
