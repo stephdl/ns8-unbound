@@ -1,0 +1,16 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+exec 1>&2 # Redirect any output to the journal (stderr)
+
+# OpenLDAP sends the same event, only a Samba DC changes the realm forwards
+if [[ ! "${AGENT_EVENT_SOURCE}" =~ ^module/samba[0-9]+$ ]]; then
+    exit 0
+fi
+
+# The script never fails, timeout bounds a node that does not answer
+timeout 300 "${AGENT_INSTALL_DIR}/bin/refresh-cluster-names" || :

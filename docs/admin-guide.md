@@ -293,10 +293,11 @@ To forward the reverse lookups of a LAN, type its network in **Network**, for ex
 ### Active Directory
 
 A Samba domain controller of the cluster adds a forward for its realm by itself. It appears in the
-list with the tag **Active Directory**. It follows a DC anywhere in the cluster, and it stays when
-auto-fill is off, so the logons keep working. A forward you add for the same domain replaces it,
-and the automatic row shows **Replaced by a manual forward**. A local domain, an alias or a wildcard
-of Local names on the same name replaces it too.
+list with the tag **Active Directory**. It is added within a minute when the DC is created, and
+follows a change of its address (event `service-ldap-changed`). It follows a DC anywhere in the
+cluster, and it stays when auto-fill is off, so the logons keep working. A forward you add for the
+same domain replaces it, and the automatic row shows **Replaced by a manual forward**. A local
+domain, an alias or a wildcard of Local names on the same name replaces it too.
 
 The automatic forward is not checked against the addresses of this node. If the DC runs on this
 node, at an address of the network interface of the default route of the node, the forward
@@ -354,7 +355,7 @@ cluster name you can:
 - Add a manual record for the same name. The manual record wins, and the cluster row shows
   **Replaced by a manual record**.
 
-The names refresh about every hour, and at once when a route, an FQDN or a module changes. If the cluster
+The names refresh about every hour, and at once when a route, an FQDN, a Samba DC or a module changes. If the cluster
 does not answer, the last names stay. A node that left the cluster loses its names.
 
 ## DNS over TLS and DNS over HTTPS

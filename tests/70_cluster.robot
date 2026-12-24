@@ -1,7 +1,7 @@
 *** Settings ***
 Documentation    Expects the enabled instance and the fake upstream of 60_wildcards. Checks the names
-...    filled from the cluster: override, Traefik routes, exclusions, node events and a
-...    node without metrics. Leaves auto-fill on with the test route removed.
+...    filled from the cluster: override, Traefik routes, exclusions, node events, Samba
+...    events and a node without metrics. Leaves auto-fill on with the test route removed.
 Library    SSHLibrary
 Resource    unbound.resource
 
@@ -62,6 +62,26 @@ Check if fqdn-changed refreshes the names
     ${since} =    Execute Command    date +%s
     Execute Command    redis-cli publish node/${node}/event/fqdn-changed '{"node":${node}}'
     Wait Until Keyword Succeeds    60s    2s    Journal shows a refresh since    ${since.strip()}
+
+Check if an event of a Samba module refreshes the names
+    ${since} =    Wait for the running refreshes to end
+    ${instance_before} =    Unbound server instance
+    # The CI has no DC: only the trigger is checked here
+    Publish a LDAP service change    samba99
+    Wait Until Keyword Succeeds    60s    2s    Journal shows a completed handler since    ${since}    module/samba99/event/service-ldap-changed
+    Journal of the module shows since    ${since}    cluster names refreshed
+    ${instance_after} =    Unbound server instance
+    Should Be Equal    ${instance_after}    ${instance_before}    msg=unbound-server was restarted
+
+Check if an event of an OpenLDAP module starts no refresh
+    ${since} =    Wait for the running refreshes to end
+    # sambafoo1 checks that only a Samba module id matches, not any name that starts with samba
+    FOR    ${source}    IN    openldap99    sambafoo1
+        Publish a LDAP service change    ${source}
+        Wait Until Keyword Succeeds    60s    2s    Journal shows a completed handler since    ${since}    module/${source}/event/service-ldap-changed
+    END
+    # The script prints a "cluster names" line before it ends, and the handler has ended
+    Journal of the module lacks since    ${since}    cluster names
 
 Check if a manual record and an exclusion win over a cluster name
     ${data} =    Evaluate    json.dumps(dict(json.loads($LOCAL_NAMES), records=json.loads($LOCAL_NAMES)['records'] + [{'name': $ROUTE_HOST, 'type': 'A', 'value': '192.0.2.88', 'ptr': False}]))    modules=json
