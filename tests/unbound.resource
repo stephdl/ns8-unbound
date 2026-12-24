@@ -2,6 +2,8 @@
 Library    SSHLibrary
 
 *** Variables ***
+# install tests the image on a clean node, update upgrades the last release to it
+${SCENARIO}    install
 ${module_id}    ${EMPTY}
 ${port53_baseline}    ${EMPTY}
 ${ip}    ${EMPTY}
@@ -96,6 +98,36 @@ ${CONTROLS_CONF}    SEPARATOR=\n
 
 *** Keywords ***
 
+Last released image
+    # The highest x.y.z tag of the repository. A release run tests such a tag, and it must not update to itself.
+    ${repository}  ${tested} =    Evaluate    $IMAGE_URL.rsplit(':', 1)
+    ${tag} =    Execute Command
+    ...    podman search --list-tags --limit 1000 --format '{{.Tag}}' ${repository} | grep -E '^[0-9]+\\.[0-9]+\\.[0-9]+$' | grep -vxF -e '${tested}' | sort -V | tail -n 1
+    Should Not Be Empty    ${tag.strip()}    msg=no release of ${repository} to update from
+    RETURN    ${repository}:${tag.strip()}
+
+Update the module to the tested image
+    # force pulls and runs the update again even when the instance already has this tag
+    ${output}  ${error}  ${rc} =    Execute Command
+    ...    api-cli run update-module --data '{"force":true,"module_url":"${IMAGE_URL}","instances":["${module_id}"]}'
+    ...    return_rc=True  return_stderr=True
+    Should Be Equal As Integers    ${rc}  0    msg=${output}${error}
+
+Run the restart hook
+    # The core only logs a failed update hook, so its exit code shows only when it runs alone
+    ${rc} =    Execute Command
+    ...    runagent -m ${module_id} /home/${module_id}/.config/update-module.d/20restart
+    ...    return_rc=True  return_stdout=False
+    RETURN    ${rc}
+
+Choose the node address
+    ${config} =    Read configuration
+    ${addresses} =    Evaluate    [a['address'] for a in $config['addresses']]
+    Should Not Be Empty    ${addresses}
+    # The address the runner reaches, so the client side cases can query it
+    ${chosen} =    Evaluate    $NODE_ADDR if $NODE_ADDR in $addresses else $addresses[0]
+    Set Global Variable    ${ip}    ${chosen}
+
 Unbound server is active
     ${rc} =    Execute Command    runagent -m ${module_id} systemctl --user is-active --quiet unbound-server.service
     ...    return_rc=True  return_stdout=False
@@ -115,6 +147,14 @@ Services are not active
         ...    runagent -m ${instance} systemctl --user is-active --quiet ${unit}
         ...    return_rc=True  return_stdout=False
         Should Not Be Equal As Integers    ${rc}  0    msg=${unit} of ${instance} is active
+    END
+
+Services are not enabled
+    FOR    ${unit}    IN    unbound.service    unbound-server.service
+        ${rc} =    Execute Command
+        ...    runagent -m ${module_id} systemctl --user is-enabled --quiet ${unit}
+        ...    return_rc=True  return_stdout=False
+        Should Not Be Equal As Integers    ${rc}  0    msg=${unit} is enabled
     END
 
 Port 53 sockets
@@ -532,6 +572,13 @@ Unbound server instance
     ${invocation} =    Execute Command
     ...    runagent -m ${module_id} systemctl --user show -p InvocationID unbound-server.service
     RETURN    ${started.strip()} ${invocation.strip()}
+
+Unbound server image
+    ${image}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} podman inspect -f '{{.ImageName}}' unbound-server
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    RETURN    ${image.strip()}
 
 Set forwards
     [Arguments]    ${data}

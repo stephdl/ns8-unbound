@@ -10,11 +10,7 @@ Resource    unbound.resource
 Check if get-configuration lists the node addresses
     ${config} =    Read configuration
     Should Be Equal    ${config}[enabled]    ${FALSE}
-    ${addresses} =    Evaluate    [a['address'] for a in $config['addresses']]
-    Should Not Be Empty    ${addresses}
-    # The address the runner reaches, so the client side cases can query it
-    ${chosen} =    Evaluate    $NODE_ADDR if $NODE_ADDR in $addresses else $addresses[0]
-    Set Global Variable    ${ip}    ${chosen}
+    Choose the node address
     ${state} =    Port 53 state of the address
     Should Be Equal    ${state}    free
 

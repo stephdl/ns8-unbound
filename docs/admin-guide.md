@@ -517,6 +517,22 @@ After a restore or a clone:
   disabled until you choose an address.
 - The cluster names come back after the first refresh.
 
+## Update
+
+```sh
+update-module ghcr.io/stephdl/unbound:latest unbound1 --force
+```
+
+`--force` downloads the image again. Without it, an instance installed from `latest` is not updated.
+
+An update restarts the resolver. DNS stops for a short time, and the cache is emptied. The settings
+and the local names are kept.
+
+An instance that was down before the update stays down:
+
+- If it is disabled, enable it in Settings when you need it.
+- If it had failed or was stopped by hand, fix the cause, then save in Settings.
+
 ## Status page
 
 The Status page shows the state of the module, the listen address with a copy button, the health
