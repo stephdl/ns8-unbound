@@ -1,6 +1,8 @@
 *** Settings ***
-Documentation    Starts with no unbound instance on the node. Installs the module and leaves it
-...    installed and disabled. Sets the globals module_id and port53_baseline.
+Documentation    Starts with no unbound instance on the node. Installs the module. In the update
+...    scenario, installs the last release, enables it, updates it to IMAGE_URL and disables it.
+...    Both scenarios leave the module on IMAGE_URL, disabled, with no address, local name or
+...    forward. Sets the globals module_id and port53_baseline.
 Library    SSHLibrary
 Resource    unbound.resource
 
@@ -8,11 +10,65 @@ Resource    unbound.resource
 Check if unbound is installed correctly
     ${baseline} =    Port 53 sockets
     Set Global Variable    ${port53_baseline}    ${baseline}
-    ${output}  ${rc} =    Execute Command    add-module ${IMAGE_URL} 1
+    IF    '${SCENARIO}' == 'update'
+        ${image} =    Last released image
+    ELSE
+        ${image} =    Set Variable    ${IMAGE_URL}
+    END
+    ${output}  ${rc} =    Execute Command    add-module ${image} 1
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0
     &{output} =    Evaluate    ${output}
     Set Global Variable    ${module_id}    ${output.module_id}
+
+Check if an update restarts the resolver
+    Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
+    Choose the node address
+    Enable on the address
+    Save local names    ${LOCAL_NAMES}
+    ${config} =    Read configuration
+    Set Suite Variable    ${config_before}    ${config}
+    ${ports} =    Pod port bindings
+    Set Suite Variable    ${ports_before}    ${ports}
+    ${old_image} =    Unbound server image
+    ${old_instance} =    Unbound server instance
+    Update the module to the tested image
+    Wait Until Keyword Succeeds    60s    2s    Services are active
+    ${expected} =    Module environment    UNBOUND_SERVER_IMAGE
+    ${image} =    Unbound server image
+    Should Be Equal    ${image}    ${expected}
+    Should Not Be Equal    ${image}    ${old_image}
+    ${instance} =    Unbound server instance
+    Should Not Be Equal    ${instance}    ${old_instance}
+    # podman image exists returns 1 for a missing image, any other code is an error
+    ${rc} =    Execute Command    runagent -m ${module_id} podman image exists ${old_image}
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  1    msg=${old_image} is still on the node
+
+Check if an update keeps the settings and the local names
+    Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
+    ${config} =    Read configuration
+    # The addresses describe the node. A setting that the last release does not know is not compared.
+    ${keys} =    Evaluate    [k for k in $config_before if k != 'addresses']
+    FOR    ${key}    IN    @{keys}
+        Should Be Equal    ${config}[${key}]    ${config_before}[${key}]    msg=${key} changed
+    END
+    Local names are    ${LOCAL_NAMES}
+    ${ports} =    Pod port bindings
+    Should Be Equal    ${ports}    ${ports_before}
+    Port 53 is limited to private networks
+    Wait Until Keyword Succeeds    30s    2s    Query answers    nas.home.arpa A    A    192.168.1.10
+
+Check if the updated module can be disabled again
+    Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
+    # The next cases and files expect the state of a new install
+    Save local names    {"domains":[],"records":[]}
+    ${output}  ${rc} =    Configure module    false    ${EMPTY}
+    Should Be Equal As Integers    ${rc}  0    msg=${output}
+    Services are not active
+    Wait Until Keyword Succeeds    30s    2s    Port 53 is free on the address
+    ${now} =    Port 53 sockets
+    Should Be Equal    ${now}    ${port53_baseline}
 
 Module image limits the node to one instance
     # The core checks max-per-node only in the Software Center, so the test reads the label
@@ -67,3 +123,16 @@ Check if get-health reports a disabled module
     Should Be Equal    ${health}[unbound_server]    ${NONE}
     Should Be Equal    ${health}[dns][dnssec]    ${NONE}
     Should Be Equal    ${health}[dns][outgoing_53]    ${NONE}
+
+# Last: an update on the same tag removes IMAGE_URL from the root storage, where the label cases read it
+Check if an update keeps a disabled module stopped
+    Update the module to the tested image
+    ${config} =    Read configuration
+    Should Be Equal    ${config}[enabled]    ${FALSE}
+    Services are not active
+    Services are not enabled
+    ${rc} =    Run the restart hook
+    Should Be Equal As Integers    ${rc}  0
+    Services are not active
+    ${now} =    Port 53 sockets
+    Should Be Equal    ${now}    ${port53_baseline}
