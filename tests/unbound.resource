@@ -2,7 +2,7 @@
 Library    SSHLibrary
 
 *** Variables ***
-# install tests the image on a clean node, update upgrades the last release to it
+# install tests the image on a clean node, update upgrades the stephdl forge release to it
 ${SCENARIO}    install
 ${module_id}    ${EMPTY}
 ${port53_baseline}    ${EMPTY}
@@ -100,13 +100,12 @@ ${CONTROLS_CONF}    SEPARATOR=\n
 
 *** Keywords ***
 
-Last released image
-    # The highest x.y.z tag of the repository. A release run tests such a tag, and it must not update to itself.
-    ${repository}  ${tested} =    Evaluate    $IMAGE_URL.rsplit(':', 1)
-    ${tag} =    Execute Command
-    ...    podman search --list-tags --limit 1000 --format '{{.Tag}}' ${repository} | grep -E '^[0-9]+\\.[0-9]+\\.[0-9]+$' | grep -vxF -e '${tested}' | sort -V | tail -n 1
-    Should Not Be Empty    ${tag.strip()}    msg=no release of ${repository} to update from
-    RETURN    ${repository}:${tag.strip()}
+Enable the stephdl forge
+    # The module is published there, not in the default NS8 repositories
+    ${rc} =    Execute Command
+    ...    api-cli run add-repository --data '{"name":"stephdl","url":"https://forge.de-labrusse.fr/ns8/updates/","status":true}'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
 
 Update the module to the tested image
     # force pulls and runs the update again even when the instance already has this tag
