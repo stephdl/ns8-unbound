@@ -1,6 +1,6 @@
 *** Settings ***
 Documentation    Starts with no unbound instance on the node. Installs the module. In the update
-...    scenario, installs the last release, enables it, updates it to IMAGE_URL and disables it.
+...    scenario, installs the stephdl forge release, enables it, updates it to IMAGE_URL and disables it.
 ...    Both scenarios leave the module on IMAGE_URL, disabled, with no address, local name or
 ...    forward. Sets the globals module_id and port53_baseline.
 Library    SSHLibrary
@@ -11,7 +11,8 @@ Check if unbound is installed correctly
     ${baseline} =    Port 53 sockets
     Set Global Variable    ${port53_baseline}    ${baseline}
     IF    '${SCENARIO}' == 'update'
-        ${image} =    Last released image
+        Enable the stephdl forge
+        ${image} =    Set Variable    unbound
     ELSE
         ${image} =    Set Variable    ${IMAGE_URL}
     END
@@ -20,6 +21,11 @@ Check if unbound is installed correctly
     Should Be Equal As Integers    ${rc}  0
     &{output} =    Evaluate    ${output}
     Set Global Variable    ${module_id}    ${output.module_id}
+    # A release run tests a version tag, and the forge may publish it before the test ends
+    IF    '${SCENARIO}' == 'update'
+        Should Not Be Equal    ${output.image_url}    ${IMAGE_URL}
+        ...    msg=the forge already serves ${IMAGE_URL}, there is nothing to update from    values=False
+    END
 
 Check if an update restarts the resolver
     Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
@@ -48,7 +54,7 @@ Check if an update restarts the resolver
 Check if an update keeps the settings and the local names
     Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
     ${config} =    Read configuration
-    # The addresses describe the node. A setting that the last release does not know is not compared.
+    # The addresses describe the node. A setting that the forge release does not know is not compared.
     ${keys} =    Evaluate    [k for k in $config_before if k != 'addresses']
     FOR    ${key}    IN    @{keys}
         Should Be Equal    ${config}[${key}]    ${config_before}[${key}]    msg=${key} changed
