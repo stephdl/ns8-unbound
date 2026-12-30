@@ -53,7 +53,7 @@ del README di ns8-github-actions (in inglese).
 
 ## Traduzioni
 
-La UI è tradotta in inglese, francese, italiano, tedesco, spagnolo, portoghese, portoghese
-brasiliano, basco, arabo, tamil e ucraino, in `ui/public/i18n/<lang>/translation.json`. Questo
-README e le pagine di `docs/` sono tradotti in francese, spagnolo, italiano e tedesco, in
-`README.<lang>.md` e `docs/<lang>/`.
+La UI è tradotta in inglese, francese, italiano, tedesco, spagnolo, portoghese, basco, arabo,
+tamil e ucraino, in `ui/public/i18n/<lang>/translation.json`. Questo README e le pagine di
+`docs/` sono tradotti in francese, spagnolo, italiano e tedesco, in `README.<lang>.md` e
+`docs/<lang>/`.

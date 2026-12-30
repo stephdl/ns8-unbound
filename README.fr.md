@@ -39,7 +39,7 @@ Ce module utilise l'infrastructure de test standard de NS8. Pour savoir comment 
 
 ## Traductions
 
-L'interface est traduite en anglais, français, italien, allemand, espagnol, portugais, portugais
-du Brésil, basque, arabe, tamoul et ukrainien, dans `ui/public/i18n/<lang>/translation.json`.
-Ce README et les pages de `docs/` sont traduits en français, espagnol, italien et allemand, dans
+L'interface est traduite en anglais, français, italien, allemand, espagnol, portugais, basque,
+arabe, tamoul et ukrainien, dans `ui/public/i18n/<lang>/translation.json`. Ce README et les
+pages de `docs/` sont traduits en français, espagnol, italien et allemand, dans
 `README.<lang>.md` et `docs/<lang>/`.

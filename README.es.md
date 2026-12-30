@@ -39,7 +39,7 @@ Este módulo usa la infraestructura de pruebas estándar de NS8. Para saber cóm
 
 ## Traducciones
 
-La interfaz está traducida al inglés, francés, italiano, alemán, español, portugués, portugués
-de Brasil, euskera, árabe, tamil y ucraniano, en `ui/public/i18n/<lang>/translation.json`.
-Este README y las páginas de `docs/` están traducidos al francés, español, italiano y alemán,
-en `README.<lang>.md` y `docs/<lang>/`.
+La interfaz está traducida al inglés, francés, italiano, alemán, español, portugués, euskera,
+árabe, tamil y ucraniano, en `ui/public/i18n/<lang>/translation.json`. Este README y las
+páginas de `docs/` están traducidos al francés, español, italiano y alemán, en
+`README.<lang>.md` y `docs/<lang>/`.

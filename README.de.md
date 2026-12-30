@@ -40,7 +40,6 @@ Dieses Modul nutzt die Standard-Testinfrastruktur von NS8. Wie Sie die Testsuite
 ## Übersetzungen
 
 Die UI ist in `ui/public/i18n/<lang>/translation.json` auf Englisch, Französisch, Italienisch,
-Deutsch, Spanisch, Portugiesisch, brasilianisches Portugiesisch, Baskisch, Arabisch, Tamil und
-Ukrainisch übersetzt.
-Dieses README und die Seiten in `docs/` sind auf Französisch, Spanisch, Italienisch und Deutsch
+Deutsch, Spanisch, Portugiesisch, Baskisch, Arabisch, Tamil und Ukrainisch übersetzt. Dieses
+README und die Seiten in `docs/` sind auf Französisch, Spanisch, Italienisch und Deutsch
 übersetzt, in `README.<lang>.md` und `docs/<lang>/`.
