@@ -1,5 +1,7 @@
 # Admin guide
 
+**English** · [Français](fr/admin-guide.md) · [Español](es/admin-guide.md) · [Italiano](it/admin-guide.md) · [Deutsch](de/admin-guide.md)
+
 This guide is for the NS8 administrator who runs the module. Setting up the devices is in the
 [client guide](client-guide.md). How the module works inside is in
 [architecture](architecture.md).
@@ -132,7 +134,7 @@ By default only private networks can query the resolver:
 
 The module opens port 53 in the firewall for these sources only. It also writes the matching
 `access-control` lines in Unbound. The DoH route of Traefik and the `access-control` lines also
-accept the private IPv6 ranges `fc00::/7` and `fe80::/10`. Port 53 and 853 are on an IPv4
+accept the private IPv6 ranges `fc00::/7` and `fe80::/10`. Ports 53 and 853 are on an IPv4
 address, so they are reached over IPv4 only. Clients on the node itself, such as a Samba DC or `dig`, are
 allowed too.
 
