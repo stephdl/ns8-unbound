@@ -1,5 +1,7 @@
 # Client guide
 
+**English** · [Français](fr/client-guide.md) · [Español](es/client-guide.md) · [Italiano](it/client-guide.md) · [Deutsch](de/client-guide.md)
+
 This guide is for whoever sets up the network and the devices: the router, the computers and the
 phones. The administrator of NS8 gives you the address of the resolver and, if they turned it
 on, the host name for DNS over TLS and DNS over HTTPS. The Status page of the module shows these

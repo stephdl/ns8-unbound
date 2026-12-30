@@ -1,5 +1,7 @@
 # ns8-unbound
 
+**English** · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Deutsch](README.de.md)
+
 Private recursive DNS resolver with DNSSEC validation for [NethServer 8](https://github.com/NethServer/ns8-core).
 
 The module runs [Unbound](https://nlnetlabs.nl/projects/unbound/) in a rootless Podman pod. It has no ad blocking. It answers your local names, forwards chosen domains to other DNS servers, fills in the names of the cluster, and can serve DNS over TLS and DNS over HTTPS.
@@ -35,11 +37,9 @@ The module is installed disabled. Open its Settings page, choose the listen addr
 
 This module uses the NS8 standard testing infrastructure. For instructions on how to run the test suite locally, refer to the [Running tests locally](https://github.com/NethServer/ns8-github-actions/blob/v1/README.md#running-tests-locally) section of the ns8-github-actions README.
 
-## UI translation
+## Translations
 
-Translated with [Weblate](https://hosted.weblate.org/projects/ns8/).
-
-To setup the translation process:
-
-- add [GitHub Weblate app](https://docs.weblate.org/en/latest/admin/code-hosting.html#code-hosting-github-notifications) to your repository
-- add your repository to [hosted.weblate.org](https://hosted.weblate.org) or ask a NethServer developer to add it to ns8 Weblate project
+The UI is translated into English, French, Italian, German, Spanish, Portuguese, Brazilian
+Portuguese, Basque, Arabic, Tamil and Ukrainian, in `ui/public/i18n/<lang>/translation.json`.
+This README and the pages of `docs/` are translated into French, Spanish, Italian and German, in
+`README.<lang>.md` and `docs/<lang>/`.
