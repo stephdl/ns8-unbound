@@ -165,7 +165,10 @@
         "tls_upstream_unreachable": "Nicht erreichbar",
         "tls_upstream_certificate_invalid": "Zertifikat ungültig",
         "tls_upstreams_unreachable": "TLS-Upstreams nicht erreichbar",
-        "tls_upstreams_partial": "Einige TLS-Upstreams fallen aus"
+        "tls_upstreams_partial": "Einige TLS-Upstreams fallen aus",
+        "restart_application": "Anwendung neu starten",
+        "restart_module_warning": "Möchten Sie {name} wirklich neu starten? Der Dienst ist während des Neustarts kurz nicht verfügbar.",
+        "go_to_node_details": "Zu den Knotendetails"
     },
     "about": {
         "title": "Über"
@@ -188,7 +191,8 @@
         "set-cluster-names": "Cluster-Namen speichern",
         "lookup": "Einen Namen abfragen",
         "flush-cache": "Cache leeren",
-        "get-statistics": "Statistiken abrufen"
+        "get-statistics": "Statistiken abrufen",
+        "restart-module": "Modul neu starten"
     },
     "task": {
         "cannot_create_task": "Aufgabe {action} kann nicht erstellt werden"

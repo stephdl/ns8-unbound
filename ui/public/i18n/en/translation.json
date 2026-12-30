@@ -85,7 +85,10 @@
         "tls_upstream_unreachable": "Unreachable",
         "tls_upstream_certificate_invalid": "Certificate not valid",
         "tls_upstreams_unreachable": "TLS upstreams unreachable",
-        "tls_upstreams_partial": "Some TLS upstreams are failing"
+        "tls_upstreams_partial": "Some TLS upstreams are failing",
+        "restart_application": "Restart application",
+        "restart_module_warning": "Are you sure you want to restart {name}? The service will be briefly unavailable during the restart.",
+        "go_to_node_details": "Go to node details"
     },
     "settings": {
         "title": "Settings",
@@ -177,7 +180,8 @@
         "set-cluster-names": "Save cluster names",
         "lookup": "Look up a name",
         "flush-cache": "Flush cache",
-        "get-statistics": "Get statistics"
+        "get-statistics": "Get statistics",
+        "restart-module": "Restart module"
     },
     "error": {
         "error": "Error",
