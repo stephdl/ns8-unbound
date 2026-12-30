@@ -1,22 +1,22 @@
 {
     "error": {
-        "403": "Operation not authorized",
-        "cannot_retrieve_installed_modules": "Cannot retrieve installed modules",
-        "401": "Invalid authentication",
-        "cannot_retrieve_module_info": "Cannot retrieve module info",
-        "generic_error": "Something went wrong",
-        "error": "Error",
-        "network_timeout": "Network timeout",
-        "404": "Resource not found",
-        "network_error": "Network error",
-        "validation_error": "Validation error",
+        "403": "Operação não autorizada",
+        "cannot_retrieve_installed_modules": "Não é possível obter os módulos instalados",
+        "401": "Autenticação inválida",
+        "cannot_retrieve_module_info": "Não é possível obter as informações do módulo",
+        "generic_error": "Algo correu mal",
+        "error": "Erro",
+        "network_timeout": "Tempo limite da rede esgotado",
+        "404": "Recurso não encontrado",
+        "network_error": "Erro de rede",
+        "validation_error": "Erro de validação",
         "cannot_retrieve_health": "Não é possível obter a saúde",
         "cannot_retrieve_statistics": "Não foi possível obter as estatísticas"
     },
     "settings": {
-        "configure_instance": "Configure {instance}",
-        "save": "Save",
-        "title": "Settings",
+        "configure_instance": "Configurar {instance}",
+        "save": "Guardar",
+        "title": "Definições",
         "enabled": "Ativar o resolvedor DNS",
         "listen_ip": "Endereço de escuta",
         "listen_ip_placeholder": "Escolha um endereço",
@@ -80,25 +80,25 @@
         "own_address_refused": "Este endereço leva de volta a este servidor. Use o endereço de outro servidor DNS"
     },
     "common": {
-        "required": "Required",
-        "work_in_progress": "Work in progress",
-        "processing": "Processing...",
+        "required": "Obrigatório",
+        "work_in_progress": "Trabalho em curso",
+        "processing": "A processar...",
         "refresh": "Atualizar"
     },
     "status": {
-        "created": "Created",
-        "size": "Size",
-        "name": "Name",
-        "no_images": "No images",
-        "app_volumes": "App volume | App volumes",
-        "app_images": "App image | App images",
-        "no_services": "No services",
-        "app_instance": "App instance",
-        "mount": "Mount",
-        "title": "Status",
-        "installation_node": "Installation node",
-        "node": "Node",
-        "no_volumes": "No volumes",
+        "created": "Criado",
+        "size": "Tamanho",
+        "name": "Nome",
+        "no_images": "Nenhuma imagem",
+        "app_volumes": "Volume da aplicação | Volumes da aplicação",
+        "app_images": "Imagem da aplicação | Imagens da aplicação",
+        "no_services": "Nenhum serviço",
+        "app_instance": "Instância da aplicação",
+        "mount": "Ponto de montagem",
+        "title": "Estado",
+        "installation_node": "Nó de instalação",
+        "node": "Nó",
+        "no_volumes": "Nenhum volume",
         "disabled_title": "O Unbound está desativado",
         "state_title": "Estado",
         "module_enabled": "Ativado",
@@ -168,17 +168,17 @@
         "tls_upstreams_partial": "Alguns servidores TLS estão a falhar"
     },
     "about": {
-        "title": "About"
+        "title": "Acerca de"
     },
     "action": {
-        "list-backup-repositories": "List backup repositories",
-        "get-module-info": "Get module info",
-        "list-installed-modules": "List installed modules",
-        "list-backups": "List backups",
-        "get-status": "Get status",
-        "configure-module": "Configure module",
-        "get-configuration": "Get configuration",
-        "get-name": "Get name",
+        "list-backup-repositories": "Listar os repositórios de cópia de segurança",
+        "get-module-info": "Obter as informações do módulo",
+        "list-installed-modules": "Listar os módulos instalados",
+        "list-backups": "Listar as cópias de segurança",
+        "get-status": "Obter o estado",
+        "configure-module": "Configurar o módulo",
+        "get-configuration": "Obter a configuração",
+        "get-name": "Obter o nome",
         "get-health": "Obter saúde",
         "get-local-names": "Obter nomes locais",
         "set-local-names": "Guardar nomes locais",
@@ -191,7 +191,7 @@
         "get-statistics": "Obter estatísticas"
     },
     "task": {
-        "cannot_create_task": "Cannot create task {action}"
+        "cannot_create_task": "Não é possível criar a tarefa {action}"
     },
     "local_names": {
         "title": "Nomes locais",

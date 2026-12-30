@@ -363,7 +363,7 @@
         "flush_all_modal_description": "Las siguientes consultas serán más lentas hasta que la caché se vuelva a llenar.",
         "invalid_name": "Nombre no válido. Use letras, dígitos y guiones, separados por puntos",
         "local_domain_refused": ".local está reservado para mDNS. Use home.arpa o un dominio propio",
-        "server_not_running": "Unbound no se está ejecutando. Compruebe la tarjeta Estado de salud en la página Estado."
+        "server_not_running": "Unbound no se está ejecutando. Compruebe la tarjeta Salud en la página Estado."
     },
     "cluster_nodes": {
         "autofill": "Rellenar nombres desde el clúster",
