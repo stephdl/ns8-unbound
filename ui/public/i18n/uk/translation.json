@@ -85,7 +85,10 @@
         "tls_upstream_unreachable": "Недоступний",
         "tls_upstream_certificate_invalid": "Сертифікат недійсний",
         "tls_upstreams_unreachable": "TLS-сервери недоступні",
-        "tls_upstreams_partial": "Деякі TLS-сервери не працюють"
+        "tls_upstreams_partial": "Деякі TLS-сервери не працюють",
+        "restart_application": "Перезапустити застосунок",
+        "restart_module_warning": "Ви справді хочете перезапустити {name}? Під час перезапуску служба буде ненадовго недоступна.",
+        "go_to_node_details": "Перейти до відомостей про вузол"
     },
     "settings": {
         "title": "Налаштування",
@@ -177,7 +180,8 @@
         "set-cluster-names": "Зберегти імена кластера",
         "lookup": "Знайти ім'я",
         "flush-cache": "Очистити кеш",
-        "get-statistics": "Отримати статистику"
+        "get-statistics": "Отримати статистику",
+        "restart-module": "Перезапустити модуль"
     },
     "error": {
         "error": "Помилка",

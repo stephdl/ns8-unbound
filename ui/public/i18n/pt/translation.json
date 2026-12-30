@@ -165,7 +165,10 @@
         "tls_upstream_unreachable": "Inacessível",
         "tls_upstream_certificate_invalid": "Certificado inválido",
         "tls_upstreams_unreachable": "Servidores TLS inacessíveis",
-        "tls_upstreams_partial": "Alguns servidores TLS estão a falhar"
+        "tls_upstreams_partial": "Alguns servidores TLS estão a falhar",
+        "restart_application": "Reiniciar a aplicação",
+        "restart_module_warning": "Tem a certeza de que quer reiniciar {name}? O serviço ficará indisponível durante alguns instantes.",
+        "go_to_node_details": "Ver os detalhes do nó"
     },
     "about": {
         "title": "Acerca de"
@@ -188,7 +191,8 @@
         "set-cluster-names": "Guardar nomes do cluster",
         "lookup": "Consultar um nome",
         "flush-cache": "Limpar a cache",
-        "get-statistics": "Obter estatísticas"
+        "get-statistics": "Obter estatísticas",
+        "restart-module": "Reiniciar o módulo"
     },
     "task": {
         "cannot_create_task": "Não é possível criar a tarefa {action}"

@@ -85,7 +85,10 @@
         "tls_upstream_unreachable": "Non raggiungibile",
         "tls_upstream_certificate_invalid": "Certificato non valido",
         "tls_upstreams_unreachable": "Upstream TLS non raggiungibili",
-        "tls_upstreams_partial": "Alcuni upstream TLS non funzionano"
+        "tls_upstreams_partial": "Alcuni upstream TLS non funzionano",
+        "restart_application": "Riavvia l'applicazione",
+        "restart_module_warning": "Vuoi davvero riavviare {name}? Il servizio non sarà disponibile per qualche istante durante il riavvio.",
+        "go_to_node_details": "Vai ai dettagli del nodo"
     },
     "settings": {
         "save": "Salva",
@@ -185,7 +188,8 @@
         "set-cluster-names": "Salva i nomi del cluster",
         "lookup": "Cerca un nome",
         "flush-cache": "Svuota la cache",
-        "get-statistics": "Ottieni statistiche"
+        "get-statistics": "Ottieni statistiche",
+        "restart-module": "Riavvia il modulo"
     },
     "task": {
         "cannot_create_task": "Impossibile eseguire il task {action}"

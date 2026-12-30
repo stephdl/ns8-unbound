@@ -99,7 +99,10 @@
         "tls_upstream_unreachable": "அணுக முடியவில்லை",
         "tls_upstream_certificate_invalid": "சான்றிதழ் செல்லுபடியற்றது",
         "tls_upstreams_unreachable": "TLS சர்வர்களை அணுக முடியவில்லை",
-        "tls_upstreams_partial": "சில TLS சர்வர்கள் தோல்வியடைகின்றன"
+        "tls_upstreams_partial": "சில TLS சர்வர்கள் தோல்வியடைகின்றன",
+        "restart_application": "பயன்பாட்டை மறுதொடக்கம் செய்",
+        "restart_module_warning": "{name} ஐ மறுதொடக்கம் செய்ய விரும்புகிறீர்களா? மறுதொடக்கத்தின் போது சேவை சிறிது நேரம் கிடைக்காது.",
+        "go_to_node_details": "கணு விவரங்களுக்குச் செல்"
     },
     "about": {
         "title": "பற்றி"
@@ -122,7 +125,8 @@
         "set-cluster-names": "கிளஸ்டர் பெயர்களைச் சேமி",
         "lookup": "ஒரு பெயரைத் தேடு",
         "flush-cache": "தற்காலிக சேமிப்பை அழி",
-        "get-statistics": "புள்ளிவிவரங்களைப் பெறு"
+        "get-statistics": "புள்ளிவிவரங்களைப் பெறு",
+        "restart-module": "தொகுதியை மறுதொடக்கம் செய்"
     },
     "task": {
         "cannot_create_task": "பணியை உருவாக்க முடியாது {action}"

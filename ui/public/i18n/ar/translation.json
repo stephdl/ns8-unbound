@@ -40,7 +40,8 @@
         "set-cluster-names": "حفظ أسماء العنقود",
         "lookup": "استعلام عن اسم",
         "flush-cache": "مسح الذاكرة المؤقتة",
-        "get-statistics": "الحصول على الإحصائيات"
+        "get-statistics": "الحصول على الإحصائيات",
+        "restart-module": "إعادة تشغيل الوحدة"
     },
     "task": {
         "cannot_create_task": "لا يمكن إنشاء المهمة {action}"
@@ -191,7 +192,10 @@
         "tls_upstream_unreachable": "غير متاح",
         "tls_upstream_certificate_invalid": "الشهادة غير صالحة",
         "tls_upstreams_unreachable": "خوادم TLS غير متاحة",
-        "tls_upstreams_partial": "بعض خوادم TLS لا تعمل"
+        "tls_upstreams_partial": "بعض خوادم TLS لا تعمل",
+        "restart_application": "إعادة تشغيل التطبيق",
+        "restart_module_warning": "هل تريد بالتأكيد إعادة تشغيل {name}؟ ستكون الخدمة غير متاحة لفترة وجيزة أثناء إعادة التشغيل.",
+        "go_to_node_details": "الانتقال إلى تفاصيل العقدة"
     },
     "local_names": {
         "title": "الأسماء المحلية",

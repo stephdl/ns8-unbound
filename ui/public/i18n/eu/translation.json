@@ -165,7 +165,10 @@
         "tls_upstream_unreachable": "Ez dago eskuragarri",
         "tls_upstream_certificate_invalid": "Ziurtagiri baliogabea",
         "tls_upstreams_unreachable": "TLS zerbitzariak ez daude eskuragarri",
-        "tls_upstreams_partial": "TLS zerbitzari batzuek huts egiten dute"
+        "tls_upstreams_partial": "TLS zerbitzari batzuek huts egiten dute",
+        "restart_application": "Berrabiarazi aplikazioa",
+        "restart_module_warning": "Ziur {name} berrabiarazi nahi duzula? Zerbitzua une batez ez da erabilgarri egongo.",
+        "go_to_node_details": "Joan nodoaren xehetasunetara"
     },
     "about": {
         "title": "Honi buruz"
@@ -188,7 +191,8 @@
         "set-cluster-names": "Gorde klusterreko izenak",
         "lookup": "Bilatu izen bat",
         "flush-cache": "Garbitu cachea",
-        "get-statistics": "Lortu estatistikak"
+        "get-statistics": "Lortu estatistikak",
+        "restart-module": "Berrabiarazi modulua"
     },
     "task": {
         "cannot_create_task": "Ezin da {action} ataza sortu"

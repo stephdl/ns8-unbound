@@ -267,7 +267,18 @@
           :icon="Application32"
           :loading="loading.getStatus"
           class="min-height-card"
-        />
+        >
+          <template slot="content">
+            <NsButton
+              kind="ghost"
+              :icon="Restart20"
+              :disabled="loading.getStatus || !status.node"
+              @click="isShownRestartModuleModal = true"
+            >
+              {{ $t("status.restart_application") }}
+            </NsButton>
+          </template>
+        </NsInfoCard>
       </cv-column>
       <cv-column :md="4" :max="4">
         <NsInfoCard
@@ -278,7 +289,18 @@
           :icon="Chip32"
           :loading="loading.getStatus"
           class="min-height-card"
-        />
+        >
+          <template slot="content">
+            <NsButton
+              kind="ghost"
+              :icon="ArrowRight20"
+              :disabled="loading.getStatus || !status.node"
+              @click="goToNodeDetails"
+            >
+              {{ $t("status.go_to_node_details") }}
+            </NsButton>
+          </template>
+        </NsInfoCard>
       </cv-column>
       <cv-column :md="4" :max="4">
         <NsBackupCard
@@ -331,7 +353,7 @@
           kind="secondary"
           :icon="Restart20"
           :disabled="loading.getStatus"
-          @click="getStatus"
+          @click="refreshServices"
           >{{ $t("common.refresh") }}
         </NsButton>
       </cv-column>
@@ -522,12 +544,19 @@
         </cv-tile>
       </cv-column>
     </cv-row>
+    <RestartModuleModal
+      :visible="isShownRestartModuleModal"
+      :node="status.node"
+      @hide="isShownRestartModuleModal = false"
+      @restarted="reloadStatus"
+    />
   </cv-grid>
 </template>
 
 <script>
 import to from "await-to-js";
 import { mapState } from "vuex";
+import RestartModuleModal from "@/components/RestartModuleModal.vue";
 import Restart20 from "@carbon/icons-vue/es/restart/20";
 import ChartLine32 from "@carbon/icons-vue/es/chart--line/32";
 import {
@@ -543,6 +572,7 @@ const LONG_RUNNING_SERVICES = ["unbound", "unbound-server"];
 
 export default {
   name: "Status",
+  components: { RestartModuleModal },
   mixins: [
     TaskService,
     QueryParamService,
@@ -565,6 +595,8 @@ export default {
       volumesTableColumns: ["name", "mount", "created"],
       isRedirectChecked: false,
       redirectTimeout: 0,
+      isShownRestartModuleModal: false,
+      isRestarted: false,
       status: {
         instance: "",
         services: [],
@@ -617,10 +649,12 @@ export default {
     // A stopped pod is only a failure when the resolver is enabled. The other
     // services are one-shot jobs, inactive between two runs.
     failedServices() {
+      // right after a restart the services are still starting, so only failures count
       return this.status.services.filter(
         (service) =>
           service.failed ||
           (this.isResolverExpected &&
+            !this.isRestarted &&
             LONG_RUNNING_SERVICES.includes(service.name) &&
             !service.active)
       );
@@ -1038,6 +1072,21 @@ export default {
     this.listBackupRepositories();
   },
   methods: {
+    goToNodeDetails() {
+      if (this.status && this.status.node) {
+        this.core.$router.push(`/nodes/${this.status.node}`);
+      }
+    },
+    refreshServices() {
+      this.isRestarted = false;
+      this.getStatus();
+    },
+    reloadStatus() {
+      this.isRestarted = true;
+      this.getStatus();
+      this.getHealth();
+      this.getStatistics();
+    },
     searchImages(query) {
       return filterRows(this.status.images, query, (row) => [
         row.name,
